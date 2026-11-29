@@ -614,3 +614,28 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
 .conv-red img { width: 26px; height: 26px; }
 .conv-red input { width: 100%; }
 @media (max-width: 420px) { .campo label.conv-red { grid-template-columns: 26px minmax(0, 1fr); } .conv-red span { display: none; } }
+
+/* ⛔ TAREA NO REALIZADA (api/tareas_plazo.py, 2026-11-29): aviso grande, encima de todo. */
+.aviso-no-realizada {
+    position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(10, 10, 11, .88); backdrop-filter: blur(3px);
+}
+.caja-no-realizada {
+    width: 100%; max-width: 560px; max-height: calc(100vh - 32px); overflow-y: auto;
+    background: #1a0b0d; border: 3px solid var(--rojo); border-radius: 18px;
+    box-shadow: 0 0 0 6px rgba(239, 68, 68, .18), 0 20px 60px rgba(0, 0, 0, .6);
+    padding: 26px 22px; text-align: center; color: var(--texto);
+}
+.caja-no-realizada .icono-no-realizada { font-size: 56px; line-height: 1; }
+.caja-no-realizada h2 {
+    margin: 12px 0 8px; font-size: clamp(26px, 7vw, 40px); font-weight: 900;
+    letter-spacing: .03em; color: #ff5c6c;
+}
+.caja-no-realizada .texto-no-realizada { margin: 0 0 16px; font-size: clamp(16px, 4.4vw, 20px); font-weight: 700; color: #fecaca; }
+.caja-no-realizada ul { list-style: none; margin: 0 0 18px; padding: 0; text-align: left; }
+.caja-no-realizada li {
+    display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; margin-bottom: 6px;
+    border-radius: 10px; background: rgba(239, 68, 68, .1); border: 1px solid rgba(239, 68, 68, .35);
+}
+.caja-no-realizada li span { font-size: 12px; color: var(--tenue); }
+.caja-no-realizada .entendido { width: 100%; }

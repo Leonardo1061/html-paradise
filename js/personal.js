@@ -83,6 +83,13 @@
  * ventana le recuerda cuáles tiene, con «Ver tareas». Sale una vez cada vez
  * que abre la web (sessionStorage), no en cada cambio de página.
  *
+ * PLAZO LÍMITE DE ENTREGA  (ticket del CEO, 2026-11-29; api/tareas_plazo.py)
+ * --------------------------------------------------------------------------
+ * Al asignar o programar se elige el plazo (48 h por defecto). La tarjeta
+ * enseña «⏳ Entrega …». Si vence sin hacerse, la api la pasa sola a «no
+ * realizada» y aquí sale el aviso grande (avisarNoRealizadas) hasta que la
+ * persona pulsa «Entendido».
+ *
  * EL DESCANSO DE LA SEMANA  (Leonardo, 2026-10-11; api/cronograma.py)
  * -------------------------------------------------------------------
  * De miércoles a viernes 11:59 pm, a Julian, Leonardo, Alexander y Mayra la
@@ -424,6 +431,7 @@ async function revisarTareas(forzar) {
         const datos = await pedir('/api/personal/tareas');
         campana.tareas = datos.tareas || [];
         campana.respuestas = datos.respuestas || [];
+        avisarNoRealizadas(datos.no_realizadas);
         const faltasAntes = campana.faltas || 0;
         campana.faltas = datos.faltas_sin_ver || 0;
         const productosAntes = campana.productos || 0;
@@ -494,6 +502,58 @@ async function marcarNoRealizada(t) {
     return true;
 }
 
+/* ⏳ La fecha límite de entrega en la tarjeta (api/tareas_plazo.py). */
+function pildoraPlazo(t) {
+    if (t.vencida_por_plazo) return '<span class="pildora urgente" title="No se hizo en el plazo">⛔ Plazo vencido</span>';
+    if (!t.fecha_limite || ['pendiente', 'en curso'].indexOf(t.estado) < 0) return '';
+    const quedan = (t.limite_ms - Date.now()) / 3600000;
+    const clase = quedan <= 6 ? 'urgente' : quedan <= 24 ? 'alta' : '';
+    return '<span class="pildora ' + clase + '" title="Fecha límite de entrega">⏳ Entrega ' +
+        escapar(t.fecha_limite) + '</span>';
+}
+
+/* El desplegable del plazo: las opciones de la api y, debajo, cuándo vence. */
+function campoPlazo(datos, valor) {
+    const opciones = datos.plazos && datos.plazos.length ? datos.plazos :
+        [{ valor: 48, texto: '2 días (por defecto)' }];
+    const elegido = valor || datos.plazo_por_defecto || 48;
+    return '<div class="campo"><label>Plazo de entrega</label><select class="t-plazo">' +
+        opciones.map((o) => '<option value="' + o.valor + '"' + (Number(o.valor) === Number(elegido) ? ' selected' : '') +
+            '>' + escapar(o.texto) + '</option>').join('') + '</select>' +
+        '<div class="meta t-plazo-texto"></div></div>';
+}
+
+function textoVence(horas, desde) {
+    const fecha = new Date((desde || Date.now()) + Number(horas) * 3600000);
+    return 'Vence el ' + fecha.toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'short',
+        hour: 'numeric', minute: '2-digit' }) + '. Si no está hecha para entonces, queda «No realizada».';
+}
+
+/* El aviso grande de las tareas que vencieron sin hacerse. Sale cada vez
+ * que la campana lo trae, hasta que la persona pulsa «Entendido». */
+function avisarNoRealizadas(aviso) {
+    const tareas = (aviso && aviso.tareas) || [];
+    if (!tareas.length || document.querySelector('.aviso-no-realizada')) return;
+    const capa = document.createElement('div');
+    capa.className = 'aviso-no-realizada';
+    capa.innerHTML = '<div class="caja-no-realizada" role="alertdialog" aria-live="assertive">' +
+        '<div class="icono-no-realizada">⛔</div>' +
+        '<h2>' + escapar(aviso.titulo || 'TAREA NO REALIZADA') + '</h2>' +
+        '<p class="texto-no-realizada">' + escapar(aviso.texto || '') + '</p>' +
+        '<ul>' + tareas.map((t) => '<li><b>' + escapar(t.titulo) + '</b><span>De ' + escapar(t.creada_por || '¿?') +
+            (t.fecha_limite ? ' · venció ' + escapar(t.fecha_limite) : '') + '</span></li>').join('') + '</ul>' +
+        '<button class="boton-principal entendido">Entendido</button></div>';
+    document.body.appendChild(capa);
+    pitar();
+    capa.querySelector('.entendido').onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+            await pedir('/api/personal/tareas/plazo/aviso/visto', 'POST', { ids: tareas.map((t) => t.id) });
+            capa.remove();
+        } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+    };
+}
+
 function tarjetaTarea(t, recibida, alCambiar) {
     const caja = document.createElement('div');
     const porVer = recibida ? !t.leida : t.leida_creador === false;
@@ -503,6 +563,7 @@ function tarjetaTarea(t, recibida, alCambiar) {
         '<div class="cabeza"><div class="t">' + escapar(t.titulo) + '</div>' +
         (t.prioridad !== 'Normal' ? '<span class="pildora ' + prioridad + '">' + escapar(t.prioridad) + '</span>' : '') +
         (t.vencida ? '<span class="pildora urgente" title="Pendiente hace más de 24 horas">⏰ +24 h</span>' : '') +
+        pildoraPlazo(t) +
         '<span class="pildora ' + claseEstado(t.estado) + '">' + escapar(t.estado) + '</span></div>' +
         '<div class="meta">' + (t.ticket ? '🎫 Ticket de ' + escapar(t.modelo || t.creada_por || '¿?') +
             (t.de_personal ? ' (personal)' : '') +
@@ -1759,12 +1820,16 @@ function abrirCampana(pestanaInicial) {
             '<div class="campo"><label>Detalle (opcional)</label><textarea class="t-desc" maxlength="4000"></textarea></div>' +
             '<div class="campo"><label>Prioridad</label><select class="t-prioridad">' +
             (datos.prioridades || ['Normal']).map((p) => '<option>' + escapar(p) + '</option>').join('') + '</select></div>' +
+            campoPlazo(datos) +
             '<div class="campo"><label>Imágenes (opcional, hasta ' + MAX_IMAGENES + ')</label>' +
             '<button class="boton-secundario t-adjuntar">📎 Adjuntar imagen</button>' +
             '<input type="file" class="t-archivo oculto" accept="image/*" multiple>' +
             '<div class="miniaturas t-miniaturas"></div></div>' +
             '<button class="boton-principal t-enviar">Asignar tarea</button>';
         const $ = (s) => cuerpo.querySelector(s);
+        const pintarVence = () => { $('.t-plazo-texto').textContent = textoVence($('.t-plazo').value); };
+        $('.t-plazo').onchange = pintarVence;
+        pintarVence();
         const pintarMinis = () => {
             const mini = $('.t-miniaturas');
             mini.innerHTML = '';
@@ -1798,6 +1863,7 @@ function abrirCampana(pestanaInicial) {
                 formulario.append('titulo', $('.t-titulo').value);
                 formulario.append('descripcion', $('.t-desc').value);
                 formulario.append('prioridad', $('.t-prioridad').value);
+                formulario.append('plazo_horas', $('.t-plazo').value);
                 formulario.append('vistas', JSON.stringify(imagenes.map((x) => x.vista)));
                 imagenes.forEach((x) => formulario.append('fotos', x.archivo, x.archivo.name || 'foto.jpg'));
                 const r = await pedirFormulario('/api/personal/tareas/nueva', formulario);
@@ -1896,6 +1962,7 @@ function abrirCampana(pestanaInicial) {
             semana.horas.map((h) => '<option value="' + h.valor + '">' + escapar(h.texto) + '</option>').join('') +
             '</select></div><div class="campo"><label>Prioridad</label><select class="t-prioridad">' +
             (datos.prioridades || ['Normal']).map((p) => '<option>' + escapar(p) + '</option>').join('') + '</select></div></div>' +
+            campoPlazo(datos, tarea && tarea.plazo_horas) +
             '<label class="casilla-repetir"><input type="checkbox" class="t-repetir"> Repetir cada semana</label>' +
             (tarea ? (tarea.num_imagenes ? '<div class="meta">🖼️ ' + tarea.num_imagenes + ' imagen(es) adjunta(s)</div>' : '') :
                 '<div class="campo"><label>Imágenes (opcional, hasta ' + MAX_IMAGENES + ')</label>' +
@@ -1908,6 +1975,13 @@ function abrirCampana(pestanaInicial) {
             '<button class="boton-secundario t-volver">Volver</button>';
         const $ = (s) => cuerpo.querySelector(s);
         $('.t-hora').value = tarea ? tarea.hora : semana.hora_por_defecto;
+        const pintarVence = () => {
+            $('.t-plazo-texto').textContent = 'Desde que le aparece, tiene ' +
+                $('.t-plazo').selectedOptions[0].textContent.replace(' (por defecto)', '') +
+                ' para entregarla. Si no está hecha, queda «No realizada».';
+        };
+        $('.t-plazo').onchange = pintarVence;
+        pintarVence();
         if (tarea) {
             $('.t-titulo').value = tarea.titulo;
             $('.t-desc').value = tarea.descripcion;
@@ -1973,7 +2047,8 @@ function abrirCampana(pestanaInicial) {
                     r = await pedir('/api/personal/tareas/programadas/' + encodeURIComponent(tarea.id), 'POST', {
                         titulo: $('.t-titulo').value, para: $('.t-para').value, descripcion: $('.t-desc').value,
                         prioridad: $('.t-prioridad').value, hora: $('.t-hora').value,
-                        fecha: Array.from(marcados)[0], fecha_original: tarea.fecha, repetir: $('.t-repetir').checked });
+                        fecha: Array.from(marcados)[0], fecha_original: tarea.fecha, repetir: $('.t-repetir').checked,
+                        plazo_horas: Number($('.t-plazo').value) });
                 } else {
                     const formulario = new FormData();
                     formulario.append('titulo', $('.t-titulo').value);
@@ -1981,6 +2056,7 @@ function abrirCampana(pestanaInicial) {
                     formulario.append('descripcion', $('.t-desc').value);
                     formulario.append('prioridad', $('.t-prioridad').value);
                     formulario.append('hora', $('.t-hora').value);
+                    formulario.append('plazo_horas', $('.t-plazo').value);
                     formulario.append('fechas_elegidas', JSON.stringify(Array.from(marcados)));
                     formulario.append('repetir', $('.t-repetir').checked ? '1' : '');
                     formulario.append('vistas', JSON.stringify(imagenes.map((x) => x.vista)));
