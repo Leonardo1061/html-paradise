@@ -167,6 +167,11 @@ async function cargar() {
         if (r.status === 401) { PARADISE.olvidar('token_sesion'); window.location.href = PARADISE.URL_LOGIN; return; }
         if (!r.ok) throw new Error('api');
         const rank = await r.json();
+        if (rank.esperando_nomina) {
+            // Sin la nómina completa el orden estaría mal (Leonardo, 2026-11-28).
+            aviso('El Rank de la semana pasada sale cuando se cargue la nómina de esa semana. Vuelve más tarde.');
+            return;
+        }
         if (!rank.listo) {
             aviso('Calculando el Rank de la semana pasada… esto tarda un momento.');
             if (++intentos < 20) setTimeout(cargar, 15000);
