@@ -140,7 +140,9 @@ async function cargar() {
         $('cargando').classList.add('oculto');
         $('dia').classList.remove('oculto');
         pintar();
-        bienvenida(revisarAlMonitor(true));
+        if (revisarAlMonitor(true)) {
+            avisar('Tu monitor cambió tu plan desde la última vez que entraste.', 'malo');
+        }
         vigilar();
     } catch (error) {
         $('cargando').innerHTML = 'No se pudo cargar tu plan.<br><small>' +
@@ -198,88 +200,6 @@ function vigilar() {
             }
         } catch (error) { /* un fallo de red no tiene que molestarla */ }
     }, 120000);
-}
-
-// =======================================================================
-// BIENVENIDA AL ABRIR EL PROGRAMADOR
-// =======================================================================
-/* Lo que el escritorio enseña en su barra de avisos, aquí en una tarjeta al
- * entrar: qué le programó el monitor, qué le falta y por dónde sigue. Sale
- * una vez al día por dispositivo; si vuelve a abrir el programador a media
- * tarde no le estorba. */
-function bienvenida(huboCambios) {
-    const dia = (estado.datos.dias || []).find((d) => d.es_hoy);
-    if (!dia || estado.semana !== 0) return;
-
-    const marca = 'plan_bienvenida';
-    let visto = null;
-    try { visto = localStorage.getItem(marca); } catch (e) { visto = null; }
-    if (visto === dia.fecha && !huboCambios) return;
-    try { localStorage.setItem(marca, dia.fecha); } catch (e) { /* da igual */ }
-
-    const bloques = dia.bloques || [];
-    const delMonitor = bloques.filter((b) => b.es_del_monitor && b.efectivo);
-    const resumen = dia.resumen;
-    const actual = bloques.find((b) => b.id === dia.id_actual);
-
-    const lineas = [];
-
-    if (huboCambios) {
-        lineas.push(linea('🔔', 'Tu monitor <b>cambió tu plan</b> desde la última vez que entraste.', 'ojo'));
-    }
-    if (delMonitor.length) {
-        const minutos = delMonitor.reduce((t, b) => t + b.duracion, 0);
-        lineas.push(linea('📋', 'Tu monitor te programó <b>' + delMonitor.length + ' show' +
-            (delMonitor.length > 1 ? 's' : '') + '</b> (' + textoMinutos(minutos) + ').'));
-    }
-    if (!bloques.length) {
-        lineas.push(linea('🗓️', 'Hoy todavía <b>no tienes nada programado</b>. Arma tu turno ahora y ' +
-            'llega con el plan hecho.', 'ojo'));
-    } else if (resumen.pendientes) {
-        lineas.push(linea('⏳', 'Te faltan <b>' + resumen.pendientes + ' show' +
-            (resumen.pendientes > 1 ? 's' : '') + '</b> · ' + resumen.texto_pendientes + '.'));
-    } else {
-        lineas.push(linea('✅', '<b>Ya hiciste todo lo de hoy</b> (' + resumen.texto_minutos + ').', 'bien'));
-    }
-    if (actual) {
-        lineas.push(linea(actual.icono, (actual.en_curso ? 'En vivo ahora: ' : 'Lo siguiente: ') +
-            '<b>' + escapar(actual.nombre_show) + '</b> · ' + textoMinutos(actual.duracion) + '.'));
-    }
-
-    const principal = actual
-        ? '<button class="boton-principal ancho" id="b-empezar">' +
-          (actual.en_curso ? 'Seguir con mi turno' : '▶ Empezar ' + escapar(actual.nombre_show)) + '</button>'
-        : '<button class="boton-principal ancho" id="b-armar">+ Armar mi turno de hoy</button>';
-
-    capas.innerHTML = '<div class="centrado" id="velo-bienvenida"><div class="bienvenida">' +
-        '<h3>Hola' + (estado.nombre ? ', ' + escapar(estado.nombre.split(' ')[0]) : '') + '</h3>' +
-        '<div class="fecha">' + escapar(dia.dia) + ' ' + dia.dia_mes + ' · tu turno de hoy</div>' +
-        lineas.join('') +
-        '<div style="margin-top:18px">' + principal +
-        '<button class="boton-saltar" style="width:100%;margin-top:8px" id="b-cerrar">Ver mi plan</button>' +
-        '</div></div></div>';
-
-    $('b-cerrar').onclick = cerrarHoja;
-    $('velo-bienvenida').onclick = (evento) => {
-        if (evento.target.id === 'velo-bienvenida') cerrarHoja();
-    };
-    const armar = $('b-armar');
-    if (armar) armar.onclick = () => { cerrarHoja(); abrirCatalogo(); };
-    const empezar = $('b-empezar');
-    if (empezar) empezar.onclick = () => {
-        prepararSonido();
-        activarAvisos();
-        cerrarHoja();
-        if (!actual.en_curso) {
-            accion('/api/plan/empezar', { dia: dia.dia, id: actual.id },
-                   'Empieza la cuenta atrás. Te aviso cuando se acabe.');
-        }
-    };
-}
-
-function linea(simbolo, texto, tono) {
-    return '<div class="linea ' + (tono || '') + '"><span class="simbolo">' + simbolo +
-           '</span><span>' + texto + '</span></div>';
 }
 
 async function cambiarSemana(indice) {

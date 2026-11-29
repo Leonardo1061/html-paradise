@@ -418,27 +418,12 @@ button.goal:active { transform: scale(.98); }
 }
 
 /* ===================================================================== */
-/* BIENVENIDA AL ABRIR EL PROGRAMADOR                                    */
+/* VELO CENTRADO (ALARMA)                                               */
 /* ===================================================================== */
 .centrado {
     position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px;
     background: rgba(0, 0, 0, .72); backdrop-filter: blur(4px);
 }
-.bienvenida {
-    width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--borde);
-    border-radius: 22px; padding: 22px; animation: subir .22s ease-out;
-}
-.bienvenida h3 { margin: 0 0 2px; font-size: 20px; font-weight: 700; }
-.bienvenida .fecha { font-size: 12px; color: var(--tenue); margin-bottom: 16px; }
-.linea {
-    display: flex; gap: 11px; align-items: flex-start; font-size: 14px; line-height: 1.45;
-    padding: 9px 0; border-top: 1px solid var(--borde);
-}
-.linea:first-of-type { border-top: 0; }
-.linea .simbolo { font-size: 17px; line-height: 1.2; }
-.linea b { color: var(--texto); }
-.linea.ojo { color: #fbbf24; }
-.linea.bien { color: #6ee7b7; }
 
 /* ===================================================================== */
 /* AVISOS                                                                */
@@ -492,7 +477,7 @@ button.goal:active { transform: scale(.98); }
     <button id="nav-ticket"><span class="simbolo">🎫</span>TICKET CEO</button>
 </nav>
 
-<!-- Las hojas (catálogo, ficha, editor, bienvenida) se construyen desde js/plan.js -->
+<!-- Las hojas (catálogo, ficha, editor) se construyen desde js/plan.js -->
 <div id="capas"></div>
 
 <script src="js/config.js"></script>
