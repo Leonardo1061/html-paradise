@@ -1466,7 +1466,7 @@ function abrirSubir(modo) {
     hoja.cuerpo.innerHTML =
         '<div class="bm-campo"><label>Asunto (será el nombre de la carpeta)</label>' +
             '<input class="s-asunto" maxlength="' + ASUNTO_MAX + '" autocomplete="off" ' +
-            'placeholder="Ej: jasmin club de fans, kwikis o club de fans">' +
+            'placeholder="Ej: jasmin club de fans, venta stripchat y streamate o club de fans">' +
             '<div class="bm-motivo s-motivo"></div>' +
             '<div class="bm-sugerencias s-sugerencias bm-oculto"></div></div>' +
         '<div class="bm-campo"><label>Fotos y videos de tu galería</label>' +
