@@ -2552,6 +2552,8 @@ function globoChat(n) {
  * Devuelve la ficha (quién es) o no resuelve nunca si hay que ir al login. */
 async function iniciar(actual) {
     if (!token()) { aLogin(); return new Promise(() => {}); }
+    // 🧲 Un reclutador no usa estas páginas: tiene personal_reclutador.html.
+    if (ficha().es_reclutador) { window.location.href = 'personal_reclutador.html'; return new Promise(() => {}); }
     pintarBarras(actual, ficha());
     let yo;
     try {

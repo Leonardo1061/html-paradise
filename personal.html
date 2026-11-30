@@ -93,7 +93,10 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
 (function () {
     'use strict';
     const API_URL = PARADISE.API_URL;
-    if (localStorage.getItem('token_personal')) { window.location.href = 'personal_panel.html'; return; }
+    // 🧲 El reclutador (2026-11-30) entra por aquí mismo y tiene su propia página.
+    const destino = (ficha) => (ficha && ficha.es_reclutador ? 'personal_reclutador.html' : 'personal_panel.html');
+    const fichaGuardada = () => { try { return JSON.parse(localStorage.getItem('ficha_personal') || '{}'); } catch (e) { return {}; } };
+    if (localStorage.getItem('token_personal')) { window.location.href = destino(fichaGuardada()); return; }
 
     // «Recordarme»: la cédula o el correo de la última vez. Lo guardado antes
     // de 2026-11-30 era un NOMBRE (sin números ni @): ese ya no sirve y se olvida.
@@ -135,7 +138,7 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
             delete ficha.token;
             localStorage.setItem('ficha_personal', JSON.stringify(ficha));
             boton.textContent = '¡Bienvenido!';
-            window.location.href = 'personal_panel.html';
+            window.location.href = destino(ficha);
         } catch (fallo) {
             error.textContent = fallo instanceof TypeError
                 ? 'No hay conexión con el servidor. Inténtalo otra vez.' : fallo.message;

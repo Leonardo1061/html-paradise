@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Reclutador · PARADISE</title>
+
+<!--
+  🧲 WEB DEL RECLUTADOR (Leonardo, 2026-11-30)
+  =============================================
+  El reclutador lo crea la Admin (Entrevistas ▾ › ＋ Nuevo Reclutador). Entra por
+  personal.html con su cédula o su correo y la contraseña inicial (los 4 últimos
+  dígitos de su cédula); personal.html lo trae aquí porque la ficha dice
+  `es_reclutador`. Todo sale de /api/reclutador/… (api/reclutadores.py).
+
+    Inicio        3 mosaicos: Refiere Modelos, Revisa tus Procesos, Estadísticas
+    Abajo         CEO (tickets al CEO, solo texto) y Pagos
+    Tuerca        Cambiar contraseña y Cerrar sesión
+
+  Sin chat de Soporte (decisión de Leonardo): solo tickets al CEO.
+  El bono (10 % las 10 primeras semanas, 5 % después) lo calcula la Admin al
+  cerrar la liquidación; en Pagos sale lo ya cerrado.
+-->
+
+<link rel="manifest" href="manifest_personal.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE Staff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/personal.css">
+<link rel="stylesheet" href="css/tema_dorado.css">
+<style>
+.rc-aviso-clave {
+    margin: 4px 0 14px; padding: 11px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45;
+    background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .45); color: #fde68a; cursor: pointer;
+}
+.rc-mosaicos { grid-template-columns: 1fr 1fr; }
+@media (min-width: 620px) { .rc-mosaicos { grid-template-columns: repeat(3, 1fr); } }
+.rc-mosaicos .pd-mosaico { padding: 16px 8px 14px; border-radius: 12px; }
+.rc-mosaicos .pd-mosaico .ic { height: 84px; }
+.rc-mosaicos .pd-mosaico .ic img { max-height: 84px; max-width: 96px; }
+.rc-mosaicos .pd-mosaico p { font-size: 11.5px; }
+
+.rc-sub { display: flex; align-items: center; gap: 6px; padding: 4px 0 12px; }
+.rc-sub h1 { margin: 0; font-size: 17px; font-weight: 500; }
+.rc-sub small { color: var(--tenue); font-size: 12.5px; }
+
+.campo label b { color: var(--oro); }
+.rc-sep { margin: 18px 0 10px; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+.rc-ayuda { font-size: 12px; color: var(--tenue); line-height: 1.5; margin: 8px 0 0; }
+
+.rc-proceso { margin-bottom: 10px; }
+.rc-proceso .t { display: flex; align-items: center; gap: 8px; }
+.rc-proceso .t b { flex: 1; font-weight: 500; font-size: 15px; }
+.rc-pasos { display: grid; grid-template-columns: repeat(4, 1fr); margin: 12px 0 4px; position: relative; }
+.rc-pasos::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 6px; height: 2px; background: var(--borde); }
+.rc-pasos .barra-hecha { position: absolute; left: 12.5%; top: 6px; height: 2px; background: var(--oro); }
+.rc-pasos span { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10.5px; color: var(--tenue); text-align: center; }
+.rc-pasos span::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #1c1c1f; border: 2px solid var(--borde); }
+.rc-pasos span.hecho { color: var(--oro-claro); }
+.rc-pasos span.hecho::before { background: var(--oro); border-color: var(--oro); }
+.rc-pasos span.cortado::before { background: var(--rojo); border-color: var(--rojo); }
+.rc-proceso p { margin: 8px 0 0; font-size: 12.5px; color: var(--tenue); }
+
+.rc-kpi { text-align: center; }
+.rc-kpi small { display: block; color: var(--tenue); font-size: 12px; }
+.rc-kpi b { display: block; font-size: 32px; font-weight: 400; color: var(--oro-claro); margin: 6px 0; }
+.rc-linea { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-top: 12px; }
+.rc-linea span:last-child { color: var(--oro-claro); white-space: nowrap; }
+.rc-barra { height: 6px; border-radius: 4px; background: #1f1f22; margin-top: 6px; overflow: hidden; }
+.rc-barra i { display: block; height: 100%; background: var(--degradado); }
+
+.rc-pago .t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.rc-pago .t b { font-size: 18px; font-weight: 500; color: var(--oro-claro); white-space: nowrap; }
+.rc-pago small { display: block; color: var(--tenue); font-size: 12px; margin-top: 4px; line-height: 1.45; }
+.rc-vacio { text-align: center; color: var(--tenue); font-size: 13.5px; padding: 26px 10px; }
+.rc-ticket .estado { margin-left: auto; }
+.rc-ticket .resp { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: rgba(217, 180, 74, .08); border: 1px solid var(--oro-hondo); font-size: 13px; white-space: pre-wrap; }
+</style>
+</head>
+
+<body class="pd-inicio">
+
+<main class="contenido" id="vista"></main>
+<div id="capas"></div>
+
+<script src="js/config.js"></script>
+<script>
+(function () {
+    'use strict';
+    const API = PARADISE.API_URL;
+    const CLAVE_TOKEN = 'token_personal';
+    const CLAVE_FICHA = 'ficha_personal';
+    const $ = (id) => document.getElementById(id);
+    const vista = $('vista');
+    const usd = new Intl.NumberFormat('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const cop = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+    const PASOS = ['Referida', 'Entrevista', 'Con monitor', 'Modelo'];
+
+    function esc(texto) {
+        return String(texto == null ? '' : texto).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function token() { try { return localStorage.getItem(CLAVE_TOKEN) || ''; } catch (e) { return ''; } }
+    function ficha() { try { return JSON.parse(localStorage.getItem(CLAVE_FICHA) || '{}'); } catch (e) { return {}; } }
+    function guardarFicha(datos) {
+        const copia = Object.assign({}, datos); delete copia.token;
+        try { localStorage.setItem(CLAVE_FICHA, JSON.stringify(copia)); } catch (e) { /* sin almacenamiento */ }
+    }
+    function aLogin() { window.location.href = PARADISE.URL_LOGIN + 'personal.html'; }
+    function olvidarSesion() {
+        PARADISE.olvidar(CLAVE_TOKEN);
+        try { localStorage.removeItem(CLAVE_FICHA); } catch (e) { /* da igual */ }
+    }
+
+    async function pedir(ruta, metodo, cuerpo) {
+        const respuesta = await fetch(API + '/api/reclutador' + ruta, {
+            method: metodo || 'GET', cache: 'no-store',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() },
+            body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+        });
+        let datos = {};
+        try { datos = await respuesta.json(); } catch (e) { datos = {}; }
+        if (respuesta.status === 401) {
+            olvidarSesion();
+            setTimeout(aLogin, 1500);
+            throw new Error(datos.detail || 'Tu sesión caducó. Entra otra vez.');
+        }
+        if (!respuesta.ok) throw new Error(datos.detail || 'No se pudo completar la acción.');
+        return datos;
+    }
+
+    function avisar(mensaje, tipo) {
+        const caja = document.createElement('div');
+        caja.className = 'aviso ' + (tipo || '');
+        caja.textContent = mensaje;
+        document.body.appendChild(caja);
+        setTimeout(() => caja.remove(), 4200);
+    }
+
+    function iniciales(nombre) {
+        const partes = String(nombre || '').trim().split(/\s+/).filter(Boolean);
+        return ((partes[0] || '?').charAt(0) + (partes.length > 1 ? partes[1].charAt(0) : '')).toUpperCase();
+    }
+
+    function fechaCorta(iso) {
+        if (!iso) return '';
+        const f = new Date(iso + 'T12:00:00');
+        if (isNaN(f)) return iso;
+        return f.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    // «2026-11-16 → 2026-11-22» → «16–22 nov»
+    function rangoCorto(texto) {
+        const [a, b] = String(texto || '').split('→').map((x) => new Date(x.trim() + 'T12:00:00'));
+        if (!a || !b || isNaN(a) || isNaN(b)) return texto;
+        const mes = (f) => f.toLocaleDateString('es-CO', { month: 'short' }).replace('.', '');
+        return a.getMonth() === b.getMonth() ? a.getDate() + '–' + b.getDate() + ' ' + mes(b)
+            : a.getDate() + ' ' + mes(a) + '–' + b.getDate() + ' ' + mes(b);
+    }
+
+    // ------------------------------------------------------------ barras
+    function pintarBarras(yo) {
+        let barra = $('barra-rc');
+        if (!barra) {
+            barra = document.createElement('div');
+            barra.id = 'barra-rc';
+            barra.className = 'bm-arriba';
+            barra.innerHTML =
+                '<button class="bm-avatar" id="btn-avatar" title="Inicio"></button>' +
+                '<button class="bm-quien" id="btn-quien" title="Inicio"><img src="img/logo.png" alt="The Paradise"><b></b><span>Reclutador</span></button>' +
+                '<div class="bm-derecha"><button class="bm-ic" id="btn-tuerca" title="Ajustes" aria-label="Ajustes">' +
+                '<img src="img/ajustes.png" alt=""></button></div>';
+            document.body.insertBefore(barra, document.body.firstChild);
+            document.body.classList.add('bm-con-arriba');
+            $('btn-avatar').onclick = $('btn-quien').onclick = () => ir('');
+            $('btn-tuerca').onclick = abrirAjustes;
+
+            const nav = document.createElement('nav');
+            nav.id = 'nav-rc';
+            nav.className = 'bm-nav';
+            nav.dataset.botones = 3;
+            nav.innerHTML =
+                '<button data-ir=""><img src="img/logo.png" alt="" style="object-fit:contain">Inicio</button>' +
+                '<button data-ir="ceo"><img src="img/ticket-ceo.png" alt="">CEO</button>' +
+                '<button data-ir="pagos"><img src="img/pagos.png" alt="">Pagos</button>';
+            nav.querySelectorAll('button').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+            document.body.appendChild(nav);
+        }
+        $('btn-avatar').textContent = iniciales(yo.nombre || yo.monitor);
+        barra.querySelector('.bm-quien b').textContent = yo.nombre || yo.monitor || '—';
+    }
+
+    function marcarNav(actual) {
+        document.querySelectorAll('#nav-rc button').forEach((b) => b.classList.toggle('activo', b.dataset.ir === actual));
+    }
+
+    function encabezado(titulo, extra) {
+        return '<div class="rc-sub"><button class="bm-volver" data-volver>‹ Inicio</button><h1>' + esc(titulo) +
+            '</h1>' + (extra ? '<small>' + esc(extra) + '</small>' : '') + '</div>';
+    }
+
+    function conVolver() {
+        const b = vista.querySelector('[data-volver]');
+        if (b) b.onclick = () => ir('');
+    }
+
+    function cargando() { vista.innerHTML = '<div class="cargando"><span class="girando">◌</span> Cargando…</div>'; }
+
+    // ------------------------------------------------------------ rutas
+    function ir(ruta) {
+        if ((window.location.hash || '').replace('#', '') !== ruta) {
+            history.pushState(null, '', ruta ? '#' + ruta : window.location.pathname);
+        }
+        mostrar();
+    }
+    window.addEventListener('popstate', mostrar);
+
+    function mostrar() {
+        const ruta = (window.location.hash || '').replace('#', '');
+        marcarNav(ruta);
+        window.scrollTo(0, 0);
+        document.body.classList.toggle('pd-inicio', !ruta);
+        ({ referir: vistaReferir, procesos: vistaProcesos, estadisticas: vistaEstadisticas,
+           ceo: vistaCeo, pagos: vistaPagos }[ruta] || vistaInicio)();
+    }
+
+    // ------------------------------------------------------------ inicio
+    function vistaInicio() {
+        const yo = ficha();
+        vista.innerHTML =
+            '<div class="titulo-pagina"><h1>Hola, ' + esc(String(yo.nombre || '').split(' ')[0]) + '</h1>' +
+            '<p>Refiere modelos y sigue su proceso.</p></div>' +
+            (yo.password_inicial ? '<div class="rc-aviso-clave" id="aviso-clave">🔑 Sigues con la contraseña inicial. ' +
+                'Cámbiala en ⚙ › Cambiar contraseña.</div>' : '') +
+            '<div class="pd-mosaicos rc-mosaicos">' +
+            mosaico('referir', 'referir', 'Refiere Modelos', 'Escribe los datos de la aspirante') +
+            mosaico('procesos', 'procesos', 'Revisa tus Procesos', 'Mira el estado de tus modelos') +
+            mosaico('estadisticas', 'estadisticas', 'Estadísticas', 'Mira la productividad') +
+            '</div>';
+        vista.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+        if ($('aviso-clave')) $('aviso-clave').onclick = abrirClave;
+    }
+
+    function mosaico(ruta, img, titulo, pie) {
+        return '<button class="pd-mosaico" data-ir="' + ruta + '"><div class="ic"><img src="img/' + img + '.png" alt=""></div>' +
+            '<h3>' + esc(titulo) + '</h3><p>' + esc(pie) + '</p></button>';
+    }
+
+    // ------------------------------------------------------------ referir
+    function vistaReferir() {
+        vista.innerHTML = encabezado('Refiere Modelos') +
+            '<form class="tarjeta" id="form-referir" autocomplete="off">' +
+            '<div class="campo"><label>Nombre completo <b>*</b></label><input id="r-nombre" maxlength="120" required></div>' +
+            '<div class="campo"><label>Celular / WhatsApp <b>*</b></label><input id="r-celular" inputmode="tel" maxlength="20" required></div>' +
+            '<div class="rc-sep">Opcional</div>' +
+            '<div class="campo"><label>Cédula</label><input id="r-cedula" inputmode="numeric" maxlength="15" placeholder="Número de documento"></div>' +
+            '<div class="campo"><label>Fecha de nacimiento</label><input id="r-nacimiento" type="date"></div>' +
+            '<div class="campo"><label>Ciudad</label><input id="r-ciudad" maxlength="80"></div>' +
+            '<div class="campo"><label>¿Tiene experiencia?</label><select id="r-experiencia">' +
+                '<option value="">—</option><option>No</option><option>Sí, menos de 6 meses</option><option>Sí, más de 6 meses</option></select></div>' +
+            '<div class="campo"><label>Nota para el estudio</label><textarea id="r-nota" maxlength="1000" placeholder="Horario en que se le puede llamar…"></textarea></div>' +
+            '<button class="boton-principal" id="r-enviar" type="submit">Enviar referida</button>' +
+            '<p class="rc-ayuda"><b style="color:var(--oro)">*</b> Obligatorio. Si la persona ya está registrada en el estudio, te avisamos.</p>' +
+            '</form>';
+        conVolver();
+        $('form-referir').onsubmit = async (evento) => {
+            evento.preventDefault();
+            const boton = $('r-enviar');
+            boton.disabled = true; boton.textContent = 'Enviando…';
+            try {
+                const r = await pedir('/referir', 'POST', {
+                    nombre: $('r-nombre').value, celular: $('r-celular').value, cedula: $('r-cedula').value,
+                    nacimiento: $('r-nacimiento').value, ciudad: $('r-ciudad').value,
+                    experiencia: $('r-experiencia').value, nota: $('r-nota').value,
+                });
+                avisar('✔ ' + r.mensaje + ' La verás en Revisa tus Procesos.', 'bueno');
+                ir('procesos');
+            } catch (error) {
+                avisar(error.message, 'malo');
+                boton.disabled = false; boton.textContent = 'Enviar referida';
+            }
+        };
+    }
+
+    // ------------------------------------------------------------ procesos
+    async function vistaProcesos() {
+        cargando();
+        let datos;
+        try { datos = await pedir('/procesos'); } catch (error) { vista.innerHTML = encabezado('Revisa tus Procesos'); conVolver(); avisar(error.message, 'malo'); return; }
+        const lista = datos.procesos || [];
+        vista.innerHTML = encabezado('Revisa tus Procesos', lista.length ? '· ' + lista.length + (lista.length === 1 ? ' referida' : ' referidas') : '') +
+            (lista.length ? lista.map(tarjetaProceso).join('') :
+                '<div class="tarjeta rc-vacio">Todavía no has referido a nadie.<br><br>' +
+                '<button class="pd-boton" data-ir="referir">Refiere una modelo</button></div>');
+        conVolver();
+        vista.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+    }
+
+    function tarjetaProceso(p) {
+        const clase = p.fin ? 'urgente' : p.paso === 3 ? 'bien' : p.paso === 0 ? 'alta' : 'cian';
+        const ancho = p.fin ? 0 : (p.paso / 3) * 75;
+        const pasos = PASOS.map((nombre, i) => {
+            let c = i < p.paso || (i === p.paso && !p.fin) || i === 0 ? 'hecho' : '';
+            if (p.fin && i === p.paso) c = 'cortado';
+            return '<span class="' + c + '">' + esc(nombre) + '</span>';
+        }).join('');
+        const nota = p.fin ? 'El proceso se cerró.' : p.paso === 3 ? 'Ya es modelo del estudio.' :
+            p.paso === 0 ? 'Referida el ' + esc(p.referida) + '. El estudio la va a llamar.' :
+            p.paso === 1 ? 'En entrevista con el estudio.' : 'Está en prueba con un monitor.';
+        return '<div class="tarjeta rc-proceso"><div class="t"><b>' + esc(p.nombre) + '</b><span class="pildora ' + clase + '">' +
+            esc(p.etiqueta) + '</span></div><div class="rc-pasos"><i class="barra-hecha" style="width:' + ancho + '%"></i>' +
+            pasos + '</div><p>' + nota + '</p></div>';
+    }
+
+    // ------------------------------------------------------------ estadísticas
+    async function vistaEstadisticas() {
+        cargando();
+        let d;
+        try { d = await pedir('/estadisticas'); } catch (error) { vista.innerHTML = encabezado('Estadísticas'); conVolver(); avisar(error.message, 'malo'); return; }
+        const filas = d.modelos || [];
+        const mayor = Math.max(1, ...filas.map((f) => f.usd || 0));
+        vista.innerHTML = encabezado('Estadísticas') +
+            '<div class="tarjeta rc-kpi"><small>Generado esta semana · ' + esc(d.semana) + '</small>' +
+            '<b>US$ ' + usd.format(d.total_usd || 0) + '</b><small>' + filas.length +
+            (filas.length === 1 ? ' modelo referida' : ' modelos referidas') + '</small></div>' +
+            (filas.length ? '<div class="tarjeta" style="margin-top:12px">' + filas.map((f) =>
+                '<div class="rc-linea"><span>' + esc(f.nombre) + '</span><span>' + (f.ok ? 'US$ ' + usd.format(f.usd || 0) : '—') +
+                '</span></div><div class="rc-barra"><i style="width:' + Math.round(100 * (f.usd || 0) / mayor) + '%"></i></div>').join('') +
+                '</div>' : '<div class="tarjeta rc-vacio" style="margin-top:12px">Cuando una referida tuya pase a modelo, aquí verás lo que lleva en la semana.</div>') +
+            '<p class="rc-ayuda">Se actualiza durante el día (' + esc(d.actualizado || '') + '). Lo definitivo de cada semana es lo que sale en la liquidación.</p>';
+        conVolver();
+    }
+
+    // ------------------------------------------------------------ pagos
+    async function vistaPagos() {
+        cargando();
+        let d;
+        try { d = await pedir('/pagos'); } catch (error) { vista.innerHTML = encabezado('Pagos'); conVolver(); avisar(error.message, 'malo'); return; }
+        const pagos = d.pagos || [];
+        const cuenta = d.metodo_pago ? esc(d.metodo_pago) + (d.cuenta ? ' ' + esc(d.cuenta) : '') : '';
+        vista.innerHTML = encabezado('Pagos') +
+            (pagos.length ? pagos.map((p) =>
+                '<div class="tarjeta rc-pago" style="margin-bottom:10px"><div class="t"><span>' + esc(fechaCorta(p.fecha_pago)) +
+                ' · sem ' + esc((p.semanas || []).map(rangoCorto).join(', ')) + '</span><b>$' + cop.format(p.cop || 0) + '</b></div>' +
+                '<small>US$ ' + usd.format(p.usd || 0) + (p.trm ? ' · TRM ' + cop.format(p.trm) : '') + (cuenta ? ' · ' + cuenta : '') + '</small>' +
+                ((p.lineas || []).length ? '<small>' + p.lineas.map((l) => esc(l.nombre) + ' ' + esc(l.pct) + ' %').join(' · ') + '</small>' : '') +
+                '</div>').join('') +
+                '<div class="tarjeta rc-kpi"><small>Total recibido</small><b>$' + cop.format(d.total_cop || 0) + '</b></div>'
+                : '<div class="tarjeta rc-vacio">Aún no tienes pagos. Cuando Contabilidad cierre la semana de una referida tuya, el pago sale aquí.</div>') +
+            '<p class="rc-ayuda">Se paga el martes, con la nómina de las modelos, a tu ' + (cuenta || 'cuenta registrada') +
+            '. Para cambiar la cuenta, mándale un ticket al CEO.</p>';
+        conVolver();
+    }
+
+    // ------------------------------------------------------------ CEO (tickets)
+    async function vistaCeo() {
+        vista.innerHTML = encabezado('Ticket al CEO') +
+            '<form class="tarjeta" id="form-ticket">' +
+            '<div class="campo"><label>Tipo de solicitud <b>*</b></label><select id="t-tipo"><option value="">Cargando…</option></select></div>' +
+            '<div class="campo"><label>Asunto</label><input id="t-asunto" maxlength="200" placeholder="Pago de la semana…"></div>' +
+            '<div class="campo"><label>Mensaje <b>*</b></label><textarea id="t-detalle" maxlength="4000" required></textarea></div>' +
+            '<button class="boton-principal" id="t-enviar" type="submit">Enviar ticket</button></form>' +
+            '<div class="rc-sep">Mis tickets</div><div id="t-lista"><div class="cargando"><span class="girando">◌</span> Cargando…</div></div>';
+        conVolver();
+        pedir('/tickets/tipos').then((d) => {
+            const tipos = d.tipos || [];
+            const otra = d.otra || 'OTRA';
+            $('t-tipo').innerHTML = '<option value="">Elige…</option>' +
+                tipos.map((t) => '<option' + (t === otra ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+        }).catch((e) => avisar(e.message, 'malo'));
+        $('form-ticket').onsubmit = async (evento) => {
+            evento.preventDefault();
+            const boton = $('t-enviar');
+            boton.disabled = true; boton.textContent = 'Enviando…';
+            try {
+                const r = await pedir('/tickets', 'POST', { tipo: $('t-tipo').value, asunto: $('t-asunto').value, detalle: $('t-detalle').value });
+                avisar(r.mensaje || 'Ticket enviado.', 'bueno');
+                $('t-asunto').value = ''; $('t-detalle').value = '';
+                cargarTickets();
+            } catch (error) { avisar(error.message, 'malo'); }
+            boton.disabled = false; boton.textContent = 'Enviar ticket';
+        };
+        cargarTickets();
+    }
+
+    async function cargarTickets() {
+        const caja = $('t-lista');
+        try {
+            const lista = (await pedir('/tickets')).tickets || [];
+            caja.innerHTML = lista.length ? lista.map((t) =>
+                '<div class="tarea rc-ticket"><div class="cabeza"><span class="t">' + esc(t.asunto) + '</span>' +
+                '<span class="pildora ' + (t.respuesta ? 'bien' : t.abierto ? 'alta' : '') + ' estado">' +
+                (t.respuesta ? 'Respondido' : t.abierto ? 'Pendiente' : 'Cerrado') + '</span></div>' +
+                '<div class="meta">' + esc(t.creada) + '</div>' +
+                (t.detalle ? '<div class="desc">' + esc(t.detalle) + '</div>' : '') +
+                (t.respuesta ? '<div class="resp"><b>' + esc(t.respondida_por || 'CEO') + ':</b> ' + esc(t.respuesta) + '</div>' : '') +
+                '</div>').join('') : '<div class="rc-vacio">Aún no has mandado tickets.</div>';
+        } catch (error) { caja.innerHTML = '<div class="rc-vacio">' + esc(error.message) + '</div>'; }
+    }
+
+    // ------------------------------------------------------------ ajustes
+    function hoja(titulo, cuerpo) {
+        const capa = document.createElement('div');
+        capa.innerHTML = '<div class="velo"></div><div class="hoja"><div class="hoja-cabecera"><h3>' + esc(titulo) +
+            '</h3><button class="cerrar" title="Cerrar">✕</button></div><div class="hoja-cuerpo">' + cuerpo + '</div></div>';
+        $('capas').appendChild(capa);
+        const cerrar = () => capa.remove();
+        capa.querySelector('.velo').onclick = cerrar;
+        capa.querySelector('.cerrar').onclick = cerrar;
+        return { capa, cerrar };
+    }
+
+    function abrirAjustes() {
+        const h = hoja('Ajustes',
+            '<button class="opcion-ajuste" data-op="clave"><span class="icono">🔑</span><span>Cambiar contraseña<small>Mínimo 6 caracteres</small></span></button>' +
+            '<button class="opcion-ajuste" data-op="actualizar"><span class="icono">⬇️</span><span>Buscar actualización<small>Recarga la última versión de la web</small></span></button>' +
+            '<button class="opcion-ajuste" data-op="salir"><span class="icono">⏻</span><span>Cerrar sesión</span></button>');
+        h.capa.querySelector('[data-op="clave"]').onclick = () => { h.cerrar(); abrirClave(); };
+        h.capa.querySelector('[data-op="actualizar"]').onclick = () => window.location.reload();
+        h.capa.querySelector('[data-op="salir"]').onclick = async () => {
+            try { await pedir('/salir', 'POST'); } catch (e) { /* da igual */ }
+            olvidarSesion();
+            aLogin();
+        };
+    }
+
+    function abrirClave() {
+        const h = hoja('Cambiar contraseña',
+            '<form id="form-clave">' +
+            '<div class="campo"><label>Contraseña actual <b>*</b></label><input type="password" id="c-actual" autocomplete="current-password" required></div>' +
+            '<div class="campo"><label>Nueva contraseña <b>*</b></label><input type="password" id="c-nueva" autocomplete="new-password" minlength="6" required></div>' +
+            '<div class="campo"><label>Repite la nueva <b>*</b></label><input type="password" id="c-repetida" autocomplete="new-password" minlength="6" required></div>' +
+            '<button class="boton-principal" id="c-guardar" type="submit">Guardar</button></form>');
+        $('form-clave').onsubmit = async (evento) => {
+            evento.preventDefault();
+            const boton = $('c-guardar');
+            boton.disabled = true;
+            try {
+                const r = await pedir('/clave', 'POST', { actual: $('c-actual').value, nueva: $('c-nueva').value, repetida: $('c-repetida').value });
+                guardarFicha(Object.assign(ficha(), { password_inicial: false }));
+                h.cerrar();
+                avisar('✔ ' + r.mensaje, 'bueno');
+                mostrar();
+            } catch (error) { avisar(error.message, 'malo'); boton.disabled = false; }
+        };
+    }
+
+    // ------------------------------------------------------------ arranque
+    async function iniciar() {
+        if (!token()) { aLogin(); return; }
+        const guardada = ficha();
+        if (!guardada.es_reclutador) { window.location.href = 'personal_panel.html'; return; }
+        pintarBarras(guardada);
+        mostrar();
+        try {
+            const yo = await pedir('/yo');
+            guardarFicha(yo);
+            pintarBarras(yo);
+            if (!(window.location.hash || '').replace('#', '')) vistaInicio();
+        } catch (error) { avisar(error.message, 'malo'); }
+    }
+    iniciar();
+})();
+</script>
+</body>
+</html>
