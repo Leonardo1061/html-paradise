@@ -576,6 +576,8 @@ function tarjetaTarea(t, recibida, alCambiar) {
             'Para ' + escapar(t.asignada_a || '¿?')) +
         (t.creada ? ' · ' + escapar(t.creada) : '') + '</div>' +
         (t.descripcion ? '<div class="desc">' + escapar(t.descripcion) + '</div>' : '') +
+        (t.reasignada_a ? '<div class="meta">🔁 Reasignada a ' +
+            escapar(t.reasignada_a === 'todo_el_personal' ? 'todo el personal' : t.reasignada_a) + '</div>' : '') +
         '<div class="miniaturas"></div><div class="botones"></div>';
     const botones = caja.querySelector('.botones');
     const boton = (texto, alPulsar) => {
@@ -685,6 +687,15 @@ function tarjetaTarea(t, recibida, alCambiar) {
         boton('⛔ No realizada', async () => {
             if (await marcarNoRealizada(t)) alCambiar();
             else throw new Error('No se marcó.');
+        });
+    }
+    // 🔁 Una «no realizada» no la hace nadie: quien la asignó la manda otra vez,
+    // ya llena, a la misma persona o a otra y con plazo nuevo (2026-11-29).
+    if (!recibida && !t.ticket && t.estado === 'no realizada' && campana.abierta) {
+        boton(t.reasignada_a ? '🔁 Reasignar otra vez' : '🔁 Reasignar', async () => {
+            campana.abierta.reasignar = t;
+            campana.abierta.pestana = 'nueva';
+            campana.abierta.pintar();
         });
     }
     // En curso o hecha: quien la asignó la devuelve a pendientes (2026-10-12).
@@ -1808,7 +1819,15 @@ function abrirCampana(pestanaInicial) {
         }
         if (hoja.pestana !== 'nueva') return;
         const imagenes = [];         // {archivo, vista}: el original va a Drive (2026-10-18)
+        // 🔁 Reasignar una «no realizada»: el formulario sale lleno y lleva sus imágenes.
+        const base = hoja.reasignar || null;
+        hoja.reasignar = null;
+        const maxNuevas = MAX_IMAGENES - (base ? base.num_imagenes || 0 : 0);
         cuerpo.innerHTML =
+            (base ? '<div class="aviso-reasignar meta" style="margin-bottom:10px">🔁 Reasignando «' +
+                escapar(base.titulo) + '», que quedó no realizada' +
+                (base.num_imagenes ? '. Lleva sus ' + base.num_imagenes + ' imagen(es).' : '.') +
+                ' Elige a quién y el plazo nuevo.</div>' : '') +
             '<div class="campo"><label>Para</label><select class="t-para">' +
             (datos.todo_el_personal && (datos.todo_el_personal.personas || []).length ?
                 '<option value="' + escapar(datos.todo_el_personal.valor) + '">' +
@@ -1827,6 +1846,17 @@ function abrirCampana(pestanaInicial) {
             '<div class="miniaturas t-miniaturas"></div></div>' +
             '<button class="boton-principal t-enviar">Asignar tarea</button>';
         const $ = (s) => cuerpo.querySelector(s);
+        if (base) {
+            $('.t-titulo').value = base.titulo || '';
+            $('.t-desc').value = base.descripcion || '';
+            $('.t-prioridad').value = base.prioridad || 'Normal';
+            const persona = base.para_todos ? (base.tomada_por || (datos.todo_el_personal || {}).valor) : base.asignada_a;
+            if (Array.from($('.t-para').options).some((o) => o.value === persona)) $('.t-para').value = persona;
+            if (base.plazo_horas && Array.from($('.t-plazo').options).some((o) => Number(o.value) === base.plazo_horas)) {
+                $('.t-plazo').value = String(base.plazo_horas);
+            }
+            $('.t-enviar').textContent = 'Reasignar tarea';
+        }
         const pintarVence = () => { $('.t-plazo-texto').textContent = textoVence($('.t-plazo').value); };
         $('.t-plazo').onchange = pintarVence;
         pintarVence();
@@ -1848,13 +1878,14 @@ function abrirCampana(pestanaInicial) {
             const archivos = Array.from(e.target.files || []);
             e.target.value = '';
             for (const archivo of archivos) {
-                if (imagenes.length >= MAX_IMAGENES) { avisar('Como mucho ' + MAX_IMAGENES + ' imágenes.', 'malo'); break; }
+                if (imagenes.length >= maxNuevas) { avisar('Como mucho ' + MAX_IMAGENES + ' imágenes.', 'malo'); break; }
                 try { imagenes.push({ archivo: archivo, vista: await comprimir(archivo) }); } catch (error) { avisar(error.message, 'malo'); }
             }
             pintarMinis();
         };
         $('.t-enviar').onclick = async () => {
             const boton = $('.t-enviar');
+            const textoBoton = boton.textContent;
             boton.disabled = true;
             boton.textContent = 'Enviando…';
             try {
@@ -1864,6 +1895,7 @@ function abrirCampana(pestanaInicial) {
                 formulario.append('descripcion', $('.t-desc').value);
                 formulario.append('prioridad', $('.t-prioridad').value);
                 formulario.append('plazo_horas', $('.t-plazo').value);
+                if (base) formulario.append('copiar_de', base.id);
                 formulario.append('vistas', JSON.stringify(imagenes.map((x) => x.vista)));
                 imagenes.forEach((x) => formulario.append('fotos', x.archivo, x.archivo.name || 'foto.jpg'));
                 const r = await pedirFormulario('/api/personal/tareas/nueva', formulario);
@@ -1873,7 +1905,7 @@ function abrirCampana(pestanaInicial) {
             } catch (error) {
                 avisar(error.message, 'malo');
                 boton.disabled = false;
-                boton.textContent = 'Asignar tarea';
+                boton.textContent = textoBoton;
             }
         };
     }
