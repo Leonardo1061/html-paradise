@@ -2162,7 +2162,7 @@ function tarjetaMisDatos(alGuardar) {
     caja.innerHTML =
         '<div class="titulo-seccion">📝 Actualiza tus datos</div>' +
         '<div class="pie-descanso">Déjanos tu nombre, apellido, teléfono y tu correo de Gmail ' +
-        '(con ese te invitamos a las reuniones de Meet).</div>' +
+        '(con ese te invitamos a las reuniones de Meet y también puedes entrar con él).</div>' +
         '<button class="boton-principal" style="margin-top:10px">Actualizar mis datos</button>';
     caja.querySelector('button').onclick = () => abrirMisDatos(alGuardar);
     return caja;
@@ -2185,7 +2185,7 @@ async function abrirMisDatos(alGuardar) {
         '<div class="campo"><label>Nombres</label><input class="d-nombres" maxlength="40" autocomplete="given-name"></div>' +
         '<div class="campo"><label>Apellidos</label><input class="d-apellidos" maxlength="40" autocomplete="family-name"></div>' +
         '<div class="campo"><label>Teléfono</label><input class="d-telefono" maxlength="20" inputmode="tel" autocomplete="tel" placeholder="3001234567"></div>' +
-        '<div class="campo"><label>Correo de Gmail</label><input class="d-correo" maxlength="120" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@' + escapar(dominio) + '"></div>' +
+        '<div class="campo"><label>Correo de Gmail <small>(también sirve para entrar)</small></label><input class="d-correo" maxlength="120" type="email" inputmode="email" autocomplete="email" placeholder="tucorreo@' + escapar(dominio) + '"></div>' +
         '<button class="boton-principal guardar-datos">Guardar</button></div></div>';
     document.getElementById('capas-personal').appendChild(capa);
     const campo = (nombre) => capa.querySelector('.d-' + nombre);

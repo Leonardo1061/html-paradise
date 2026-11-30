@@ -9,12 +9,14 @@
 <!--
   ACCESO DEL PERSONAL ADMINISTRATIVO
   ==================================
-  Las MISMAS cuentas del programa de escritorio del monitor (1.PARADISE_ADMIN):
-  el usuario es el nombre con el que aparece en «Monitor» y la contraseña es
-  la misma. Se crean y se cambian en el BackOffice del escritorio, no aquí.
+  Las MISMAS cuentas del programa de escritorio del monitor (1.PARADISE_ADMIN),
+  con la misma contraseña. Se crean y se cambian en el BackOffice del
+  escritorio, no aquí.
 
-  El usuario se elige de un desplegable, como en el escritorio. La lista sale
-  de /api/monitores (los nombres de Configuracion/Monitores, sin contraseñas).
+  Se entra con la CÉDULA o el CORREO (Leonardo, 2026-11-30): la cédula la carga
+  el BackOffice y el correo lo pone cada quien en 📝 Mis datos. Ya no hay
+  lista de nombres: no se publica quién trabaja en el estudio
+  (/api/monitores se quitó). Ver api/reglas_personal.buscar_por_identificador.
 -->
 
 <link rel="manifest" href="manifest_personal.webmanifest">
@@ -41,6 +43,9 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
 .sub { margin: 5px 0 24px; font-size: 12px; color: var(--tenue); text-align: center;
        letter-spacing: 1.6px; text-transform: uppercase; }
 .campo input, .campo select { font-size: 16px; padding: 14px; border-radius: 13px; }
+.recordar { display: flex; align-items: center; gap: 9px; margin: 4px 0 18px; font-size: 13px;
+            color: var(--tenue); cursor: pointer; }
+.recordar input { width: 17px; height: 17px; accent-color: var(--oro); margin: 0; }
 .ayuda { font-size: 11.5px; color: var(--apagado); margin-top: 7px; line-height: 1.45; }
 .error {
     display: none; margin-top: 16px; font-size: 13.5px; line-height: 1.45;
@@ -64,17 +69,18 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
 
     <form id="formulario">
         <div class="campo">
-            <label for="usuario">Usuario</label>
-            <select id="usuario" required disabled>
-                <option value="">Cargando nombres…</option>
-            </select>
+            <label for="usuario">Cédula o correo</label>
+            <input id="usuario" type="text" autocomplete="username" autocapitalize="off"
+                   spellcheck="false" placeholder="Tu cédula o tu correo" required>
         </div>
         <div class="campo">
             <label for="password">Contraseña</label>
             <input id="password" type="password" autocomplete="current-password" placeholder="••••" required>
-            <div class="ayuda">Son el mismo usuario y la misma contraseña del programa
-                de escritorio (PARADISE ADMIN).</div>
+            <div class="ayuda">Es la misma contraseña del programa de escritorio (PARADISE ADMIN).</div>
         </div>
+        <label class="recordar" for="recordar">
+            <input id="recordar" type="checkbox" checked> Recordarme en este equipo
+        </label>
         <button type="submit" class="boton-principal" id="btn-entrar">Ingresar</button>
         <div class="error" id="error"></div>
     </form>
@@ -89,28 +95,17 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
     const API_URL = PARADISE.API_URL;
     if (localStorage.getItem('token_personal')) { window.location.href = 'personal_panel.html'; return; }
 
-    // Los nombres del desplegable: los mismos del escritorio. Se recuerda el último.
-    (async function cargarNombres() {
-        const lista = document.getElementById('usuario');
-        try {
-            const respuesta = await fetch(API_URL + '/api/monitores', { cache: 'no-store' });
-            const datos = await respuesta.json();
-            const nombres = (datos.monitores || []).slice()
-                .sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-            if (!nombres.length) throw new Error('vacío');
-            const ultimo = localStorage.getItem('ultimo_personal') || '';
-            lista.innerHTML = '<option value="">Elige tu nombre</option>' + nombres.map((n) => {
-                const o = document.createElement('option');
-                o.value = n; o.textContent = n;
-                if (n === ultimo) o.selected = true;
-                return o.outerHTML;
-            }).join('');
-            lista.disabled = false;
-        } catch (e) {
-            lista.innerHTML = '<option value="">No se pudo cargar la lista</option>';
-            setTimeout(cargarNombres, 4000);
-        }
-    })();
+    // «Recordarme»: la cédula o el correo de la última vez. Lo guardado antes
+    // de 2026-11-30 era un NOMBRE (sin números ni @): ese ya no sirve y se olvida.
+    const campoUsuario = document.getElementById('usuario');
+    const recordado = localStorage.getItem('ultimo_personal') || '';
+    if (/[0-9@]/.test(recordado)) {
+        campoUsuario.value = recordado;
+        document.getElementById('password').focus();
+    } else {
+        localStorage.removeItem('ultimo_personal');
+        campoUsuario.focus();
+    }
 
     document.getElementById('formulario').addEventListener('submit', async function (evento) {
         evento.preventDefault();
@@ -131,7 +126,11 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
             const datos = await respuesta.json().catch(() => ({}));
             if (!respuesta.ok) throw new Error(datos.detail || 'No se pudo iniciar sesión.');
             localStorage.setItem('token_personal', datos.token);
-            localStorage.setItem('ultimo_personal', document.getElementById('usuario').value);
+            if (document.getElementById('recordar').checked) {
+                localStorage.setItem('ultimo_personal', campoUsuario.value.trim());
+            } else {
+                localStorage.removeItem('ultimo_personal');
+            }
             const ficha = Object.assign({}, datos);
             delete ficha.token;
             localStorage.setItem('ficha_personal', JSON.stringify(ficha));
