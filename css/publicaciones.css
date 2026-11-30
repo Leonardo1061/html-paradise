@@ -38,6 +38,24 @@
 .pub-confirmada { margin-top: 12px; font-size: 13px; color: #9fdcb9; }
 
 /* ------------------------------------------------------------------ posts */
+.pub-buscador {
+    position: relative; display: flex; align-items: center; margin-bottom: 10px;
+    background: rgba(20, 20, 22, .94); border: 1px solid #34322b; border-radius: 999px;
+    transition: border-color .15s, box-shadow .15s;
+}
+.pub-buscador:focus-within { border-color: var(--oro); box-shadow: 0 0 0 3px rgba(217, 180, 74, .18); }
+.pub-buscador .lupa { padding: 0 4px 0 14px; font-size: 14px; opacity: .75; filter: sepia(1) saturate(3) hue-rotate(5deg); }
+.pub-buscador input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #f4f1e8;
+    font: inherit; font-size: 14.5px; padding: 11px 8px;
+}
+.pub-buscador input::placeholder { color: #6f6c62; }
+.pub-buscador input::-webkit-search-cancel-button { display: none; }
+.pub-buscador .limpiar {
+    flex: none; background: none; border: 0; color: var(--oro-claro); font-size: 14px;
+    width: 38px; height: 38px; border-radius: 50%;
+}
+.pub-conteo { font-size: 11.5px; color: #a9a595; margin: -4px 0 8px 4px; }
 .pub-filtros { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
 .pub-filtros button {
     flex: none; background: none; border: 1px solid #34322b; color: #a9a595; border-radius: 999px;

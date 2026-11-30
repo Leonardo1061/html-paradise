@@ -9,7 +9,7 @@
  *             Si traen pregunta, «Sí, confirmo» la responde; las que faltan
  *             por confirmar van primero.
  *   Posts     Capacitaciones › Tips y videos (capacitaciones.html): tarjetas
- *             con filtro por categoría; un toque abre el post completo
+ *             con buscador por nombre y filtro por categoría; un toque abre el post completo
  *             (poster, video, galería, descripción y recurso extra).
  *
  * Las imágenes llegan primero en miniatura (dentro del JSON) y el poster
@@ -215,6 +215,63 @@ async function noticias(caja) {
 // =======================================================================
 // POSTS (Capacitaciones › Tips y videos)
 // =======================================================================
+// Buscador por nombre (2026-11-30): filtra mientras se escribe, sin
+// mayúsculas ni tildes, y ordena por mejor coincidencia. Se combina con
+// los chips de categoría.
+function normalizar(texto) {
+    return String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim();
+}
+
+// ¿Difieren a lo sumo en una letra (cambiada, sobrante o faltante)?
+function casiIgual(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, fallos = 0;
+    while (i < a.length && j < b.length) {
+        if (a[i] === b[j]) { i++; j++; continue; }
+        if (++fallos > 1) return false;
+        if (a.length > b.length) i++;
+        else if (b.length > a.length) j++;
+        else { i++; j++; }
+    }
+    return fallos + (a.length - i) + (b.length - j) <= 1;
+}
+
+// Puntaje de una palabra buscada contra las palabras de un texto (0 = nada).
+function puntajePalabra(token, palabras, texto) {
+    let mejor = 0;
+    for (const w of palabras) {
+        if (w === token) return 6;
+        if (w.startsWith(token)) mejor = Math.max(mejor, 5);
+        else if (w.indexOf(token) >= 0) mejor = Math.max(mejor, 3);
+        else if (token.length >= 4 && (casiIgual(token, w) || casiIgual(token, w.slice(0, token.length))))
+            mejor = Math.max(mejor, 2);
+    }
+    if (!mejor && texto.indexOf(token) >= 0) mejor = 3;
+    return mejor;
+}
+
+function indexar(p) {
+    const titulo = normalizar(p.titulo);
+    const resto = normalizar([p.descripcion_corta, (p.categorias || []).join(' ')].join(' '));
+    return { titulo, palabrasTitulo: titulo.split(' '), resto, palabrasResto: resto.split(' ') };
+}
+
+// 0 si el post no sirve; más alto = mejor coincidencia.
+function puntaje(indice, consulta, tokens) {
+    let total = 0;
+    for (const t of tokens) {
+        const enTitulo = puntajePalabra(t, indice.palabrasTitulo, indice.titulo);
+        const enResto = enTitulo ? 0 : puntajePalabra(t, indice.palabrasResto, indice.resto);
+        if (!enTitulo && !enResto) return 0;       // todas las palabras deben aparecer
+        total += enTitulo * 10 + enResto * 2;
+    }
+    if (indice.titulo === consulta) total += 200;
+    else if (indice.titulo.startsWith(consulta)) total += 120;
+    else if (indice.titulo.indexOf(consulta) >= 0) total += 60;
+    return total;
+}
+
 async function posts(cajaFiltros, cajaPosts) {
     if (!cajaPosts) return;
     let datos;
@@ -224,9 +281,46 @@ async function posts(cajaFiltros, cajaPosts) {
         return;
     }
     const lista = datos.posts || [];
+    lista.forEach((p) => { p.categorias = p.categorias || []; p._indice = indexar(p); });
     let filtro = '';
+    let consulta = '';
+
+    // El buscador se crea una sola vez (no se repinta, así no pierde el foco).
+    let entrada = null, limpiar = null, conteo = null;
+    if (lista.length) {
+        const buscador = document.createElement('div');
+        buscador.className = 'pub-buscador';
+        buscador.innerHTML = '<span class="lupa" aria-hidden="true">🔍</span>' +
+            '<input type="search" placeholder="Buscar por nombre…" aria-label="Buscar tips y videos por nombre" autocomplete="off" spellcheck="false">' +
+            '<button type="button" class="limpiar oculto" aria-label="Borrar búsqueda">✕</button>';
+        const antes = cajaFiltros || cajaPosts;
+        antes.parentNode.insertBefore(buscador, antes);
+        conteo = document.createElement('div');
+        conteo.className = 'pub-conteo oculto';
+        cajaPosts.parentNode.insertBefore(conteo, cajaPosts);
+        entrada = buscador.querySelector('input');
+        limpiar = buscador.querySelector('.limpiar');
+        entrada.addEventListener('input', () => { consulta = entrada.value; pintar(); });
+        entrada.addEventListener('keydown', (e) => { if (e.key === 'Escape') { entrada.value = ''; consulta = ''; pintar(); } });
+        limpiar.onclick = () => { entrada.value = ''; consulta = ''; pintar(); entrada.focus(); };
+    }
+
     function pintar() {
-        const visibles = lista.filter((p) => !filtro || p.categorias.indexOf(filtro) >= 0);
+        let visibles = lista.filter((p) => !filtro || p.categorias.indexOf(filtro) >= 0);
+        const q = normalizar(consulta);
+        if (q) {
+            const tokens = q.split(' ');
+            visibles = visibles
+                .map((p, orden) => ({ p, orden, n: puntaje(p._indice, q, tokens) }))
+                .filter((x) => x.n > 0)
+                .sort((a, b) => b.n - a.n || a.orden - b.orden)
+                .map((x) => x.p);
+        }
+        if (limpiar) limpiar.classList.toggle('oculto', !consulta);
+        if (conteo) {
+            conteo.classList.toggle('oculto', !q || !visibles.length);
+            conteo.textContent = visibles.length === 1 ? '1 resultado' : visibles.length + ' resultados';
+        }
         if (cajaFiltros) {
             cajaFiltros.innerHTML = (datos.categorias || []).length < 2 ? '' :
                 ['<button type="button" data-c=""' + (filtro ? '' : ' class="activo"') + '>Todos</button>']
@@ -241,7 +335,9 @@ async function posts(cajaFiltros, cajaPosts) {
                 '<div class="pie"><h3>' + (p.tiene_video ? '▶ ' : '') + escapar(p.titulo) + '</h3>' +
                 (p.descripcion_corta ? '<p>' + escapar(p.descripcion_corta) + '</p>' : '') +
                 '<div class="cats">' + escapar(p.categorias.join(' · ')) + '</div></div></button>').join('')
-            : '<div class="pub-vacio">Muy pronto vas a encontrar aquí tips y videos de las mejores modelos del estudio.</div>';
+            : (q ? '<div class="pub-vacio">No hay tips ni videos que coincidan con «' + escapar(consulta.trim()) + '»' +
+                   (filtro ? ' en ' + escapar(filtro) : '') + '.</div>'
+                 : '<div class="pub-vacio">Muy pronto vas a encontrar aquí tips y videos de las mejores modelos del estudio.</div>');
         cajaPosts.querySelectorAll('.pub-post').forEach((b) => { b.onclick = () => abrirPost(b.dataset.id); });
     }
     pintar();
