@@ -2116,7 +2116,7 @@ function abrirMenu() {
     const opciones = [
         ['panel', '▦', 'Inicio'], ['plan', 'plan-de-trabajo', 'Plan de Trabajo'], ['convenios', 'convenios', 'Convenios'],
         ['sexshop', 'sexshop', 'SexShop'], ['capacitaciones', 'capacitaciones', 'Capacitaciones'],
-        ['bitacora', 'bloc-de-notas', 'Bitácora'], ['rank', 'rank', 'Rank'], ['chat', 'chat', 'Chat'],
+        ['bitacora', 'bloc-de-notas', 'Bitácora'], ['rank', 'rank', 'Rank'], ['psicologia', 'psicologia', 'Psicología'], ['chat', 'chat', 'Chat'],
         ['datos', '📝', 'Mis datos'],
     ];
     capa.innerHTML = '<div class="bm-velo"></div><div class="bm-cajon"><img src="img/logo.png" alt="The Paradise">' +

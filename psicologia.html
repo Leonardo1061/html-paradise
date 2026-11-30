@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Psicología · PARADISE</title>
+
+<!--
+  PSICOLOGÍA (Leonardo, 2026-11-29)
+  =================================
+  Mosaico «Psicología — Agéndate para recibir acompañamiento» del inicio.
+  Por ahora es solo visual: anuncio de «Próximamente». La agenda con la
+  psicóloga se programa después (falta API y colección en Firestore).
+-->
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --fondo:      #0a0a0b;
+    --panel:      #141416;
+    --borde:      #34322b;
+    --texto:      #f4f1e8;
+    --tenue:      #a9a595;
+    --mid:        #d9b44a;
+    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --radio: 16px;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 110px;
+}
+.barra { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; max-width: 760px; margin: 0 auto; }
+.barra .marca { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none; }
+.barra .marca img { width: 34px; height: 34px; object-fit: contain; }
+.contenido { padding: 6px 18px 0; max-width: 760px; margin: 0 auto; }
+
+.pronto {
+    position: relative; overflow: hidden; text-align: center;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(217,180,74,.14) 0%, rgba(20,20,22,.96) 55%), var(--panel);
+    border: 1px solid rgba(217,180,74,.45); border-radius: 22px;
+    padding: 34px 22px 30px; margin-top: 10px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(246,227,161,.08);
+}
+.pronto .halo {
+    width: 150px; height: 150px; margin: 0 auto 18px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: radial-gradient(circle, rgba(217,180,74,.20) 0%, rgba(217,180,74,0) 70%);
+    animation: latido 3.2s ease-in-out infinite;
+}
+.pronto .halo img { width: 118px; height: 118px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+@keyframes latido { 50% { transform: scale(1.04); } }
+.pronto .etiqueta {
+    display: inline-block; padding: 6px 16px; border-radius: 999px;
+    background: var(--degradado); color: #1a1405;
+    font-size: 12px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase;
+}
+.pronto h1 {
+    margin: 16px 0 6px; font-size: 30px; font-weight: 700; letter-spacing: -.3px;
+    background: var(--degradado); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.pronto .lema { margin: 0 auto; max-width: 420px; font-size: 15px; line-height: 1.55; color: var(--texto); }
+.pronto .linea { width: 70px; height: 2px; margin: 20px auto; background: var(--degradado); border-radius: 2px; opacity: .8; }
+.pronto ul { list-style: none; margin: 0 auto; padding: 0; max-width: 360px; text-align: left; display: grid; gap: 10px; }
+.pronto li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--tenue); line-height: 1.45; }
+.pronto li b { color: var(--mid); font-weight: 500; flex: none; }
+.pronto .nota { margin: 22px 0 0; font-size: 12.5px; color: var(--tenue); }
+@media (prefers-reduced-motion: reduce) { .pronto .halo { animation: none; } }
+</style>
+<link rel="stylesheet" href="css/tema_dorado.css">
+</head>
+
+<body>
+
+<div class="barra">
+    <div class="marca"><img src="img/psicologia.png" alt=""></div>
+    <div>
+        <div style="font-size:15px;font-weight:600">Psicología</div>
+        <div style="font-size:11px;color:var(--tenue)">Agéndate para recibir acompañamiento</div>
+    </div>
+</div>
+
+<main class="contenido">
+    <section class="pronto" aria-label="Psicología, próximamente">
+        <div class="halo"><img src="img/psicologia.png" alt=""></div>
+        <span class="etiqueta">Próximamente</span>
+        <h1>Acompañamiento psicológico</h1>
+        <p class="lema">Muy pronto podrás agendar aquí tus citas con nuestra psicóloga. Un espacio privado y confidencial, pensado para ti.</p>
+        <div class="linea"></div>
+        <ul>
+            <li><b>✦</b><span>Agenda tu cita en el horario que te quede mejor.</span></li>
+            <li><b>✦</b><span>Sesiones confidenciales: lo que hables queda entre tú y la psicóloga.</span></li>
+            <li><b>✦</b><span>Acompañamiento para tu bienestar dentro y fuera del estudio.</span></li>
+        </ul>
+        <p class="nota">Estamos preparando este espacio. Te avisaremos cuando esté listo.</p>
+    </section>
+</main>
+
+<!-- La barra vieja: escondida, js/barra_modelo.js pone la nueva. -->
+<nav class="navegacion"></nav>
+<div id="capas"></div>
+
+<script src="js/config.js"></script>
+<script src="js/push.js"></script>
+<script src="js/barra_modelo.js"></script>
+</body>
+</html>
