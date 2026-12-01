@@ -19,7 +19,7 @@
                           ellos dos y ninguna otra modelo recibe aviso. Si aún no
                           es modelo, solo su nombre (`invitada`); al darle accesos,
                           ✏️ Cambiar y se la elige en la lista
-      📣 Reunión general  (CEO y Gerencia)
+      📣 Reunión general  (todo el personal; también «🏢 Todo el estudio»)
   Las reuniones pueden crear su sala de Meet con la cuenta del estudio
   (theparadisemonitor): invita por correo y el acta de Gemini queda pegada a
   la actividad. A todas las modelos les llega el aviso con el link.
@@ -379,8 +379,8 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
                         : 'Con quién es la reunión (el aviso les llega a todas las modelos)') + '</label>' +
                     (privada ? '' : '<div class="pestanas" id="f-citar"><button type="button" class="pestana activa" data-citar="modelos">Modelos</button>' +
                     '<button type="button" class="pestana" data-citar="jornada">Toda una jornada</button>' +
-                    // 🏢 Todo el estudio (CEO y Gerencia, 2026-12-01): personal y todas las modelos = 📣 reunión general.
-                    (m.es_jefe ? '<button type="button" class="pestana" data-citar="personal">🏢 Todo el estudio</button>' : '') + '</div>') +
+                    // 🏢 Todo el estudio (todo el personal, 2026-12-01): personal y todas las modelos = 📣 reunión general.
+                    '<button type="button" class="pestana" data-citar="personal">🏢 Todo el estudio</button></div>') +
                     '<div id="f-sec-modelos"><div class="selector-modelos" id="f-modelos"><input class="buscar" type="search" placeholder="Buscar modelo…" autocomplete="off">' +
                     '<div class="opciones"></div></div><p class="citadas-elegidas" id="f-elegidas">Toca a las modelos que vas a citar.</p></div>' +
                     '<div id="f-sec-jornada" class="oculto"><select id="f-jornada">' + (ops.jornadas || []).map((j) =>
