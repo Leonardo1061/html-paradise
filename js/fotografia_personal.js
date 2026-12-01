@@ -17,6 +17,11 @@
  *                     asistieron, no asistieron y quién agendó a cada
  *                     modelo (`/resumen?desde=&hasta=`).
  *
+ *   EDICIÓN / DESCANSO  (2026-12-01) Fotografía, CEO, Gerencia y Programación
+ *                     (`puede_bloquear`) apartan bloques libres para «✂️ Edición» o
+ *                     «☕ Descanso» (`/bloquear`): nadie más los toma, las modelos
+ *                     los ven «Ocupado» y no generan la tarea de subir la sesión.
+ *
  * Fotografía, CEO y Gerencia ven y agendan a TODAS las modelos, de Paradise
  * y de Tropic (lo decide la API, `ve_modelo_fotografia`).
  *
@@ -133,6 +138,10 @@ function pintarAgenda() {
                 escapar(bloque.asunto) + '</div></div>' +
                 '<span class="chapa ' + claseEstadoSesion(bloque.estado_sesion) + '">' +
                 escapar(bloque.estado_sesion) + '</span>';
+        } else if (bloque.estado === 'bloqueo') {
+            lado = '<div style="text-align:right"><div class="estado">' + escapar(bloque.icono + ' ' + bloque.etiqueta) + '</div>' +
+                ((bloque.parte || bloque.nota) ? '<div class="asunto">' + (bloque.parte ? escapar(bloque.parte) + (bloque.nota ? ' · ' : '') : '') +
+                    escapar(bloque.nota || '') + '</div>' : '') + '</div>';
         } else if (bloque.estado === 'ocupado') {
             lado = '<span class="estado">Ocupado</span>';
         } else {
@@ -149,6 +158,7 @@ function pintarAgenda() {
             const bloque = dia.bloques.find((b) => b.hora_inicio === boton.dataset.hora);
             if (!bloque) return;
             if (bloque.estado === 'reservado') abrirSesion(dia, bloque);
+            else if (bloque.estado === 'bloqueo') abrirBloqueo(dia, bloque);
             else if (bloque.estado === 'libre' && !bloque.pasado) abrirAgendar(dia, bloque);
         };
     });
@@ -199,9 +209,18 @@ async function abrirAgendar(dia, bloque) {
     let elegida = null;
     const estilo = estado.pendiente;
 
+    // Fotografía (y CEO, Gerencia, Programación) puede apartar el bloque para sí.
+    const apartar = (estado.semana.puede_bloquear && !estilo)
+        ? '<div class="botones-estado" style="margin:0 0 14px">' + (estado.semana.bloqueos || []).map((b) =>
+            '<button data-bloqueo="' + escapar(b.tipo) + '">' + escapar(b.icono + ' ' + b.etiqueta) + '</button>').join('') +
+          '</div><div class="nota" style="margin:-8px 0 14px">O aparta este bloque para ti: no lo podrá tomar nadie ' +
+          'y las modelos lo verán «Ocupado».</div>'
+        : '';
+
     abrirHoja('Agendar sesión de fotos',
         dia.nombre + ' ' + dia.fecha.slice(8, 10) + '/' + dia.fecha.slice(5, 7) + ' · ' +
         bloque.rango + ' · ' + bloque.sede,
+        apartar +
         '<div class="campo"><label>Modelo</label><div id="f-modelos"><div class="cargando"><span class="girando">◌</span></div></div>' +
             '<div class="modelo-elegida" id="f-elegida"></div></div>' +
         (estilo && estilo.bloques > 1
@@ -228,6 +247,9 @@ async function abrirAgendar(dia, bloque) {
         if (adjuntar) adjuntar.onclick = () => elegirFotos(fotos, pintarFotos);
     };
     pintarFotos();
+    document.querySelectorAll('[data-bloqueo]').forEach((b) => {
+        b.onclick = () => abrirApartar(dia, bloque, (estado.semana.bloqueos || []).find((x) => x.tipo === b.dataset.bloqueo));
+    });
 
     $('f-agendar').onclick = async () => {
         if (!elegida) { avisar('Elige la modelo.', 'malo'); return; }
@@ -264,6 +286,80 @@ async function abrirAgendar(dia, bloque) {
         const caja = $('f-modelos');
         if (caja) caja.innerHTML = '<div class="vacio">' + escapar(error.message) + '</div>';
     }
+}
+
+/* --- ✂️ Edición / ☕ Descanso: apartar bloques para el fotógrafo --------- */
+function textoMinutos(minutos) {
+    const horas = Math.floor(minutos / 60), resto = minutos % 60;
+    if (!horas) return resto + ' min';
+    const base = horas === 1 ? '1 hora' : horas + ' horas';
+    return resto ? horas + ' h ' + resto + ' min' : base;
+}
+
+function abrirApartar(dia, bloque, tipo) {
+    if (!tipo) return;
+    // Cuántos bloques caben desde este hasta el cierre (o hasta el primero tomado).
+    const desde = dia.bloques.findIndex((b) => b.hora_inicio === bloque.hora_inicio);
+    let caben = 0;
+    for (let i = desde; i < dia.bloques.length && dia.bloques[i].estado === 'libre'; i++) caben++;
+    caben = Math.max(1, Math.min(caben, estado.semana.max_bloques_bloqueo || 18));
+    const opciones = [];
+    for (let n = 1; n <= caben; n++) {
+        const fin = dia.bloques[desde + n - 1].rango.split(' – ')[1];
+        opciones.push('<option value="' + n + '">' + textoMinutos(n * 30) + ' (hasta las ' + escapar(fin) + ')</option>');
+    }
+    abrirHoja(tipo.icono + ' Apartar para ' + tipo.etiqueta,
+        dia.nombre + ' ' + dia.fecha.slice(8, 10) + '/' + dia.fecha.slice(5, 7) + ' · desde las ' +
+        bloque.rango.split(' – ')[0],
+        '<div class="campo"><label>¿Cuánto tiempo?</label><select id="a-bloques">' + opciones.join('') + '</select></div>' +
+        '<div class="campo"><label>Nota (opcional, solo la ve el personal)</label>' +
+            '<textarea id="a-nota" maxlength="200" placeholder="Ej: Editar la sesión de Ana"></textarea></div>' +
+        '<div class="nota" style="margin:-4px 0 14px">Nadie podrá agendar en esos bloques; las modelos los verán ' +
+            '«Ocupado». No genera la tarea de subir la sesión.</div>' +
+        '<button class="boton-principal" id="a-apartar">Apartar</button>');
+    $('a-apartar').onclick = async () => {
+        const boton = $('a-apartar');
+        boton.disabled = true;
+        boton.textContent = 'Apartando…';
+        try {
+            const r = await pedir('/bloquear', 'POST', {
+                fecha: dia.fecha, hora_inicio: bloque.hora_inicio, tipo: tipo.tipo,
+                bloques: parseInt($('a-bloques').value, 10) || 1, nota: $('a-nota').value.trim(),
+            });
+            cerrarHoja();
+            avisar(r.mensaje || 'Apartado.', 'bueno');
+        } catch (error) {
+            avisar(error.message, 'malo');
+            boton.disabled = false;
+            boton.textContent = 'Apartar';
+        }
+        cargarAgenda(true);
+    };
+}
+
+function abrirBloqueo(dia, bloque) {
+    const fecha = dia.fecha.slice(8, 10) + '/' + dia.fecha.slice(5, 7);
+    abrirHoja(bloque.icono + ' ' + bloque.etiqueta, dia.nombre + ' ' + fecha + ' · ' + (bloque.rango_show || bloque.rango),
+        (bloque.parte ? '<div class="fila-dato"><span class="r">Dura</span><span>' + escapar(bloque.duracion) +
+            ' · bloque ' + escapar(bloque.parte) + '</span></div>' : '') +
+        (bloque.nota ? '<div class="fila-dato"><span class="r">Nota</span><span>' + escapar(bloque.nota) + '</span></div>' : '') +
+        (bloque.creado_por ? '<div class="fila-dato"><span class="r">Apartó</span><span>' + escapar(bloque.creado_por) + '</span></div>' : '') +
+        '<div class="nota">Las modelos ven este espacio «Ocupado» y nadie puede agendar en él.</div>' +
+        (estado.semana.puede_bloquear && !bloque.pasado
+            ? '<button class="boton-peligro" id="b-quitar">Quitar ' + escapar(bloque.etiqueta.toLowerCase()) +
+              (bloque.parte ? ' (todos sus bloques)' : '') + '</button>' : ''));
+    const quitar = $('b-quitar');
+    if (quitar) quitar.onclick = async () => {
+        if (!confirm('¿Quitar ' + bloque.etiqueta.toLowerCase() + ' y dejar libre ' +
+                     (bloque.parte ? 'todo ese tiempo' : 'el bloque') + '?')) return;
+        quitar.disabled = true;
+        try {
+            const r = await pedir('/liberar', 'POST', { fecha: dia.fecha, hora_inicio: bloque.hora_inicio });
+            cerrarHoja();
+            avisar(r.mensaje, 'bueno');
+        } catch (error) { avisar(error.message, 'malo'); quitar.disabled = false; }
+        cargarAgenda(true);
+    };
 }
 
 /* --- una sesión reservada: ficha, estado y cancelar --------------------- */

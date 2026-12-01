@@ -20,7 +20,9 @@
     - en uno reservado se ve quién es, su celular y las fotos, se marca
       Asistió / No Asistió y se puede cancelar;
     - «Agendar» de un estilo del portafolio lleva a la malla para elegir el
-      bloque y luego la modelo.
+      bloque y luego la modelo;
+    - Fotografía (y CEO, Gerencia, Programación) aparta bloques libres para
+      «✂️ Edición» o «☕ Descanso»: las modelos los ven «Ocupado».
 
   Las sesiones de modelos de Tropic salen «Ocupado» para quien no ve Tropic.
   La lógica vive en js/fotografia_personal.js; las reglas, en la API.
@@ -212,6 +214,10 @@
                     border-color: rgba(217, 180, 74, .55); }
 .bloque.reservado .estado { color: #fff; }
 .bloque.pasado.reservado { opacity: .7; cursor: pointer; }
+.bloque.bloqueo { background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 8px, transparent 8px 16px), var(--panel);
+                  border-style: dashed; border-color: rgba(217, 180, 74, .35); }
+.bloque.bloqueo .estado { color: var(--oro-claro); }
+.bloque.pasado.bloqueo { opacity: .5; cursor: pointer; }
 .botones-estado { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
 .botones-estado button {
     flex: 1; background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
