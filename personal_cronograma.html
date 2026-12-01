@@ -291,6 +291,8 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
                 '</b>. La sala es solo para ellos dos: a ninguna otra modelo le llega el aviso.</p>' +
                 (a.cedulas && a.cedulas.length ? '' : '<p class="nota">Aún sin accesos: no le llega a ninguna modelo. Cuando ' +
                     'se los den, en ✏️ Cambiar tócala en la lista y le llega el aviso.</p>') : '') +
+            (a.tipo === 'reunion' ? '<p>' + (a.solo_personal ? 'Le llega a todo el personal; a ninguna modelo.'
+                : 'Le llega a todo el personal y a todas las modelos.') + '</p>' : '') +
             (a.tipo === 'managers' ? '<p>Para: ' + esc(a.personas.join(', ')) + '</p>' : '') +
             (a.descripcion ? '<p>' + esc(a.descripcion) + '</p>' : '') +
             (a.meet ? '<p><a href="' + esc(a.meet) + '" target="_blank" rel="noopener">🎥 Enlace de la reunión</a></p>' : '') +
@@ -376,19 +378,23 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
                 html += '<div class="campo"><label>' + (privada ? 'Con qué modelo (solo ella recibe el aviso y la invitación)'
                         : 'Con quién es la reunión (el aviso les llega a todas las modelos)') + '</label>' +
                     (privada ? '' : '<div class="pestanas" id="f-citar"><button type="button" class="pestana activa" data-citar="modelos">Modelos</button>' +
-                    '<button type="button" class="pestana" data-citar="jornada">Toda una jornada</button></div>') +
+                    '<button type="button" class="pestana" data-citar="jornada">Toda una jornada</button>' +
+                    // 👥 Todo el personal, sin modelos (CEO y Gerencia, 2026-12-01): sale como reunión general sin modelos.
+                    (m.es_jefe ? '<button type="button" class="pestana" data-citar="personal">👥 Todo el personal</button>' : '') + '</div>') +
                     '<div id="f-sec-modelos"><div class="selector-modelos" id="f-modelos"><input class="buscar" type="search" placeholder="Buscar modelo…" autocomplete="off">' +
                     '<div class="opciones"></div></div><p class="citadas-elegidas" id="f-elegidas">Toca a las modelos que vas a citar.</p></div>' +
                     '<div id="f-sec-jornada" class="oculto"><select id="f-jornada">' + (ops.jornadas || []).map((j) =>
                         '<option value="' + esc(j) + '">' + esc(j) + '</option>').join('') + '</select>' +
-                    '<p class="citadas-elegidas" id="f-conteo"></p></div></div>' +
+                    '<p class="citadas-elegidas" id="f-conteo"></p></div>' +
+                    '<p id="f-sec-personal" class="citadas-elegidas oculto">👥 Reunión de todo el personal: le llega a todo el personal ' +
+                    'y a ninguna modelo. No hay que elegir modelos.</p></div>' +
                     (privada ? '<div class="campo"><label>¿Aún no es modelo del estudio? Escribe su nombre (opcional)</label>' +
                         '<input id="f-invitada" maxlength="80" placeholder="Ej: Lisbeth Montenegro" value="' +
                         esc(editando && !(previo.cedulas || []).length ? previo.invitada || '' : '') + '">' +
                         '<p class="citadas-elegidas">Con solo el nombre no le llega a ninguna modelo. Cuando le den sus accesos, ' +
                         'entra a ✏️ Cambiar y tócala en la lista: le llega el aviso y la invitación.</p></div>' : '');
                 if (m.es_jefe && !editando) {
-                    html += '<div class="campo"><label>Quién la da</label><select id="f-responsable">' + ops.personal.map((p) =>
+                    html += '<div class="campo" id="f-campo-responsable"><label>Quién la da</label><select id="f-responsable">' + ops.personal.map((p) =>
                         '<option' + (p === m.persona ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select></div>';
                 }
             }
@@ -400,7 +406,7 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
             } else if (tipo === 'reunion' || tipo === 'managers' || tipo === 'modelos') {
                 html += '<label class="crear-meet"><input type="checkbox" id="f-crear-meet"' + (editando ? '' : ' checked') + '> ' +
                     '📹 Crear la sala de Meet con la cuenta del estudio e invitar a ' +
-                    (tipo === 'reunion' ? 'todo el personal y las modelos' : tipo === 'modelos' ? 'las modelos' : 'quienes van') +
+                    '<span id="f-meet-a">' + (tipo === 'reunion' ? 'todo el personal y las modelos' : tipo === 'modelos' ? 'las modelos' : 'quienes van') + '</span>' +
                     ' (con su correo)</label>' +
                     '<div class="campo" id="f-campo-meet"><label>Enlace de Meet (opcional)</label><input id="f-meet" placeholder="https://meet.google.com/…" value="' +
                     esc(previo.meet || '') + '"></div>';
@@ -457,6 +463,9 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
                     hoja.cuerpo.querySelectorAll('#f-citar .pestana').forEach((x) => x.classList.toggle('activa', x === b));
                     $f('f-sec-modelos').classList.toggle('oculto', citar.modo !== 'modelos');
                     $f('f-sec-jornada').classList.toggle('oculto', citar.modo !== 'jornada');
+                    $f('f-sec-personal').classList.toggle('oculto', citar.modo !== 'personal');
+                    if ($f('f-campo-responsable')) $f('f-campo-responsable').classList.toggle('oculto', citar.modo === 'personal');
+                    if ($f('f-meet-a')) $f('f-meet-a').textContent = citar.modo === 'personal' ? 'todo el personal' : 'las modelos';
                     conteo();
                 };
             });
@@ -494,12 +503,15 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
                 } else {
                     cuerpo.tipo = tipo;
                     cuerpo.personas = hoja.cuerpo.querySelector('.f-persona') ? marcadas : [m.persona];
-                    if ($f('f-modelos')) {
+                    if (tipo === 'modelos' && citar.modo === 'personal') {
+                        cuerpo.tipo = 'reunion';            // 👥 todo el personal, sin modelos
+                        cuerpo.solo_personal = true;
+                    } else if ($f('f-modelos')) {
                         if (citar.modo === 'jornada' && !citar.una) cuerpo.jornada = $f('f-jornada').value;
                         else cuerpo.modelos = Array.from(citar.elegidas);
                     }
                     if (tipo === 'privada' && !citar.elegidas.size) cuerpo.invitada = invitada;
-                    if ($f('f-responsable')) cuerpo.responsable = $f('f-responsable').value;
+                    if ($f('f-responsable') && !cuerpo.solo_personal) cuerpo.responsable = $f('f-responsable').value;
                     r = await P.pedir('/api/personal/cronograma/actividades', 'POST', cuerpo);
                 }
                 P.avisar(r.mensaje, 'bueno');
@@ -631,6 +643,7 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
             lista.forEach((r) => {
                 if (r.fecha !== dia) { dia = r.fecha; html += '<div class="dia">' + esc(textoDia(dia)) + '</div>'; }
                 const quienes = r.jornada_citada === 'Todas' ? 'Todo el personal y las modelos'
+                    : r.jornada_citada === 'Personal' ? 'Todo el personal'
                     : r.jornada_citada ? 'Jornada ' + r.jornada_citada + ' (' + r.total_modelos + ' modelos)'
                     : (r.modelos || []).join(', ') || 'Personal';
                 const acta = r.link_notas
