@@ -682,6 +682,15 @@ function tarjetaTarea(t, recibida, alCambiar) {
         if (t.estado !== 'en curso') boton('▶ En curso', () => cambiar('en curso'));
         if (!t.ticket && t.estado !== 'hecha') boton('✓ Hecha', () => cambiar('hecha'));
     }
+    // ⏳ Pedirle al CEO más plazo para las tareas de hoy (2026-12-05).
+    if (recibida && t.abierta && !t.ticket && !deOtro && t.fecha_limite && !esCeo() && campana.abierta &&
+            ['pendiente', 'en curso'].indexOf(t.estado) >= 0) {
+        const enlace = document.createElement('button');
+        enlace.className = 'enlace-plazo';
+        enlace.textContent = 'Solicitar más plazo';
+        enlace.onclick = () => { campana.abierta.plazo = true; campana.abierta.pintar(); };
+        caja.querySelector('.cabeza').insertAdjacentElement('afterend', enlace);
+    }
     if (!recibida && t.abierta && !t.ticket) {
         // Si se arrepiente en la confirmación, el botón vuelve a quedar activo.
         boton('⛔ No realizada', async () => {
@@ -873,6 +882,7 @@ function abrirConversacion(t, alSalir) {
         }
         if (info.producto && info.producto.id) lista.appendChild(cajaProductoTicket(info.producto));
         if (info.prestamo && info.prestamo.id) lista.appendChild(cajaPrestamoTicket(info.prestamo));
+        if (info.plazo && info.plazo.id) lista.appendChild(cajaPlazoTicket(info.plazo));
         if (!estado.mensajes.length) {
             const vacio = document.createElement('div');
             vacio.className = 'vacio';
@@ -1006,6 +1016,52 @@ function abrirConversacion(t, alSalir) {
         };
         caja.querySelector('.rechazar').onclick = () => {
             const motivo = prompt('¿Por qué se rechaza? (opcional; le llega a ' + p.modelo + ')', '');
+            if (motivo !== null) decidir('rechazar', { motivo: motivo });
+        };
+        return caja;
+    }
+
+    /* ⏳ La solicitud de más plazo del personal (plazo_solicitudes.py, 2026-12-05):
+     * el CEO la APRUEBA (se corre el plazo de sus tareas de ese día) o la RECHAZA. */
+    function cajaPlazoTicket(p) {
+        const pildora = { pendiente: ['Por aprobar', 'urgente'], aprobada: ['Aprobada', 'bien'],
+                          rechazada: ['Rechazada', 'urgente'] }[p.estado] || [p.estado, ''];
+        const caja = document.createElement('div');
+        caja.className = 'tarjeta tarjeta-falta producto-ticket';
+        caja.innerHTML =
+            '<div class="cabeza-falta"><b>⏳ Plazo hasta las ' + escapar(p.hora_texto) + '</b><span class="pildora ' +
+                pildora[1] + '">' + escapar(pildora[0]) + '</span></div>' +
+            '<div class="detalle-falta">Lo pide <b>' + escapar(p.monitor) + '</b> · ' + escapar(p.fecha) + '</div>' +
+            '<div class="nota-falta"><b>' + escapar(p.titulo) + '</b> · ' + escapar(p.duracion) + '<br>' +
+                escapar(p.descripcion) + '</div>' +
+            (p.puede_decidir
+                ? '<div class="nota-falta">Si la apruebas, sus tareas pendientes de ese día que vencían antes ' +
+                  'se corren solas hasta las ' + escapar(p.hora_texto) + '.</div>' +
+                  '<div class="botones-falta"><button class="boton-principal aprobar">APROBAR</button>' +
+                  '<button class="boton-secundario rechazar">RECHAZAR</button></div>'
+                : '<div class="nota-falta">' + (p.estado === 'pendiente' ? 'La aprueba o la rechaza el CEO.'
+                    : (p.estado === 'aprobada' ? 'Aprobada' : 'Rechazada') +
+                      (p.decidida_por ? ' por ' + escapar(p.decidida_por) : '') +
+                      (p.estado === 'aprobada' ? ' · ' + p.n_extendidas + ' tarea(s) con plazo corrido' : '') +
+                      (p.motivo_rechazo ? ': ' + escapar(p.motivo_rechazo) : '') + '.') + '</div>');
+        if (!p.puede_decidir) return caja;
+        const decidir = async (accion, cuerpoPedido) => {
+            caja.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+            try {
+                const r = await pedir('/api/personal/plazo/' + encodeURIComponent(p.id) + '/' + accion, 'POST', cuerpoPedido);
+                avisar(r.mensaje, 'bueno');
+            } catch (error) {
+                avisar(error.message, 'malo');
+                caja.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+                return;
+            }
+            cargar(true).catch(() => {});
+        };
+        caja.querySelector('.aprobar').onclick = () => {
+            if (confirm('¿APROBAR el plazo hasta las ' + p.hora_texto + ' para ' + p.monitor + '?')) decidir('aprobar', {});
+        };
+        caja.querySelector('.rechazar').onclick = () => {
+            const motivo = prompt('¿Por qué se rechaza? (opcional; le llega a ' + p.monitor + ')', '');
             if (motivo !== null) decidir('rechazar', { motivo: motivo });
         };
         return caja;
@@ -1312,6 +1368,64 @@ async function formularioTicket(contenedor, alEnviar, porModelo) {
     };
 }
 
+/* ⏳ «Solicitar más plazo» (api/plazo_solicitudes.py, 2026-12-05): todo obligatorio.
+ * No cambia nada aún: le llega al CEO como ticket. Si lo aprueba, las tareas de hoy que
+ * vencían antes de la hora elegida se corren solas hasta esa hora. */
+async function formularioPlazo(contenedor, alTerminar) {
+    let opciones, mias;
+    try {
+        [opciones, mias] = await Promise.all([pedir('/api/personal/plazo/opciones'), pedir('/api/personal/plazo/mias')]);
+    } catch (error) { avisar(error.message, 'malo'); alTerminar(); return; }
+    const historial = (mias.solicitudes || []).slice(0, 5).map((s) =>
+        '<div class="meta">' + ({ pendiente: '⏳', aprobada: '✅', rechazada: '❌' }[s.estado] || '') + ' ' +
+        escapar(s.fecha) + ' · hasta las ' + escapar(s.hora_texto) + ' · ' + escapar(s.titulo) + ' · ' +
+        escapar(s.estado) + (s.motivo_rechazo ? ': ' + escapar(s.motivo_rechazo) : '') + '</div>').join('');
+    const ahora = new Date();
+    const sugerida = new Date(ahora.getTime() + 2 * 3600000);
+    const dosCifras = (n) => String(n).padStart(2, '0');
+    const horaSugerida = sugerida.getDate() === ahora.getDate() ? dosCifras(sugerida.getHours()) + ':' +
+        dosCifras(Math.ceil(sugerida.getMinutes() / 15) * 15 % 60) : '23:59';
+    contenedor.innerHTML =
+        '<h3 style="margin:4px 0 6px">⏳ Solicitar más plazo</h3>' +
+        '<div class="meta" style="margin-bottom:10px">Cuéntale al CEO en qué estuviste. Si lo aprueba, tus tareas de ' +
+        'hoy que vencían antes de la hora que elijas se corren solas hasta esa hora.</div>' +
+        (mias.pendiente ? '<div class="vacio">Ya tienes una solicitud esperando al CEO. Espera su respuesta.</div>' :
+        '<div class="campo"><label>Título de la actividad</label><input class="p-titulo" maxlength="120" ' +
+            'placeholder="Ej: Capacitación a modelo nueva"></div>' +
+        '<div class="campo"><label>Duración de la actividad</label><select class="p-duracion"><option value="">Elige…</option>' +
+            (opciones.duraciones || []).map((d) => '<option value="' + d.valor + '">' + escapar(d.texto) + '</option>').join('') +
+            '</select></div>' +
+        '<div class="campo"><label>Descripción de lo realizado</label><textarea class="p-descripcion" maxlength="1500"></textarea></div>' +
+        '<div class="campo"><label>Hora hasta la que necesitas el plazo (hoy)</label>' +
+            '<input type="time" class="p-hora" value="' + horaSugerida + '"></div>' +
+        '<button class="boton-principal p-enviar">Enviar al CEO</button>') +
+        '<button class="boton-secundario p-cancelar" style="margin-top:8px;width:100%">Volver</button>' +
+        (historial ? '<div class="titulo-seccion" style="margin-top:14px">Tus últimas solicitudes</div>' + historial : '');
+    const $ = (x) => contenedor.querySelector(x);
+    $('.p-cancelar').onclick = () => alTerminar();
+    if (mias.pendiente) return;
+    $('.p-enviar').onclick = async () => {
+        const pedido = { titulo: $('.p-titulo').value.trim(), duracion_min: Number($('.p-duracion').value || 0),
+                         descripcion: $('.p-descripcion').value.trim(), hora: $('.p-hora').value };
+        if (pedido.titulo.length < 3) { avisar('Escribe el título de la actividad.', 'malo'); return; }
+        if (!pedido.duracion_min) { avisar('Elige cuánto duró la actividad.', 'malo'); return; }
+        if (pedido.descripcion.length < 5) { avisar('Describe lo que realizaste.', 'malo'); return; }
+        if (!pedido.hora) { avisar('Elige la hora hasta la que necesitas el plazo.', 'malo'); return; }
+        const boton = $('.p-enviar');
+        boton.disabled = true;
+        boton.textContent = 'Enviando…';
+        try {
+            const r = await pedir('/api/personal/plazo', 'POST', pedido);
+            avisar(r.mensaje || 'Solicitud enviada al CEO.', 'bueno');
+            alTerminar(true);
+        } catch (error) {
+            avisar(error.message, 'malo');
+            boton.disabled = false;
+            boton.textContent = 'Enviar al CEO';
+        }
+    };
+}
+
 function tarjetaMiTicket(t, alCambiar) {
     const caja = document.createElement('div');
     caja.className = 'tarea' + (t.nuevo ? ' nueva' : '');
@@ -1366,6 +1480,7 @@ function abrirCampana(pestanaInicial) {
         historial: null,             // {filtro, tareas, hay_mas}: las cerradas de «Para mí»
         tipo: '',                    // el CEO: solo los tickets de este tipo de solicitud
         semana: '',                  // «Semana»: el lunes que se está viendo
+        plazo: false,                // «Para mí»: el formulario de ⏳ Solicitar más plazo
         pintar() {
             capas.querySelectorAll('.pestana').forEach((b) => b.classList.toggle('activa', b.dataset.p === hoja.pestana));
             if (hoja.pestana === 'recibidas') pintarRecibidas();
@@ -1379,7 +1494,7 @@ function abrirCampana(pestanaInicial) {
         },
     };
     campana.abierta = hoja;
-    capas.querySelectorAll('.pestana').forEach((b) => { b.onclick = () => { hoja.pestana = b.dataset.p; hoja.pintar(); }; });
+    capas.querySelectorAll('.pestana').forEach((b) => { b.onclick = () => { hoja.pestana = b.dataset.p; hoja.plazo = false; hoja.pintar(); }; });
 
     /* La fila de filtros, encima de la lista. Cambiar de filtro repinta. */
     function barraFiltros() {
@@ -1627,6 +1742,21 @@ function abrirCampana(pestanaInicial) {
 
     function pintarRecibidas() {
         cuerpo.innerHTML = '';
+        if (hoja.plazo) {
+            formularioPlazo(cuerpo, (enviada) => {
+                hoja.plazo = false;
+                if (enviada) revisarTareas(true);
+                hoja.pintar();
+            });
+            return;
+        }
+        if (!esCeo()) {
+            const pedirPlazo = document.createElement('button');
+            pedirPlazo.className = 'boton-principal boton-plazo';
+            pedirPlazo.textContent = '⏳ Solicitar más plazo';
+            pedirPlazo.onclick = () => { hoja.plazo = true; hoja.pintar(); };
+            cuerpo.appendChild(pedirPlazo);
+        }
         if (campana.misDatos) cuerpo.appendChild(tarjetaMisDatos(() => revisarTareas(true)));
         if (campana.descanso) cuerpo.appendChild(tarjetaDescanso(campana.descanso, () => revisarTareas(true)));
         if (campana.actividades.length) {
@@ -1706,6 +1836,7 @@ function abrirCampana(pestanaInicial) {
         try {
             const datos = await pedir('/api/personal/tareas/resumen?periodo=' + periodo);
             if (!hoja.resumen || hoja.periodo !== periodo) return;
+            const actividades = datos.actividades || [];
             if (!datos.personas.length && !datos.grupales.no_realizadas && !datos.grupales.pendientes) {
                 zona.innerHTML = '<div class="vacio">No asignaste tareas en ese periodo.</div>';
                 return;
@@ -1713,7 +1844,7 @@ function abrirCampana(pestanaInicial) {
             // Tocar un encabezado ordena por esa columna; otro toque invierte.
             // Sin tocar nada queda el orden que trae la API.
             const columnas = [['nombre', 'Persona'], ['hechas', '✅ Hechas'], ['no_realizadas', '⛔ No realizadas'],
-                ['en_curso', '▶ En curso'], ['pendientes', 'Pendientes']];
+                ['en_curso', '▶ En curso'], ['pendientes', 'Pendientes'], ['actividades', '📝 Actividades realizadas']];
             const pintarTabla = () => {
                 const orden = hoja.ordenResumen;
                 const personas = datos.personas.slice();
@@ -1731,11 +1862,31 @@ function abrirCampana(pestanaInicial) {
                     '</tr></thead><tbody>' +
                     personas.map((p) => '<tr data-persona="' + escapar(p.nombre) + '"><td>' + escapar(p.nombre) +
                         '</td><td>' + p.hechas + '</td><td>' + p.no_realizadas + '</td><td>' + p.en_curso +
-                        '</td><td>' + p.pendientes + '</td></tr>').join('') +
+                        '</td><td>' + p.pendientes + '</td><td>' + (p.actividades ?
+                            '<button class="enlace-plazo ver-actividades" data-persona="' + escapar(p.nombre) + '">' +
+                            p.actividades + '</button>' : '0') + '</td></tr>').join('') +
                     '<tr class="grupales"><td>👥 Grupales sin tomar</td><td>—</td><td>' + datos.grupales.no_realizadas +
-                    '</td><td>—</td><td>' + datos.grupales.pendientes + '</td></tr></tbody></table>' +
+                    '</td><td>—</td><td>' + datos.grupales.pendientes + '</td><td>—</td></tr></tbody></table>' +
                     '<div class="meta" style="margin-top:8px">Por la fecha en que se asignó. «Hechas» incluye las ' +
-                    'cerradas. Toca un encabezado para ordenar y a una persona para ver sus tareas.</div>';
+                    'cerradas. «Actividades realizadas»: las ⏳ solicitudes de más plazo que aprobó el CEO, por su ' +
+                    'fecha. Toca un encabezado para ordenar y a una persona para ver sus tareas.</div>' +
+                    '<div class="lista-actividades"></div>';
+                const pintarActividades = (persona) => {
+                    const lista = actividades.filter((a) => !persona || a.monitor === persona);
+                    zona.querySelector('.lista-actividades').innerHTML = !lista.length ? '' :
+                        '<div class="titulo-seccion" style="margin-top:14px">📝 Actividades realizadas' +
+                        (persona ? ' · ' + escapar(persona) : '') + '</div>' +
+                        lista.map((a) => '<div class="tarea"><div class="cabeza"><div class="t">' + escapar(a.titulo) +
+                            '</div><span class="pildora bien">' + escapar(a.duracion) + '</span></div>' +
+                            '<div class="meta">' + escapar(a.monitor) + ' · ' + escapar(a.fecha) + ' · plazo hasta las ' +
+                            escapar(a.hora_texto) + ' · aprobó ' + escapar(a.decidida_por || '') +
+                            (a.n_extendidas ? ' · ' + a.n_extendidas + ' tarea(s) corridas' : '') + '</div>' +
+                            '<div class="desc">' + escapar(a.descripcion) + '</div></div>').join('');
+                };
+                pintarActividades('');
+                zona.querySelectorAll('.ver-actividades').forEach((b) => {
+                    b.onclick = (e) => { e.stopPropagation(); pintarActividades(b.dataset.persona); };
+                });
                 zona.querySelectorAll('th[data-col]').forEach((th) => {
                     th.onclick = () => {
                         const col = th.dataset.col;
