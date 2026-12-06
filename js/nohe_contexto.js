@@ -189,5 +189,5 @@ function abrir() {
     texto.focus();
 }
 
-window.NoheContexto = { montar: montar };
+window.NoheContexto = { montar: montar, abrir: abrir };
 })();

@@ -25,7 +25,8 @@
  * PERSONAL (2026-12-06, personal_nohe.html): la misma pantalla con
  *     NoheLIA.montar(el, { base: '/api/personal/nohe', clave: 'token_personal',
  *                          atajos: [...], textos: {...} })
- * Sin irASoporte no sale «Hablar con mi monitor». El CEO, además, tiene
+ * Sin irASoporte no sale «Hablar con mi monitor». Con atajoOro {texto, alTocar}
+ * sale primero una píldora dorada (el CEO: «DAR CONTEXTO A NOHE»). El CEO, además, tiene
  * «➕ Contexto» (js/nohe_contexto.js).
  */
 
@@ -118,6 +119,7 @@ function montar(raiz, opciones) {
         '<div class="chat-lista nohe-lista"><div class="chat-vacio">Cargando…</div></div>' +
         '<div class="chat-pie">' +
         '  <div class="nohe-atajos">' +
+        (opciones.atajoOro ? '    <button type="button" class="nohe-atajo-oro">' + escapar(opciones.atajoOro.texto) + '</button>' : '') +
         atajos.map((a, i) => '<button type="button" data-i="' + i + '">' + a[0] + ' ' + escapar(a[1]) + '</button>').join('') +
         (opciones.irASoporte ? '    <button type="button" class="nohe-monitor">🙋 Hablar con mi monitor</button>' : '') +
         '  </div>' +
@@ -273,6 +275,7 @@ function montar(raiz, opciones) {
     el('.nohe-atajos').querySelectorAll('button[data-i]').forEach((b) => {
         b.onclick = () => mandar(atajos[Number(b.dataset.i)][2]);
     });
+    if (el('.nohe-atajo-oro')) el('.nohe-atajo-oro').onclick = () => opciones.atajoOro.alTocar();
     if (el('.nohe-monitor')) el('.nohe-monitor').onclick = () => opciones.irASoporte();
     el('.nohe-nueva').onclick = () => {
         if (estado.pensando) return;
