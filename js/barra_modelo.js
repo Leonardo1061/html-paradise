@@ -586,6 +586,9 @@ body.bm-con-burbuja { padding-bottom: calc(165px + env(safe-area-inset-bottom)) 
 .bm-nav button.activo { color: #f3d98b; }
 .bm-nav button.activo img { filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(.95); }
 body.guardando .bm-nav { display: none; }
+.bm-nav.bm-nav-nohe { grid-template-columns: repeat(6, 1fr); }
+@media (min-width: 760px) { .bm-nav.bm-nav-nohe { width: 600px; } }
+.bm-nav.bm-nav-nohe button { font-size: 11.5px; }
 /* El menú ☰ */
 .bm-cajon {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 2001; width: min(78vw, 320px);
@@ -2039,7 +2042,7 @@ function arrastrable(b, abrir) {
 }
 
 function montarBurbuja() {
-    if (ES_CHAT) return;
+    if (ES_CHAT || PAGINA === 'nohe') return;
     const b = document.createElement('button');
     b.className = 'bm-burbuja';
     b.setAttribute('aria-label', 'Abrir el chat con Soporte');
@@ -2210,11 +2213,18 @@ function montarCabecera() {
 // =======================================================================
 // LA BARRA DE ABAJO (rediseño 2026-11-15)
 // =======================================================================
-// Fotografía · Room · Contenido · CEO · Pagos, con los iconos del diseño.
+// Nohe-LIA · Fotografía · Room · Contenido · CEO · Pagos, con los iconos del diseño.
 // La barra vieja de cada página (.navegacion) se queda escondida.
-function montarNav() {
-    const nav = document.createElement('nav');
-    nav.className = 'bm-nav';
+// NOHE-LIA (2026-12-06, Leonardo: «en los iconos principales, de primero»): sale solo
+// si /api/nohe/estado dice activo para ella (piloto). Se recuerda en localStorage
+// para pintarla al instante y se confirma con la API en cada página.
+const CLAVE_NOHE = 'pdz_nohe_activo';
+
+function noheRecordado() {
+    try { return localStorage.getItem(CLAVE_NOHE) === '1'; } catch (e) { return false; }
+}
+
+function pintarNav(nav, conNohe) {
     const botones = [
         ['fotografia', 'fotografia', 'Fotografía', () => ir('fotografia.html')],
         ['turnos', 'room', 'Room', () => ir('turnos.html')],
@@ -2222,6 +2232,9 @@ function montarNav() {
         ['', 'ticket-ceo', 'CEO', () => abrirNuevo()],
         ['pagos', 'pagos', 'Pagos', () => ir('pagos.html')],
     ];
+    if (conNohe) botones.unshift(['nohe', 'nohe', 'Nohe-LIA', () => ir('nohe.html')]);
+    nav.innerHTML = '';
+    nav.classList.toggle('bm-nav-nohe', !!conNohe);
     botones.forEach(([pagina, ic, texto, accion]) => {
         const b = document.createElement('button');
         b.innerHTML = icono(ic) + texto;
@@ -2229,7 +2242,23 @@ function montarNav() {
         b.onclick = accion;
         nav.appendChild(b);
     });
+}
+
+function montarNav() {
+    const nav = document.createElement('nav');
+    nav.className = 'bm-nav';
+    let conNohe = noheRecordado();
+    pintarNav(nav, conNohe);
     document.body.appendChild(nav);
+    if (!token()) return;
+    fetch(API + '/api/nohe/estado', { headers: { 'Authorization': 'Bearer ' + token() }, cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : { activo: false }))
+        .then((est) => {
+            const activo = !!(est && est.activo);
+            try { localStorage.setItem(CLAVE_NOHE, activo ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+            if (activo !== conNohe) { conNohe = activo; pintarNav(nav, conNohe); }
+        })
+        .catch(() => { /* sin red: se queda como estaba */ });
 }
 
 // =======================================================================

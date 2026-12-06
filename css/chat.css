@@ -253,10 +253,9 @@
 .chat-pie:has(.estilo-wa) .chat-menu { left: auto; right: 56px; }
 
 /* ------------------------------------------------- Nohe-LIA (js/nohe.js) */
-.chat-pestanas { margin-bottom: 4px; }
 .nohe-cabeza { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
 .nohe-ficha { display: flex; align-items: center; gap: 10px; }
-.nohe-ficha small { display: block; font-size: 11px; color: var(--tenue); }
+.nohe-sub { font-size: 11.5px; color: var(--tenue); }
 .nohe-avatar {
     width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px;
     background: var(--degradado); box-shadow: 0 6px 16px rgba(217, 180, 74, .35);

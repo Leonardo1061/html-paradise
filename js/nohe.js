@@ -1,5 +1,5 @@
 /* ===========================================================================
- * PARADISE · Nohe-LIA, la asistente de IA, dentro del chat (chat.html)
+ * PARADISE · Nohe-LIA, la asistente de IA (nohe.html, primer ícono de la barra de abajo)
  * ===========================================================================
  *
  *     const nohe = NoheLIA.montar(elemento, { avisar, irASoporte });
@@ -13,10 +13,10 @@
  *     GET  /api/nohe/historial   {conversacion_id, mensajes: [{rol, texto}]}
  *     POST /api/nohe/mensaje     {texto, conversacion_id} → {respuesta, conversacion_id, restantes_hoy}
  *
- * La pestaña solo sale si /estado dice activo (piloto en Configuracion/Nohe).
+ * El ícono solo sale si /estado dice activo (piloto en Configuracion/Nohe).
  * No pregunta cada pocos segundos como el chat: solo habla cuando ella escribe.
  * La primera vez sale un aviso: es una IA, puede equivocarse, lo oficial es el
- * recibo. «Hablar con mi monitor» la lleva a la pestaña Soporte.
+ * recibo. «Hablar con mi monitor» la lleva al chat de Soporte (chat.html).
  */
 
 (function () {
@@ -86,8 +86,7 @@ function montar(raiz, opciones) {
 
     raiz.innerHTML =
         '<div class="nohe-cabeza">' +
-        '  <div class="nohe-ficha"><span class="nohe-avatar">✨</span><div><b>Nohe-LIA</b>' +
-        '    <small>Asistente de IA · responde al momento</small></div></div>' +
+        '  <small class="nohe-sub">Responde al momento · solo ve tus datos</small>' +
         '  <button class="nohe-nueva" type="button" title="Empezar una conversación nueva">Nueva</button>' +
         '</div>' +
         '<div class="nohe-aviso oculto">' +
