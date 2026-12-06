@@ -11,7 +11,11 @@
  *
  *     GET  /api/nohe/estado      {activo, restantes_hoy, limite}
  *     GET  /api/nohe/historial   {conversacion_id, mensajes: [{rol, texto}]}
- *     POST /api/nohe/mensaje     {texto, conversacion_id} → {respuesta, conversacion_id, restantes_hoy}
+ *     POST /api/nohe/mensaje     {texto, conversacion_id} → {respuesta, conversacion_id, mensaje_id, restantes_hoy}
+ *     POST /api/nohe/valorar     {conversacion_id, mensaje_id, valor: bien|mal|'', comentario}
+ *
+ * 👍/👎 (2026-12-06): Nohe-LIA no aprende sola; los 👎 le llegan al CEO para
+ * corregir las guías.
  *
  * El ícono solo sale si /estado dice activo (piloto en Configuracion/Nohe).
  * No pregunta cada pocos segundos como el chat: solo habla cuando ella escribe.
@@ -113,7 +117,7 @@ function montar(raiz, opciones) {
     const caja = el('.chat-texto');
     const enviar = el('.chat-enviar');
 
-    function pintar() {
+    function pintar(quieto) {
         if (!estado.mensajes.length && !estado.pensando) {
             lista.innerHTML = '<div class="chat-vacio">Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tu pago, ' +
                 'tu meta, lo que debes o pídeme ideas para tu plan de trabajo.</div>';
@@ -124,12 +128,61 @@ function montar(raiz, opciones) {
             return '<div class="chat-msg ' + (mio ? 'mio' : 'suyo') + '">' +
                 (mio ? '' : '<div class="chat-autor">Nohe-LIA</div>') +
                 '<div class="chat-burbuja">' + (mio ? escapar(m.texto).replace(/\n/g, '<br>') : formato(m.texto)) +
-                '</div></div>';
+                '</div>' + (mio || !m.id ? '' : botonesValorar(m)) + '</div>';
         }).join('') + (estado.pensando ?
             '<div class="chat-msg suyo"><div class="chat-autor">Nohe-LIA</div>' +
             '<div class="chat-burbuja nohe-pensando"><span></span><span></span><span></span></div></div>' : '');
-        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        if (!quieto) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
+
+    function botonesValorar(m) {
+        const id = escapar(m.id);
+        return '<div class="nohe-valorar" data-id="' + id + '">' +
+            '<button type="button" data-v="bien" class="' + (m.valor === 'bien' ? 'activo' : '') +
+            '" title="Buena respuesta" aria-label="Buena respuesta">👍</button>' +
+            '<button type="button" data-v="mal" class="' + (m.valor === 'mal' ? 'activo' : '') +
+            '" title="Respuesta mala o equivocada" aria-label="Respuesta mala o equivocada">👎</button>' +
+            (m.valor === 'mal' && !m.comentado ?
+                '<span class="nohe-comentario"><input type="text" maxlength="500" ' +
+                'placeholder="¿Qué estuvo mal? (opcional)"><button type="button" data-v="comentar">Enviar</button></span>' :
+                (m.valor ? '<small>' + (m.valor === 'mal' ? 'Gracias, lo revisaremos' : 'Gracias') + '</small>' : '')) +
+            '</div>';
+    }
+
+    async function valorar(id, valor, comentario) {
+        const m = estado.mensajes.find((x) => x.id === id);
+        if (!m || !estado.conversacion) return;
+        const antes = m.valor;
+        m.valor = (valor === m.valor && !comentario) ? '' : valor;
+        m.comentado = Boolean(comentario);
+        pintarSinBajar();
+        try {
+            await pedir('/api/nohe/valorar', 'POST', { conversacion_id: estado.conversacion, mensaje_id: id,
+                                                       valor: m.valor, comentario: comentario || '' });
+        } catch (error) {
+            m.valor = antes;
+            pintarSinBajar();
+            avisar(error.message || 'No se pudo guardar tu valoración.', 'malo');
+        }
+    }
+
+    function pintarSinBajar() {
+        const y = window.scrollY;
+        pintar(true);
+        window.scrollTo(0, y);
+    }
+
+    lista.addEventListener('click', (e) => {
+        const boton = e.target.closest('.nohe-valorar button');
+        if (!boton) return;
+        const id = boton.closest('.nohe-valorar').dataset.id;
+        if (boton.dataset.v === 'comentar') {
+            const campo = boton.parentElement.querySelector('input');
+            valorar(id, 'mal', (campo && campo.value.trim()) || ' ');
+            return;
+        }
+        valorar(id, boton.dataset.v, '');
+    });
 
     function pintarRestantes() {
         el('.nohe-restantes').textContent = estado.restantes == null ? '' :
@@ -154,7 +207,7 @@ function montar(raiz, opciones) {
             const r = await pedir('/api/nohe/mensaje', 'POST',
                                   { texto: texto, conversacion_id: estado.conversacion });
             estado.conversacion = r.conversacion_id || estado.conversacion;
-            estado.mensajes.push({ rol: 'nohe', texto: r.respuesta || '' });
+            estado.mensajes.push({ rol: 'nohe', texto: r.respuesta || '', id: r.mensaje_id || '', valor: '' });
             estado.restantes = r.restantes_hoy;
         } catch (error) {
             estado.mensajes.pop();
@@ -177,7 +230,8 @@ function montar(raiz, opciones) {
             pedir('/api/nohe/historial').catch(() => ({ mensajes: [] })),
             disponible()]);
         estado.conversacion = hist.conversacion_id || '';
-        estado.mensajes = (hist.mensajes || []).filter((m) => m && m.texto);
+        estado.mensajes = (hist.mensajes || []).filter((m) => m && m.texto)
+            .map((m) => Object.assign({}, m, { comentado: Boolean(m.valor) }));
         estado.restantes = est.activo ? est.restantes_hoy : 0;
         estado.cargado = true;
         pintar();
