@@ -131,17 +131,26 @@ const FILTROS_TAREA = [
 
 // `icono`: un PNG blanco de img/ (los mismos de la web de modelos) o, con «svg:», uno
 // de ICONOS_SVG. `titulo` es el que sale junto a «‹ Inicio» si la página no trae el suyo.
+// `barra`: va en la barra de abajo. `mosaico` (imagen de color de img/) y `pie`: va como
+// mosaico en el Inicio (Leonardo, 2026-12-06: la barra queda Inicio · Nohe-IA · Room ·
+// Tickets, y Bitácora, Fotografía, Seguimiento y Cronograma pasan a mosaicos).
 const MODULOS = [
-    { id: 'inicio', texto: 'Inicio', icono: 'svg:inicio', pagina: 'personal_panel.html' },
-    // Solo el CEO, donde estaba CHAT. El chat ya no va aquí: es la burbuja flotante.
-    { id: 'seguimiento', texto: 'Seguimiento', icono: 'lupa', pagina: 'personal_seguimiento.html' },
-    { id: 'fotografia', texto: 'Fotografía', icono: 'fotografia', pagina: 'personal_fotografia.html' },
-    { id: 'status', texto: 'Room', titulo: 'Status Room', icono: 'room', pagina: 'personal_status.html' },
-    { id: 'cronograma', texto: 'Cronograma', icono: 'svg:cronograma', pagina: 'personal_cronograma.html' },
-    // 📝 La Bitácora de cada modelo, la misma de la Admin (personal_bitacora.html). Todo el personal.
-    { id: 'bitacora', texto: 'Bitácora', icono: 'bitacora', pagina: 'personal_bitacora.html' },
+    { id: 'inicio', texto: 'Inicio', icono: 'svg:inicio', pagina: 'personal_panel.html', barra: true },
+    // ✨ Nohe-LIA del personal (personal_nohe.html). La API pone 'nohe' en `modulos`
+    // cuando está activa para su rol (Configuracion/Nohe).
+    { id: 'nohe', texto: 'Nohe-IA', titulo: 'Nohe-LIA', icono: 'nohelia', pagina: 'personal_nohe.html', barra: true },
+    { id: 'status', texto: 'Room', titulo: 'Status Room', icono: 'room', pagina: 'personal_status.html', barra: true },
     // Solo el CEO: la API se lo añade a sus módulos (personal.es_ceo).
-    { id: 'tickets', texto: 'Tickets', titulo: 'Mis tickets', icono: 'ticket-ceo', pagina: 'personal_tickets.html' },
+    { id: 'tickets', texto: 'Tickets', titulo: 'Mis tickets', icono: 'ticket-ceo', pagina: 'personal_tickets.html', barra: true },
+    // 📝 La Bitácora de cada modelo, la misma de la Admin (personal_bitacora.html).
+    { id: 'bitacora', texto: 'Bitácora', icono: 'bitacora', mosaico: 'bloc-de-notas',
+      pie: 'Agrega observaciones y Tareas a Modelos', pagina: 'personal_bitacora.html' },
+    { id: 'fotografia', texto: 'Fotografía', icono: 'fotografia', mosaico: 'inicio-fotografia',
+      pie: 'Revisa y programa sesiones', pagina: 'personal_fotografia.html' },
+    { id: 'seguimiento', texto: 'Seguimiento', icono: 'lupa', mosaico: 'inicio-seguimiento',
+      pie: 'Revisa los procesos de tus colaboradores', pagina: 'personal_seguimiento.html' },
+    { id: 'cronograma', texto: 'Cronograma', icono: 'svg:cronograma', mosaico: 'inicio-cronograma',
+      pie: 'Agenda tus entrevistas y compromisos', pagina: 'personal_cronograma.html' },
 ];
 const SVG_ABRE = '<svg viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="2" ' +
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
@@ -2503,11 +2512,20 @@ function modulosVisibles(yo) {
     return MODULOS.filter((m) => permitidos.indexOf(m.id) >= 0);
 }
 
+/* Los mosaicos del Inicio que su rol le deja ver (Bitácora, Fotografía, Seguimiento, Cronograma). */
+function mosaicosInicio(yo) {
+    return modulosVisibles(yo).filter((m) => m.mosaico);
+}
+
 /* El menú ☰ (Leonardo, 2026-11-27): ya no repite los módulos de la barra de abajo
  * (Seguimiento…Chat salieron). Inicio SIEMPRE primero, luego 🤝 Convenios (solo el
  * CEO: la API se lo pone en `modulos`) y lo de la cuenta. */
 const MENU_LATERAL = [
     { id: 'inicio', texto: 'Inicio', icono: 'svg:inicio', pagina: 'personal_panel.html' },
+    { id: 'bitacora', texto: 'Bitácora', icono: 'bitacora', pagina: 'personal_bitacora.html' },
+    { id: 'fotografia', texto: 'Fotografía', icono: 'fotografia', pagina: 'personal_fotografia.html' },
+    { id: 'seguimiento', texto: 'Seguimiento', icono: 'lupa', pagina: 'personal_seguimiento.html' },
+    { id: 'cronograma', texto: 'Cronograma', icono: 'svg:cronograma', pagina: 'personal_cronograma.html' },
     { id: 'convenios', texto: 'Convenios', icono: 'convenios', pagina: 'personal_convenios.html' },
 ];
 
@@ -2638,7 +2656,7 @@ function pintarBarras(actual, yo) {
         document.body.appendChild(nav);
     }
     nav.className = 'bm-nav';
-    const visibles = modulosVisibles(yo);
+    const visibles = modulosVisibles(yo).filter((m) => m.barra);
     // Con 6 o 7 botones la letra se achica para que quepan en un teléfono.
     nav.dataset.botones = visibles.length;
     nav.innerHTML = visibles.map((m) =>
@@ -2838,7 +2856,7 @@ window.Personal = {
     escapar: escapar, abrirVisor: abrirVisor, abrirConversacion: abrirConversacion, aDataUrl: aDataUrl, comprimir: comprimir,
     abrirCampana: abrirCampana, abrirTiposSolicitud: abrirTiposSolicitud, globoChat: globoChat, guardarFicha: guardarFicha, ficha: ficha,
     tarjetaTarea: tarjetaTarea, revisarTareas: revisarTareas, tarjetaDescanso: tarjetaDescanso,
-    tarjetaActividad: tarjetaActividad, actividades: () => campana.actividades,
+    tarjetaActividad: tarjetaActividad, mosaicosInicio: mosaicosInicio, actividades: () => campana.actividades,
     tareas: () => campana.tareas, CLAVE_TOKEN: CLAVE_TOKEN,
 };
 })();

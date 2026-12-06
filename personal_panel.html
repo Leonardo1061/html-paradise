@@ -9,8 +9,11 @@
 <!--
   INICIO DEL PERSONAL ADMINISTRATIVO
   ==================================
-  Lo que le toca hoy a quien ha entrado: sus tareas (la campana 🔔), las
-  sesiones de fotos del día, cómo están los cuartos y sus faltas del mes. Los chats que esperan
+  REDISEÑO (Leonardo, 2026-12-06, imagen «ADMINISTRATIVO WEB»): arriba los mosaicos
+  Bitácora · Fotografía · Seguimiento · Cronograma (solo los que su rol ve; js/personal.js
+  `mosaicosInicio`), luego Próximas actividades y Tus tareas. La barra de abajo queda
+  Inicio · Nohe-IA · Room · Tickets. Ya no hay cifras (tareas, fotos de hoy, cuartos,
+  faltas): las faltas siguen en la campana y las fotos en Fotografía. Los chats que esperan
   respuesta se ven en el CHAT (aquí solo el globo de la burbuja). Cada número sale de la API (/api/personal/resumen y
   /api/personal/chat/conversaciones) con las reglas del escritorio: a cada
   uno le salen solo los chats y las modelos que su rol le deja ver.
@@ -25,6 +28,16 @@
 .cabeza-inicio { display: flex; align-items: flex-start; gap: 12px; }
 .cabeza-inicio .titulo-pagina { flex: 1; min-width: 0; }
 .cabeza-inicio .boton-crear { flex: none; margin-top: 4px; }
+.pi-mosaicos { margin: 4px 0 14px; }
+.pi-mosaicos .pd-mosaico { padding: 8px 4px 7px; border-radius: 8px; }
+.pi-mosaicos .pd-mosaico .ic { height: 68px; }
+.pi-mosaicos .pd-mosaico .ic img { max-height: 68px; max-width: 96px; }
+.pi-mosaicos .pd-mosaico h3 { font-size: 16px; font-weight: 500; margin-top: 2px; }
+.pi-mosaicos .pd-mosaico p { font-size: 9.5px; font-weight: 700; color: #f4f1e8; line-height: 1.25; }
+@media (max-width: 360px) {
+    .pi-mosaicos .pd-mosaico .ic { height: 56px; }
+    .pi-mosaicos .pd-mosaico .ic img { max-height: 56px; }
+}
 .resultado-alta { text-align: center; padding: 6px 0 4px; }
 .resultado-alta .grande { font-size: 40px; }
 .resultado-alta p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
@@ -55,12 +68,11 @@
         </div>
         <button class="boton-secundario boton-crear oculto" id="btn-crear-modelo">＋ Crear modelo</button>
     </div>
+    <section class="pd-mosaicos pi-mosaicos" id="mosaicos-inicio"></section>
     <div id="cargando" class="cargando"><span class="girando">◌</span> Cargando…</div>
     <div id="tablero" class="oculto">
-        <div class="rejilla mosaicos" id="datos"></div>
         <div class="seccion tarjeta oculto" id="sec-actividades"><h2>🗓️ Próximas actividades</h2><div id="lista-actividades"></div></div>
         <div class="seccion tarjeta" id="sec-tareas"><h2>🔔 Tus tareas</h2><div id="lista-tareas"></div></div>
-        <div class="seccion tarjeta oculto" id="sec-fotos"><h2>📷 Fotos de hoy</h2><div id="lista-fotos"></div></div>
     </div>
 </main>
 
@@ -74,13 +86,11 @@
     const $ = (id) => document.getElementById(id);
     const esc = P.escapar;
 
-    function dato(rotulo, cifra, pie, alPulsar) {
-        const caja = document.createElement('div');
-        caja.className = 'tarjeta dato' + (alPulsar ? ' clic' : '');
-        caja.innerHTML = '<div class="rotulo">' + esc(rotulo) + '</div><div class="cifra">' + esc(cifra) +
-            '</div><div class="pie">' + esc(pie || '') + '</div>';
-        if (alPulsar) caja.onclick = alPulsar;
-        return caja;
+    // Los mosaicos del Inicio: el mismo diseño que los de la web de modelos.
+    function pintarMosaicos(yo) {
+        $('mosaicos-inicio').innerHTML = P.mosaicosInicio(yo).map((m) =>
+            '<a class="pd-mosaico" href="' + m.pagina + '"><span class="ic"><img src="img/' + m.mosaico +
+            '.png" alt=""></span><h3>' + esc(m.texto) + '</h3><p>' + esc(m.pie) + '</p></a>').join('');
     }
 
     function pintarTareas(tareas) {
@@ -158,6 +168,8 @@
         formulario();
     }
 
+    // Con la ficha guardada se ven al instante; con la de la API se repintan.
+    pintarMosaicos(P.ficha());
     P.iniciar('inicio').then(async (yo) => {
         const jornadasCrear = yo.jornadas_crear || [];
         // Una API vieja no manda los tipos: solo cédula de ciudadanía.
@@ -178,71 +190,21 @@
         $('saludo').textContent = 'Hola, ' + (yo.monitor || '').split(' ')[0];
         $('subtitulo').textContent = (yo.texto_roles || 'Sin rol') +
             (yo.jornada && yo.jornada !== 'Todas' ? ' · Jornada ' + yo.jornada : '');
-        const modulos = yo.modulos || [];
-        let resumen, chats = null, privado = null;
-        try {
-            [resumen, chats, privado] = await Promise.all([
-                P.pedir('/api/personal/resumen'),
-                modulos.indexOf('chat') >= 0
-                    ? P.pedir('/api/personal/chat/conversaciones?limite=150').catch(() => null)
-                    : Promise.resolve(null),
-                modulos.indexOf('chat') >= 0
-                    ? P.pedir('/api/personal/privado').catch(() => null)
-                    : Promise.resolve(null),
-            ]);
-        } catch (error) {
-            $('cargando').innerHTML = esc(error.message);
-            return;
-        }
+        pintarMosaicos(yo);
         $('cargando').classList.add('oculto');
         $('tablero').classList.remove('oculto');
-        const datos = $('datos');
 
-        datos.appendChild(dato('Tareas abiertas', resumen.tareas.abiertas,
-            resumen.tareas.urgentes ? resumen.tareas.urgentes + ' urgente(s)' :
-            resumen.tareas.sin_leer ? resumen.tareas.sin_leer + ' en la campana' : 'Al día', P.abrirCampana));
-
-        // Los chats sin responder viven en CHAT; aquí solo se enciende su globo.
-        // ... y suma los chats privados del personal con algo sin leer.
-        if (chats || privado) {
-            P.globoChat((chats ? (chats.conversaciones || []).filter((c) => c.esperando).length : 0) +
-                        (privado ? privado.sin_leer || 0 : 0));
-        }
-
-        if (resumen.fotografia) {
-            const hoy = resumen.fotografia.hoy || [];
-            datos.appendChild(dato('Fotos hoy', hoy.length,
-                hoy.length ? 'Primera: ' + hoy[0].rango : 'Sin sesiones',
-                () => { window.location.href = 'personal_fotografia.html'; }));
-            $('sec-fotos').classList.remove('oculto');
-            $('lista-fotos').innerHTML = hoy.length ? hoy.map((s) =>
-                '<div class="fila"><div class="principal"><div class="linea1">' + esc(s.nombre || s.asunto || 'Reservado') + '</div>' +
-                '<div class="linea2">' + esc(s.asunto) + '</div></div>' +
-                '<div class="lado">' + esc(s.rango) + '<br><span class="pildora ' + (s.estado_sesion === 'Asistió' ? 'bien' : '') + '">' +
-                esc(s.estado_sesion) + '</span></div></div>').join('')
-                : '<div class="vacio">No hay sesiones de fotos hoy.</div>';
-        }
-
-        if (resumen.cuartos) {
-            const e = resumen.cuartos.por_estado || {};
-            datos.appendChild(dato('Cuartos ocupados', (e.OCUPADA || 0) + '/' + resumen.cuartos.total,
-                (e.DISPONIBLE || 0) + ' disponibles' + (e.MANTENIMIENTO ? ' · ' + e.MANTENIMIENTO + ' en mant.' : ''),
-                () => { window.location.href = 'personal_status.html'; }));
-        }
-
-        // ⚠️ Las faltas del mes (Seguimiento Interno). El CEO no recibe faltas.
-        if (resumen.faltas) {
-            const pintarFaltas = (r) => {
-                const nueva = dato('Faltas', r.mes,
-                    r.mes ? 'Este mes' + (r.sin_ver ? ' · ' + r.sin_ver + ' sin ver' : '') : 'Sin faltas este mes',
-                    () => P.abrirCampana('faltas'));
-                nueva.id = 'tarjeta-faltas';
-                nueva.classList.toggle('con-faltas', r.mes > 0);
-                const vieja = $('tarjeta-faltas');
-                if (vieja) vieja.replaceWith(nueva); else datos.appendChild(nueva);
-            };
-            pintarFaltas(resumen.faltas);
-            document.addEventListener('personal:faltas', (e) => pintarFaltas(e.detail));
+        // Los chats sin responder viven en CHAT; aquí solo se enciende su globo
+        // (y suma los chats privados del personal con algo sin leer).
+        if ((yo.modulos || []).indexOf('chat') >= 0) {
+            Promise.all([
+                P.pedir('/api/personal/chat/conversaciones?limite=150').catch(() => null),
+                P.pedir('/api/personal/privado').catch(() => null),
+            ]).then(([chats, privado]) => {
+                if (!chats && !privado) return;
+                P.globoChat((chats ? (chats.conversaciones || []).filter((c) => c.esperando).length : 0) +
+                            (privado ? privado.sin_leer || 0 : 0));
+            });
         }
 
         pintarTareas(P.tareas());
