@@ -1627,7 +1627,33 @@ function abrirCampana(pestanaInicial) {
         datos.faltas.forEach((f) => cuerpo.appendChild(tarjetaFaltaPropia(f)));
     }
 
+    /* ⛔ Una tarea que venció por plazo (api/tareas_plazo.faltas_por_plazo): sale de la
+       tarea, sin versión ni anulación; «Entendido» es el mismo del aviso grande. Si le
+       aprueban más plazo, la tarea vuelve a pendiente y deja de salir aquí. */
+    function tarjetaFaltaPlazo(f) {
+        const caja = document.createElement('div');
+        caja.className = 'tarjeta tarjeta-falta' + (f.vista ? '' : ' sin-ver');
+        caja.innerHTML =
+            '<div class="cabeza-falta"><b>' + escapar(f.tipo) + '</b>' +
+            (f.vista ? '' : '<span class="pildora urgente">Nueva</span>') + '</div>' +
+            '<div class="detalle-falta">' + escapar(f.detalle) + '</div>' +
+            '<div class="nota-falta">Te la asignó ' + escapar(f.creada_por) + ' · ' + escapar(f.fecha) + '</div>' +
+            (f.vista ? '' : '<div class="botones-falta"><button class="boton-secundario entendido">Entendido</button></div>');
+        const entendido = caja.querySelector('.entendido');
+        if (entendido) {
+            entendido.onclick = async () => {
+                entendido.disabled = true;
+                try {
+                    await pedir('/api/personal/tareas/plazo/aviso/visto', 'POST', { ids: [f.id_tarea] });
+                    pintarFaltas();
+                } catch (error) { avisar(error.message, 'malo'); entendido.disabled = false; }
+            };
+        }
+        return caja;
+    }
+
     function tarjetaFaltaPropia(f) {
+        if (f.origen === 'plazo') return tarjetaFaltaPlazo(f);
         const caja = document.createElement('div');
         caja.className = 'tarjeta tarjeta-falta' + (f.anulada ? ' anulada' : f.vista ? '' : ' sin-ver');
         const pasos = f.anulada ? '' :
