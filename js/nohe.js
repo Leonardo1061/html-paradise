@@ -1,12 +1,12 @@
 /* ===========================================================================
- * PARADISE · Nohe-LIA, la asistente de IA (nohe.html, primer ícono de la barra de abajo)
+ * PARADISE · Nohe-IA, la asistente de IA (nohe.html, primer ícono de la barra de abajo)
  * ===========================================================================
  *
  *     const nohe = NoheLIA.montar(elemento, { avisar, irASoporte });
  *     nohe.activar();       // carga su última conversación
  *
  * Habla con la API (api/nohe.py), NUNCA con Anthropic: la clave vive solo en
- * Render. La API sabe quién es por el token de la sesión, así que Nohe-LIA
+ * Render. La API sabe quién es por el token de la sesión, así que Nohe-IA
  * solo ve los pagos, deudas, meta y plan de ELLA.
  *
  *     GET  /api/nohe/estado      {activo, restantes_hoy, limite}
@@ -14,7 +14,7 @@
  *     POST /api/nohe/mensaje     {texto, conversacion_id} → {respuesta, conversacion_id, mensaje_id, restantes_hoy}
  *     POST /api/nohe/valorar     {conversacion_id, mensaje_id, valor: bien|mal|'', comentario}
  *
- * 👍/👎 (2026-12-06): Nohe-LIA no aprende sola; los 👎 le llegan al CEO para
+ * 👍/👎 (2026-12-06): Nohe-IA no aprende sola; los 👎 le llegan al CEO para
  * corregir las guías.
  *
  * El ícono solo sale si /estado dice activo (piloto en Configuracion/Nohe).
@@ -78,7 +78,7 @@ async function pedir(ruta, metodo, cuerpo) {
     let datos = {};
     try { datos = await respuesta.json(); } catch (error) { datos = {}; }
     if (!respuesta.ok) {
-        const error = new Error((datos && datos.detail) || 'No se pudo hablar con Nohe-LIA.');
+        const error = new Error((datos && datos.detail) || 'No se pudo hablar con Nohe-IA.');
         error.codigo = respuesta.status;
         throw error;
     }
@@ -98,10 +98,10 @@ function montar(raiz, opciones) {
     const atajos = opciones.atajos || ATAJOS;
     const textos = Object.assign({
         sub: 'Responde al momento · solo ve tus datos',
-        aviso: '<b>Nohe-LIA es una inteligencia artificial.</b> Te ayuda con tus pagos, tu meta, tu plan de ' +
+        aviso: '<b>Nohe-IA es una inteligencia artificial.</b> Te ayuda con tus pagos, tu meta, tu plan de ' +
                'trabajo e ideas. Puede equivocarse: el valor oficial de tu pago es tu recibo en Mis pagos. ' +
                'Solo ve tus datos, nunca los de otras modelos.',
-        vacio: 'Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tu pago, ' +
+        vacio: 'Hola, soy <b>Nohe-IA</b> ✨<br>Pregúntame por tu pago, ' +
                'tu meta, lo que debes o pídeme ideas para tu plan de trabajo.',
     }, opciones.textos || {});
     const estado = { conversacion: '', mensajes: [], pensando: false, restantes: null, cargado: false };
@@ -122,7 +122,7 @@ function montar(raiz, opciones) {
         (opciones.irASoporte ? '    <button type="button" class="nohe-monitor">🙋 Hablar con mi monitor</button>' : '') +
         '  </div>' +
         '  <div class="chat-barra">' +
-        '    <textarea class="chat-texto" rows="1" maxlength="1500" placeholder="Pregúntale a Nohe-LIA"></textarea>' +
+        '    <textarea class="chat-texto" rows="1" maxlength="1500" placeholder="Pregúntale a Nohe-IA"></textarea>' +
         '    <button class="chat-enviar" type="button" title="Enviar" disabled>➤</button>' +
         '  </div>' +
         '  <div class="nohe-restantes"></div>' +
@@ -141,11 +141,11 @@ function montar(raiz, opciones) {
         lista.innerHTML = estado.mensajes.map((m) => {
             const mio = m.rol === 'persona';
             return '<div class="chat-msg ' + (mio ? 'mio' : 'suyo') + '">' +
-                (mio ? '' : '<div class="chat-autor">Nohe-LIA</div>') +
+                (mio ? '' : '<div class="chat-autor">Nohe-IA</div>') +
                 '<div class="chat-burbuja">' + (mio ? escapar(m.texto).replace(/\n/g, '<br>') : formato(m.texto)) +
                 '</div>' + (mio || !m.id ? '' : botonesValorar(m)) + '</div>';
         }).join('') + (estado.pensando ?
-            '<div class="chat-msg suyo"><div class="chat-autor">Nohe-LIA</div>' +
+            '<div class="chat-msg suyo"><div class="chat-autor">Nohe-IA</div>' +
             '<div class="chat-burbuja nohe-pensando"><span></span><span></span><span></span></div></div>' : '');
         if (!quieto) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
@@ -235,7 +235,7 @@ function montar(raiz, opciones) {
                 }
             }
             if (error.codigo === 429 && /hoy/.test(error.message)) estado.restantes = 0;
-            avisar(error.message || 'Nohe-LIA no respondió. Intenta otra vez.', 'malo');
+            avisar(error.message || 'Nohe-IA no respondió. Intenta otra vez.', 'malo');
         }
         estado.pensando = false;
         pintar();

@@ -7,14 +7,14 @@
 <title>Nohe-IA · PARADISE</title>
 
 <!--
-  NOHE-LIA PARA EL PERSONAL (2026-12-06)
+  NOHE-IA PARA EL PERSONAL (2026-12-06)
   ======================================
   El ícono «Nohe-IA» de la barra de abajo (js/personal.js, módulo 'nohe': la
   API lo pone en /api/personal/yo solo si Configuracion/Nohe lo deja para su
   rol). El chat es el mismo de las modelos (js/nohe.js) contra
   /api/personal/nohe/*, con lo que cada rol puede consultar.
 
-  Solo el CEO tiene «➕ Contexto» (js/nohe_contexto.js): le cuenta a Nohe-LIA
+  Solo el CEO tiene «➕ Contexto» (js/nohe_contexto.js): le cuenta a Nohe-IA
   algo que debe saber, escrito o dictado (voz del navegador, sin costo), para
   Todos, Modelos o Personal. La API lo vuelve a comprobar.
 -->
@@ -33,7 +33,7 @@
 
 <style>
 .contenido { max-width: 760px; }
-/* El título «Nohe-LIA» ya lo pone js/personal.js junto a «‹ Inicio». */
+/* El título «Nohe-IA» ya lo pone js/personal.js junto a «‹ Inicio». */
 .nohe-titulo { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
 .nohe-titulo:has(.oculto) { display: none; }
 .nohe-titulo h1 { margin: 0; font-size: 19px; font-weight: 700; }
@@ -119,9 +119,9 @@
             alSalir: () => { window.location.href = PARADISE.URL_LOGIN + 'personal.html'; },
             textos: {
                 sub: 'Responde al momento · ve lo que tu rol puede ver',
-                aviso: '<b>Nohe-LIA es una inteligencia artificial.</b> Te ayuda con tus tareas, la gestión ' +
+                aviso: '<b>Nohe-IA es una inteligencia artificial.</b> Te ayuda con tus tareas, la gestión ' +
                        'de las modelos y cómo se hace cada cosa en la Admin. Puede equivocarse: revisa lo importante.',
-                vacio: 'Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tus tareas, una modelo o cómo se hace algo.',
+                vacio: 'Hola, soy <b>Nohe-IA</b> ✨<br>Pregúntame por tus tareas, una modelo o cómo se hace algo.',
             },
         });
         nohe.activar();

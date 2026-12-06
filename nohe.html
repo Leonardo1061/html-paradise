@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#050506">
-<title>Nohe-LIA · PARADISE</title>
+<title>Nohe-IA · PARADISE</title>
 
 <!--
-  NOHE-LIA · la asistente de IA de la modelo (2026-12-06)
+  NOHE-IA · la asistente de IA de la modelo (2026-12-06)
   ======================================================
   Primer ícono de la barra de abajo (js/barra_modelo.js, montarNav), que solo
   sale si /api/nohe/estado dice activo para ella (piloto en Configuracion/Nohe).
@@ -107,7 +107,7 @@ button { font-family: inherit; cursor: pointer; }
 <div class="barra">
     <div class="marca"><img src="img/nohe.png" alt="" style="width:26px;height:26px;object-fit:contain;filter:brightness(0)"></div>
     <div>
-        <div style="font-size:15px;font-weight:600">Nohe-LIA</div>
+        <div style="font-size:15px;font-weight:600">Nohe-IA</div>
         <div style="font-size:11px;color:var(--tenue)">Asistente de IA</div>
     </div>
 </div>
@@ -145,7 +145,7 @@ button { font-family: inherit; cursor: pointer; }
     }
     NoheLIA.disponible().then((est) => {
         if (!est || !est.activo) {
-            $('nohe').innerHTML = '<div class="chat-vacio">Nohe-LIA todavía no está disponible para ti.<br>' +
+            $('nohe').innerHTML = '<div class="chat-vacio">Nohe-IA todavía no está disponible para ti.<br>' +
                 'Muy pronto podrás preguntarle por tus pagos, tu meta y tu plan.</div>';
             return;
         }

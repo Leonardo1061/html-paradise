@@ -2213,9 +2213,9 @@ function montarCabecera() {
 // =======================================================================
 // LA BARRA DE ABAJO (rediseño 2026-11-15)
 // =======================================================================
-// Nohe-LIA · Fotografía · Room · Contenido · CEO · Pagos, con los iconos del diseño.
+// Nohe-IA · Fotografía · Room · Contenido · CEO · Pagos, con los iconos del diseño.
 // La barra vieja de cada página (.navegacion) se queda escondida.
-// NOHE-LIA (2026-12-06, Leonardo: «en los iconos principales, de primero»): sale solo
+// NOHE-IA (2026-12-06, Leonardo: «en los iconos principales, de primero»): sale solo
 // si /api/nohe/estado dice activo para ella (piloto). Se recuerda en localStorage
 // para pintarla al instante y se confirma con la API en cada página.
 const CLAVE_NOHE = 'pdz_nohe_activo';
@@ -2232,7 +2232,7 @@ function pintarNav(nav, conNohe) {
         ['', 'ticket-ceo', 'CEO', () => abrirNuevo()],
         ['pagos', 'pagos', 'Pagos', () => ir('pagos.html')],
     ];
-    if (conNohe) botones.unshift(['nohe', 'nohe', 'Nohe-LIA', () => ir('nohe.html')]);
+    if (conNohe) botones.unshift(['nohe', 'nohe', 'Nohe-IA', () => ir('nohe.html')]);
     nav.innerHTML = '';
     nav.classList.toggle('bm-nav-nohe', !!conNohe);
     botones.forEach(([pagina, ic, texto, accion]) => {

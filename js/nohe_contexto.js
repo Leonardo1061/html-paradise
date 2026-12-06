@@ -1,10 +1,10 @@
 /* ===========================================================================
- * PARADISE · «➕ Contexto» de Nohe-LIA, solo para el CEO (personal_nohe.html)
+ * PARADISE · «➕ Contexto» de Nohe-IA, solo para el CEO (personal_nohe.html)
  * ===========================================================================
  *
  *     NoheContexto.montar(boton);   // el botón abre la hoja
  *
- * El CEO le cuenta a Nohe-LIA algo que debe saber, ESCRITO o DICTADO, y para
+ * El CEO le cuenta a Nohe-IA algo que debe saber, ESCRITO o DICTADO, y para
  * quién vale (Todos, Modelos o Personal). Desde el siguiente mensaje entra en
  * su guía (api/nohe.py, Nohe_Ajustes con tipo 'contexto').
  *
@@ -35,10 +35,10 @@ function abrir() {
     const capa = document.createElement('div');
     capa.className = 'nc-capa';
     capa.innerHTML =
-        '<div class="nc-hoja" role="dialog" aria-label="Darle contexto a Nohe-LIA">' +
-        '  <div class="nc-cabeza"><b>➕ Darle contexto a Nohe-LIA</b>' +
+        '<div class="nc-hoja" role="dialog" aria-label="Darle contexto a Nohe-IA">' +
+        '  <div class="nc-cabeza"><b>➕ Darle contexto a Nohe-IA</b>' +
         '    <button type="button" class="nc-cerrar" aria-label="Cerrar">✕</button></div>' +
-        '  <p class="nc-ayuda">Escribe o dicta lo que Nohe-LIA debe saber. Lo usa desde el siguiente mensaje.</p>' +
+        '  <p class="nc-ayuda">Escribe o dicta lo que Nohe-IA debe saber. Lo usa desde el siguiente mensaje.</p>' +
         '  <label class="nc-rotulo">Para quién</label>' +
         '  <div class="nc-para">' + PARA.map((p, i) =>
             '<button type="button" data-p="' + p[0] + '" class="' + (i === 0 ? 'activo' : '') + '">' + p[1] + '</button>').join('') +
@@ -140,7 +140,7 @@ function abrir() {
         guardar.textContent = 'Guardando…';
         try {
             await P.pedir('/api/personal/nohe/contexto', 'POST', cuerpo);
-            P.avisar('Listo: Nohe-LIA ya lo sabe.', 'bueno');
+            P.avisar('Listo: Nohe-IA ya lo sabe.', 'bueno');
             texto.value = '';
             el('.nc-titulo').value = '';
             porVoz = false;

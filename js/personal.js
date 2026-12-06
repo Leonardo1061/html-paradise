@@ -136,9 +136,9 @@ const FILTROS_TAREA = [
 // Tickets, y Bitácora, Fotografía, Seguimiento y Cronograma pasan a mosaicos).
 const MODULOS = [
     { id: 'inicio', texto: 'Inicio', icono: 'svg:inicio', pagina: 'personal_panel.html', barra: true },
-    // ✨ Nohe-LIA del personal (personal_nohe.html). La API pone 'nohe' en `modulos`
+    // ✨ Nohe-IA del personal (personal_nohe.html). La API pone 'nohe' en `modulos`
     // cuando está activa para su rol (Configuracion/Nohe).
-    { id: 'nohe', texto: 'Nohe-IA', titulo: 'Nohe-LIA', icono: 'nohelia', pagina: 'personal_nohe.html', barra: true },
+    { id: 'nohe', texto: 'Nohe-IA', titulo: 'Nohe-IA', icono: 'nohelia', pagina: 'personal_nohe.html', barra: true },
     { id: 'status', texto: 'Room', titulo: 'Status Room', icono: 'room', pagina: 'personal_status.html', barra: true },
     // Solo el CEO: la API se lo añade a sus módulos (personal.es_ceo).
     { id: 'tickets', texto: 'Tickets', titulo: 'Mis tickets', icono: 'ticket-ceo', pagina: 'personal_tickets.html', barra: true },
