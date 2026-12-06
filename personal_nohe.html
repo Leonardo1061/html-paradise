@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Nohe-IA · PARADISE</title>
+
+<!--
+  NOHE-LIA PARA EL PERSONAL (2026-12-06)
+  ======================================
+  El ícono «Nohe-IA» de la barra de abajo (js/personal.js, módulo 'nohe': la
+  API lo pone en /api/personal/yo solo si Configuracion/Nohe lo deja para su
+  rol). El chat es el mismo de las modelos (js/nohe.js) contra
+  /api/personal/nohe/*, con lo que cada rol puede consultar.
+
+  Solo el CEO tiene «➕ Contexto» (js/nohe_contexto.js): le cuenta a Nohe-LIA
+  algo que debe saber, escrito o dictado (voz del navegador, sin costo), para
+  Todos, Modelos o Personal. La API lo vuelve a comprobar.
+-->
+
+<link rel="manifest" href="manifest_personal.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE Staff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/personal.css">
+<link rel="stylesheet" href="css/chat.css">
+
+<style>
+.contenido { max-width: 760px; }
+/* El título «Nohe-LIA» ya lo pone js/personal.js junto a «‹ Inicio». */
+.nohe-titulo { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.nohe-titulo:has(.oculto) { display: none; }
+.nohe-titulo h1 { margin: 0; font-size: 19px; font-weight: 700; }
+.nohe-titulo .marca-nohe {
+    width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--degradado); color: #1a1404; font-size: 18px; flex: none; }
+.nohe-titulo .boton-contexto {
+    margin-left: auto; background: var(--degradado); color: var(--sobre-oro, #1a1404); border: 0;
+    border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: 13px; }
+.chat-barra .chat-enviar { background: var(--degradado); color: var(--sobre-oro); }
+
+/* ---------------------------------------------- hoja «➕ Contexto» del CEO */
+.nc-capa { position: fixed; inset: 0; z-index: 80; background: rgba(0, 0, 0, .6);
+    display: flex; align-items: flex-end; justify-content: center; }
+.nc-hoja { width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; background: var(--panel);
+    border: 1px solid var(--borde); border-radius: 20px 20px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); }
+@media (min-width: 760px) { .nc-capa { align-items: center; } .nc-hoja { border-radius: 20px; } }
+.nc-cabeza { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+.nc-cerrar { background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
+    width: 34px; height: 34px; border-radius: 10px; }
+.nc-ayuda { font-size: 13px; color: var(--tenue); margin: 6px 0 12px; }
+.nc-rotulo { font-size: 12px; color: var(--tenue); display: block; margin-bottom: 6px; }
+.nc-para { display: flex; gap: 8px; margin-bottom: 10px; }
+.nc-para button { flex: 1; background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
+    border-radius: 999px; padding: 8px 0; font-weight: 600; font-size: 13px; }
+.nc-para button.activo { background: var(--degradado); color: var(--sobre-oro, #1a1404); border-color: transparent; }
+.nc-titulo, .nc-texto { width: 100%; background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
+    border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; margin-bottom: 8px; outline: none; }
+.nc-texto { resize: vertical; min-height: 130px; }
+.nc-acciones { display: flex; align-items: center; gap: 10px; }
+.nc-dictar { background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
+    border-radius: 999px; padding: 9px 14px; font-weight: 600; }
+.nc-dictar.grabando { border-color: #ef4444; color: #ef4444; animation: nc-pulso 1.2s infinite; }
+@keyframes nc-pulso { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, .15); } }
+.nc-estado { font-size: 12px; color: var(--tenue); flex: 1; }
+.nc-guardar { background: var(--degradado); color: var(--sobre-oro, #1a1404); border: 0; border-radius: 999px;
+    padding: 10px 18px; font-weight: 700; }
+.nc-guardar:disabled { opacity: .45; }
+.nc-lista-titulo { margin: 18px 0 8px; font-weight: 700; font-size: 14px; }
+.nc-item { background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 14px; padding: 11px 12px; margin-bottom: 8px; }
+.nc-item-cabeza { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.nc-item-cabeza small { color: var(--tenue); white-space: nowrap; }
+.nc-item-texto { font-size: 13px; color: var(--texto); margin: 6px 0 8px; line-height: 1.4; }
+.nc-quitar { background: none; border: 1px solid var(--borde); color: var(--tenue); border-radius: 999px; padding: 5px 12px; font-size: 12px; }
+.nc-vacio { font-size: 13px; color: var(--tenue); padding: 8px 0; }
+</style>
+<link rel="stylesheet" href="css/tema_dorado.css">
+</head>
+
+<body>
+
+<main class="contenido">
+    <div class="nohe-titulo">
+        <button type="button" class="boton-contexto oculto" id="boton-contexto">➕ Contexto</button>
+    </div>
+    <div id="nohe"></div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/push.js"></script>
+<script src="js/personal.js"></script>
+<script src="js/nohe.js"></script>
+<script src="js/nohe_contexto.js"></script>
+<script>
+(function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const ATAJOS = [
+        ['📋', 'Mis tareas', '¿Qué tareas tengo pendientes y cuáles vencen primero?'],
+        ['🔎', 'Buscar modelo', 'Dame los datos de trabajo de la modelo '],
+        ['❓', 'Cómo se hace', '¿Cómo hago en la Admin para '],
+    ];
+    Personal.iniciar('nohe').then((yo) => {
+        if (yo && yo.ve_vistas_ceo) {
+            $('boton-contexto').classList.remove('oculto');
+            NoheContexto.montar($('boton-contexto'));
+        }
+        const nohe = NoheLIA.montar($('nohe'), {
+            base: '/api/personal/nohe',
+            clave: Personal.CLAVE_TOKEN,
+            atajos: ATAJOS,
+            avisar: Personal.avisar,
+            alSalir: () => { window.location.href = PARADISE.URL_LOGIN + 'personal.html'; },
+            textos: {
+                sub: 'Responde al momento · ve lo que tu rol puede ver',
+                aviso: '<b>Nohe-LIA es una inteligencia artificial.</b> Te ayuda con tus tareas, la gestión ' +
+                       'de las modelos y cómo se hace cada cosa en la Admin. Puede equivocarse: revisa lo importante.',
+                vacio: 'Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tus tareas, una modelo o cómo se hace algo.',
+            },
+        });
+        nohe.activar();
+    });
+})();
+</script>
+</body>
+</html>

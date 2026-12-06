@@ -21,6 +21,12 @@
  * No pregunta cada pocos segundos como el chat: solo habla cuando ella escribe.
  * La primera vez sale un aviso: es una IA, puede equivocarse, lo oficial es el
  * recibo. «Hablar con mi monitor» la lleva al chat de Soporte (chat.html).
+ *
+ * PERSONAL (2026-12-06, personal_nohe.html): la misma pantalla con
+ *     NoheLIA.montar(el, { base: '/api/personal/nohe', clave: 'token_personal',
+ *                          atajos: [...], textos: {...} })
+ * Sin irASoporte no sale «Hablar con mi monitor». El CEO, además, tiene
+ * «➕ Contexto» (js/nohe_contexto.js).
  */
 
 (function () {
@@ -35,7 +41,8 @@ const ATAJOS = [
     ['📋', 'Mi plan', 'Revisa mi plan de trabajo de esta semana y dame ideas para mejorarlo.'],
 ];
 
-function token() { return localStorage.getItem('token_sesion') || ''; }
+let CLAVE_TOKEN = 'token_sesion';
+function token() { return localStorage.getItem(CLAVE_TOKEN) || ''; }
 
 function escapar(texto) {
     return String(texto == null ? '' : texto)
@@ -79,31 +86,40 @@ async function pedir(ruta, metodo, cuerpo) {
 }
 
 /* ¿Está activa para ella? Sin red o con error: no se muestra. */
-async function disponible() {
-    try { return await pedir('/api/nohe/estado'); } catch (error) { return { activo: false }; }
+async function disponible(base) {
+    try { return await pedir((base || '/api/nohe') + '/estado'); } catch (error) { return { activo: false }; }
 }
 
 function montar(raiz, opciones) {
     opciones = opciones || {};
     const avisar = opciones.avisar || function () {};
+    const BASE = opciones.base || '/api/nohe';
+    if (opciones.clave) CLAVE_TOKEN = opciones.clave;
+    const atajos = opciones.atajos || ATAJOS;
+    const textos = Object.assign({
+        sub: 'Responde al momento · solo ve tus datos',
+        aviso: '<b>Nohe-LIA es una inteligencia artificial.</b> Te ayuda con tus pagos, tu meta, tu plan de ' +
+               'trabajo e ideas. Puede equivocarse: el valor oficial de tu pago es tu recibo en Mis pagos. ' +
+               'Solo ve tus datos, nunca los de otras modelos.',
+        vacio: 'Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tu pago, ' +
+               'tu meta, lo que debes o pídeme ideas para tu plan de trabajo.',
+    }, opciones.textos || {});
     const estado = { conversacion: '', mensajes: [], pensando: false, restantes: null, cargado: false };
 
     raiz.innerHTML =
         '<div class="nohe-cabeza">' +
-        '  <small class="nohe-sub">Responde al momento · solo ve tus datos</small>' +
+        '  <small class="nohe-sub">' + escapar(textos.sub) + '</small>' +
         '  <button class="nohe-nueva" type="button" title="Empezar una conversación nueva">Nueva</button>' +
         '</div>' +
         '<div class="nohe-aviso oculto">' +
-        '  <b>Nohe-LIA es una inteligencia artificial.</b> Te ayuda con tus pagos, tu meta, tu plan de ' +
-        '  trabajo e ideas. Puede equivocarse: el valor oficial de tu pago es tu recibo en Mis pagos. ' +
-        '  Solo ve tus datos, nunca los de otras modelos.' +
+        textos.aviso +
         '  <button type="button" class="nohe-entendido">Entendido</button>' +
         '</div>' +
         '<div class="chat-lista nohe-lista"><div class="chat-vacio">Cargando…</div></div>' +
         '<div class="chat-pie">' +
         '  <div class="nohe-atajos">' +
-        ATAJOS.map((a, i) => '<button type="button" data-i="' + i + '">' + a[0] + ' ' + escapar(a[1]) + '</button>').join('') +
-        '    <button type="button" class="nohe-monitor">🙋 Hablar con mi monitor</button>' +
+        atajos.map((a, i) => '<button type="button" data-i="' + i + '">' + a[0] + ' ' + escapar(a[1]) + '</button>').join('') +
+        (opciones.irASoporte ? '    <button type="button" class="nohe-monitor">🙋 Hablar con mi monitor</button>' : '') +
         '  </div>' +
         '  <div class="chat-barra">' +
         '    <textarea class="chat-texto" rows="1" maxlength="1500" placeholder="Pregúntale a Nohe-LIA"></textarea>' +
@@ -119,8 +135,7 @@ function montar(raiz, opciones) {
 
     function pintar(quieto) {
         if (!estado.mensajes.length && !estado.pensando) {
-            lista.innerHTML = '<div class="chat-vacio">Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tu pago, ' +
-                'tu meta, lo que debes o pídeme ideas para tu plan de trabajo.</div>';
+            lista.innerHTML = '<div class="chat-vacio">' + textos.vacio + '</div>';
             return;
         }
         lista.innerHTML = estado.mensajes.map((m) => {
@@ -157,7 +172,7 @@ function montar(raiz, opciones) {
         m.comentado = Boolean(comentario);
         pintarSinBajar();
         try {
-            await pedir('/api/nohe/valorar', 'POST', { conversacion_id: estado.conversacion, mensaje_id: id,
+            await pedir(BASE + '/valorar', 'POST', { conversacion_id: estado.conversacion, mensaje_id: id,
                                                        valor: m.valor, comentario: comentario || '' });
         } catch (error) {
             m.valor = antes;
@@ -204,7 +219,7 @@ function montar(raiz, opciones) {
         revisarBoton();
         pintar();
         try {
-            const r = await pedir('/api/nohe/mensaje', 'POST',
+            const r = await pedir(BASE + '/mensaje', 'POST',
                                   { texto: texto, conversacion_id: estado.conversacion });
             estado.conversacion = r.conversacion_id || estado.conversacion;
             estado.mensajes.push({ rol: 'nohe', texto: r.respuesta || '', id: r.mensaje_id || '', valor: '' });
@@ -213,8 +228,11 @@ function montar(raiz, opciones) {
             estado.mensajes.pop();
             caja.value = texto;
             if (error.codigo === 401) {
-                PARADISE.olvidar('token_sesion');
-                setTimeout(() => { window.location.href = PARADISE.URL_LOGIN; }, 1500);
+                if (opciones.alSalir) opciones.alSalir();
+                else {
+                    PARADISE.olvidar('token_sesion');
+                    setTimeout(() => { window.location.href = PARADISE.URL_LOGIN; }, 1500);
+                }
             }
             if (error.codigo === 429 && /hoy/.test(error.message)) estado.restantes = 0;
             avisar(error.message || 'Nohe-LIA no respondió. Intenta otra vez.', 'malo');
@@ -227,8 +245,8 @@ function montar(raiz, opciones) {
 
     async function cargar() {
         const [hist, est] = await Promise.all([
-            pedir('/api/nohe/historial').catch(() => ({ mensajes: [] })),
-            disponible()]);
+            pedir(BASE + '/historial').catch(() => ({ mensajes: [] })),
+            disponible(BASE)]);
         estado.conversacion = hist.conversacion_id || '';
         estado.mensajes = (hist.mensajes || []).filter((m) => m && m.texto)
             .map((m) => Object.assign({}, m, { comentado: Boolean(m.valor) }));
@@ -253,9 +271,9 @@ function montar(raiz, opciones) {
     });
     enviar.onclick = () => mandar(caja.value);
     el('.nohe-atajos').querySelectorAll('button[data-i]').forEach((b) => {
-        b.onclick = () => mandar(ATAJOS[Number(b.dataset.i)][2]);
+        b.onclick = () => mandar(atajos[Number(b.dataset.i)][2]);
     });
-    el('.nohe-monitor').onclick = () => { if (opciones.irASoporte) opciones.irASoporte(); };
+    if (el('.nohe-monitor')) el('.nohe-monitor').onclick = () => opciones.irASoporte();
     el('.nohe-nueva').onclick = () => {
         if (estado.pensando) return;
         estado.conversacion = '';
@@ -280,5 +298,5 @@ function montar(raiz, opciones) {
     };
 }
 
-window.NoheLIA = { montar: montar, disponible: disponible, formato: formato };
+window.NoheLIA = { montar: montar, disponible: disponible, formato: formato, escapar: escapar };
 })();
