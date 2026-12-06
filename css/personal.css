@@ -640,6 +640,31 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
 .caja-no-realizada li span { font-size: 12px; color: var(--tenue); }
 .caja-no-realizada .entendido { width: 100%; }
 
+/* 🎂 Aviso de cumpleaños de una modelo (2026-12-06). Debajo del ⛔ si salen los dos. */
+.aviso-cumpleanos {
+    position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+    padding: 16px; background: rgba(10, 10, 11, .86); backdrop-filter: blur(3px);
+}
+.caja-cumpleanos {
+    width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow-y: auto;
+    background: #17130a; border: 3px solid var(--oro); border-radius: 18px;
+    box-shadow: 0 0 0 6px rgba(212, 175, 55, .18), 0 20px 60px rgba(0, 0, 0, .6);
+    padding: 26px 22px; text-align: center; color: var(--texto);
+}
+.caja-cumpleanos .icono-cumpleanos { font-size: 56px; line-height: 1; }
+.caja-cumpleanos h2 {
+    margin: 12px 0 14px; font-size: clamp(22px, 6vw, 32px); font-weight: 900;
+    letter-spacing: .03em; color: var(--oro);
+}
+.caja-cumpleanos ul { list-style: none; margin: 0 0 18px; padding: 0; text-align: left; }
+.caja-cumpleanos li {
+    display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; margin-bottom: 6px;
+    border-radius: 10px; background: rgba(212, 175, 55, .1); border: 1px solid rgba(212, 175, 55, .35);
+}
+.caja-cumpleanos li b { font-size: 17px; }
+.caja-cumpleanos li span { font-size: 12px; color: var(--tenue); }
+.caja-cumpleanos .entendido { width: 100%; }
+
 /* ⏳ Solicitar más plazo (2026-12-05) */
 .boton-plazo { width: 100%; margin-bottom: 10px; }
 .enlace-plazo { background: none; border: 0; padding: 2px 0; color: var(--oro); font-style: italic;

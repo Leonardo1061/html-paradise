@@ -432,6 +432,7 @@ async function revisarTareas(forzar) {
         campana.tareas = datos.tareas || [];
         campana.respuestas = datos.respuestas || [];
         avisarNoRealizadas(datos.no_realizadas);
+        avisarCumpleanos(datos.cumpleanos);
         const faltasAntes = campana.faltas || 0;
         campana.faltas = datos.faltas_sin_ver || 0;
         const productosAntes = campana.productos || 0;
@@ -549,6 +550,34 @@ function avisarNoRealizadas(aviso) {
         e.target.disabled = true;
         try {
             await pedir('/api/personal/tareas/plazo/aviso/visto', 'POST', { ids: tareas.map((t) => t.id) });
+            capa.remove();
+        } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+    };
+}
+
+/* 🎂 El día antes del cumpleaños de una modelo (api/cumpleanos_aviso.py): a su
+ * jornada y a CEO, Gerencia y Programación. Sale cada vuelta de la campana hasta
+ * que la persona pulsa «Lo entiendo» (se guarda por persona: tampoco sale en la Admin). */
+function avisarCumpleanos(lista) {
+    lista = lista || [];
+    if (!lista.length || document.querySelector('.aviso-cumpleanos')) return;
+    const capa = document.createElement('div');
+    capa.className = 'aviso-cumpleanos';
+    const titulo = lista.every((a) => a.cuando === 'hoy') ? 'HOY ES SU CUMPLEAÑOS' : 'MAÑANA ES SU CUMPLEAÑOS';
+    capa.innerHTML = '<div class="caja-cumpleanos" role="alertdialog" aria-live="assertive">' +
+        '<div class="icono-cumpleanos">🎂</div>' +
+        '<h2>' + titulo + '</h2>' +
+        '<ul>' + lista.map((a) => '<li><b>' + escapar(a.nombre) + '</b><span>' +
+            (a.cuando === 'hoy' ? 'Hoy' : 'Mañana') + ', ' + escapar(a.fecha_texto) +
+            ' · cumple ' + escapar(a.edad) + ' años · ' + escapar(a.jornada || 'sin jornada') +
+            '</span></li>').join('') + '</ul>' +
+        '<button class="boton-principal entendido">Lo entiendo</button></div>';
+    document.body.appendChild(capa);
+    pitar();
+    capa.querySelector('.entendido').onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+            await pedir('/api/personal/cumpleanos/entendido', 'POST', { ids: lista.map((a) => a.id) });
             capa.remove();
         } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
     };
