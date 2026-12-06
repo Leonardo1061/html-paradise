@@ -15,6 +15,9 @@
   al que va. Notas de voz, videos y PDF van a la carpeta de Drive de la modelo;
   el menú 📎 (Galería, Cámara, Documento) y el 🎤 viven en js/adjuntos.js.
   El componente vive en js/chat.js y también se usa en fotografia.html.
+  NOHE-LIA (2026-12-06): pestaña «✨ Nohe-LIA» al lado de Soporte, la asistente
+  de IA (js/nohe.js → api/nohe.py). Solo sale si la API dice que está activa
+  para ella (piloto en Configuracion/Nohe). chat.html#nohe abre en ella.
 -->
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -110,11 +113,19 @@ button { font-family: inherit; cursor: pointer; }
     <div class="marca"><img src="img/chat.png" alt="" style="width:26px;height:26px;object-fit:contain"></div>
     <div>
         <div style="font-size:15px;font-weight:600">Chat</div>
-        <div style="font-size:11px;color:var(--tenue)">Soporte del estudio</div>
+        <div style="font-size:11px;color:var(--tenue)" id="subtitulo">Soporte del estudio</div>
     </div>
 </div>
 
+<div class="contenido">
+    <!-- Nohe-LIA (2026-12-06): pestaña al lado de Soporte, solo si /api/nohe/estado dice activo -->
+    <div class="chat-canales chat-pestanas oculto" id="pestanas">
+        <button class="chat-canal activo" id="pestana-soporte" type="button">💬 Soporte</button>
+        <button class="chat-canal" id="pestana-nohe" type="button">✨ Nohe-LIA</button>
+    </div>
+</div>
 <main class="contenido" id="chat"></main>
+<main class="contenido oculto" id="nohe"></main>
 
 <nav class="navegacion">
     <button id="nav-programador"><span class="simbolo">🗓️</span>TUS SHOWS</button>
@@ -130,6 +141,7 @@ button { font-family: inherit; cursor: pointer; }
 <script src="js/barra_modelo.js"></script>
 <script src="js/reacciones.js"></script>
 <script src="js/chat.js"></script>
+<script src="js/nohe.js"></script>
 <script>
 (function () {
     'use strict';
@@ -147,8 +159,31 @@ button { font-family: inherit; cursor: pointer; }
                   tipo === 'malo' ? 6000 : 3200);
     }
     // Solo Soporte (Leonardo, 2026-11-22): sin chips para escribir a otros roles.
-    ChatParadise.montar($('chat'), { avisar: avisar, canalFijo: 'soporte', nombreFijo: 'Soporte',
-                                     marcaVisto: true }).activar();
+    const soporte = ChatParadise.montar($('chat'), { avisar: avisar, canalFijo: 'soporte', nombreFijo: 'Soporte',
+                                                     marcaVisto: true });
+    soporte.activar();
+
+    // Nohe-LIA al lado de Soporte (js/nohe.js). chat.html#nohe abre directo en ella.
+    let nohe = null;
+    function mostrar(cual) {
+        const esNohe = cual === 'nohe' && nohe;
+        $('chat').classList.toggle('oculto', esNohe);
+        $('nohe').classList.toggle('oculto', !esNohe);
+        $('pestana-soporte').classList.toggle('activo', !esNohe);
+        $('pestana-nohe').classList.toggle('activo', !!esNohe);
+        $('subtitulo').textContent = esNohe ? 'Nohe-LIA · asistente de IA' : 'Soporte del estudio';
+        if (esNohe) { soporte.desactivar(); nohe.activar(); } else { soporte.activar(); }
+        try { history.replaceState(null, '', esNohe ? '#nohe' : '#soporte'); } catch (e) { /* nada */ }
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+    NoheLIA.disponible().then((est) => {
+        if (!est || !est.activo) return;
+        nohe = NoheLIA.montar($('nohe'), { avisar: avisar, irASoporte: () => mostrar('soporte') });
+        $('pestanas').classList.remove('oculto');
+        $('pestana-soporte').onclick = () => mostrar('soporte');
+        $('pestana-nohe').onclick = () => mostrar('nohe');
+        if (window.location.hash === '#nohe') mostrar('nohe');
+    });
 
     $('nav-programador').onclick = () => { window.location.href = 'plan.html'; };
     $('nav-fotografia').onclick = () => { window.location.href = 'fotografia.html'; };

@@ -1,0 +1,231 @@
+/* ===========================================================================
+ * PARADISE · Nohe-LIA, la asistente de IA, dentro del chat (chat.html)
+ * ===========================================================================
+ *
+ *     const nohe = NoheLIA.montar(elemento, { avisar, irASoporte });
+ *     nohe.activar();       // carga su última conversación
+ *
+ * Habla con la API (api/nohe.py), NUNCA con Anthropic: la clave vive solo en
+ * Render. La API sabe quién es por el token de la sesión, así que Nohe-LIA
+ * solo ve los pagos, deudas, meta y plan de ELLA.
+ *
+ *     GET  /api/nohe/estado      {activo, restantes_hoy, limite}
+ *     GET  /api/nohe/historial   {conversacion_id, mensajes: [{rol, texto}]}
+ *     POST /api/nohe/mensaje     {texto, conversacion_id} → {respuesta, conversacion_id, restantes_hoy}
+ *
+ * La pestaña solo sale si /estado dice activo (piloto en Configuracion/Nohe).
+ * No pregunta cada pocos segundos como el chat: solo habla cuando ella escribe.
+ * La primera vez sale un aviso: es una IA, puede equivocarse, lo oficial es el
+ * recibo. «Hablar con mi monitor» la lleva a la pestaña Soporte.
+ */
+
+(function () {
+'use strict';
+
+const API = PARADISE.API_URL;
+const CLAVE_AVISO = 'nohe_aviso_visto';
+const ATAJOS = [
+    ['💵', 'Mi último pago', '¿Cuánto me pagan en mi última liquidación y por qué?'],
+    ['🎯', 'Mi meta de hoy', '¿Cómo voy con mi meta de hoy y de la semana?'],
+    ['💳', 'Lo que debo', '¿Cuánto debo de préstamos y productos?'],
+    ['📋', 'Mi plan', 'Revisa mi plan de trabajo de esta semana y dame ideas para mejorarlo.'],
+];
+
+function token() { return localStorage.getItem('token_sesion') || ''; }
+
+function escapar(texto) {
+    return String(texto == null ? '' : texto)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* Markdown mínimo: **negrita**, listas con «- » y saltos de línea. Primero se escapa. */
+function formato(texto) {
+    const lineas = escapar(texto).split('\n');
+    let html = '', enLista = false;
+    for (const linea of lineas) {
+        const item = linea.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
+        if (item) {
+            if (!enLista) { html += '<ul class="nohe-ul">'; enLista = true; }
+            html += '<li>' + item[1] + '</li>';
+            continue;
+        }
+        if (enLista) { html += '</ul>'; enLista = false; }
+        html += linea + '<br>';
+    }
+    if (enLista) html += '</ul>';
+    return html.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(<br>)+$/, '');
+}
+
+async function pedir(ruta, metodo, cuerpo) {
+    const respuesta = await fetch(API + ruta, {
+        method: metodo || 'GET',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token() },
+        cache: 'no-store',
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+    let datos = {};
+    try { datos = await respuesta.json(); } catch (error) { datos = {}; }
+    if (!respuesta.ok) {
+        const error = new Error((datos && datos.detail) || 'No se pudo hablar con Nohe-LIA.');
+        error.codigo = respuesta.status;
+        throw error;
+    }
+    return datos;
+}
+
+/* ¿Está activa para ella? Sin red o con error: no se muestra. */
+async function disponible() {
+    try { return await pedir('/api/nohe/estado'); } catch (error) { return { activo: false }; }
+}
+
+function montar(raiz, opciones) {
+    opciones = opciones || {};
+    const avisar = opciones.avisar || function () {};
+    const estado = { conversacion: '', mensajes: [], pensando: false, restantes: null, cargado: false };
+
+    raiz.innerHTML =
+        '<div class="nohe-cabeza">' +
+        '  <div class="nohe-ficha"><span class="nohe-avatar">✨</span><div><b>Nohe-LIA</b>' +
+        '    <small>Asistente de IA · responde al momento</small></div></div>' +
+        '  <button class="nohe-nueva" type="button" title="Empezar una conversación nueva">Nueva</button>' +
+        '</div>' +
+        '<div class="nohe-aviso oculto">' +
+        '  <b>Nohe-LIA es una inteligencia artificial.</b> Te ayuda con tus pagos, tu meta, tu plan de ' +
+        '  trabajo e ideas. Puede equivocarse: el valor oficial de tu pago es tu recibo en Mis pagos. ' +
+        '  Solo ve tus datos, nunca los de otras modelos.' +
+        '  <button type="button" class="nohe-entendido">Entendido</button>' +
+        '</div>' +
+        '<div class="chat-lista nohe-lista"><div class="chat-vacio">Cargando…</div></div>' +
+        '<div class="chat-pie">' +
+        '  <div class="nohe-atajos">' +
+        ATAJOS.map((a, i) => '<button type="button" data-i="' + i + '">' + a[0] + ' ' + escapar(a[1]) + '</button>').join('') +
+        '    <button type="button" class="nohe-monitor">🙋 Hablar con mi monitor</button>' +
+        '  </div>' +
+        '  <div class="chat-barra">' +
+        '    <textarea class="chat-texto" rows="1" maxlength="1500" placeholder="Pregúntale a Nohe-LIA"></textarea>' +
+        '    <button class="chat-enviar" type="button" title="Enviar" disabled>➤</button>' +
+        '  </div>' +
+        '  <div class="nohe-restantes"></div>' +
+        '</div>';
+
+    const el = (sel) => raiz.querySelector(sel);
+    const lista = el('.nohe-lista');
+    const caja = el('.chat-texto');
+    const enviar = el('.chat-enviar');
+
+    function pintar() {
+        if (!estado.mensajes.length && !estado.pensando) {
+            lista.innerHTML = '<div class="chat-vacio">Hola, soy <b>Nohe-LIA</b> ✨<br>Pregúntame por tu pago, ' +
+                'tu meta, lo que debes o pídeme ideas para tu plan de trabajo.</div>';
+            return;
+        }
+        lista.innerHTML = estado.mensajes.map((m) => {
+            const mio = m.rol === 'persona';
+            return '<div class="chat-msg ' + (mio ? 'mio' : 'suyo') + '">' +
+                (mio ? '' : '<div class="chat-autor">Nohe-LIA</div>') +
+                '<div class="chat-burbuja">' + (mio ? escapar(m.texto).replace(/\n/g, '<br>') : formato(m.texto)) +
+                '</div></div>';
+        }).join('') + (estado.pensando ?
+            '<div class="chat-msg suyo"><div class="chat-autor">Nohe-LIA</div>' +
+            '<div class="chat-burbuja nohe-pensando"><span></span><span></span><span></span></div></div>' : '');
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function pintarRestantes() {
+        el('.nohe-restantes').textContent = estado.restantes == null ? '' :
+            (estado.restantes > 0 ? 'Te quedan ' + estado.restantes + ' mensajes hoy'
+                                  : 'Ya usaste tus mensajes de hoy. Vuelve mañana.');
+    }
+
+    function revisarBoton() {
+        enviar.disabled = estado.pensando || !caja.value.trim() || estado.restantes === 0;
+    }
+
+    async function mandar(texto) {
+        texto = String(texto || '').trim();
+        if (!texto || estado.pensando) return;
+        estado.mensajes.push({ rol: 'persona', texto: texto });
+        estado.pensando = true;
+        caja.value = '';
+        caja.style.height = '';
+        revisarBoton();
+        pintar();
+        try {
+            const r = await pedir('/api/nohe/mensaje', 'POST',
+                                  { texto: texto, conversacion_id: estado.conversacion });
+            estado.conversacion = r.conversacion_id || estado.conversacion;
+            estado.mensajes.push({ rol: 'nohe', texto: r.respuesta || '' });
+            estado.restantes = r.restantes_hoy;
+        } catch (error) {
+            estado.mensajes.pop();
+            caja.value = texto;
+            if (error.codigo === 401) {
+                PARADISE.olvidar('token_sesion');
+                setTimeout(() => { window.location.href = PARADISE.URL_LOGIN; }, 1500);
+            }
+            if (error.codigo === 429 && /hoy/.test(error.message)) estado.restantes = 0;
+            avisar(error.message || 'Nohe-LIA no respondió. Intenta otra vez.', 'malo');
+        }
+        estado.pensando = false;
+        pintar();
+        pintarRestantes();
+        revisarBoton();
+    }
+
+    async function cargar() {
+        const [hist, est] = await Promise.all([
+            pedir('/api/nohe/historial').catch(() => ({ mensajes: [] })),
+            disponible()]);
+        estado.conversacion = hist.conversacion_id || '';
+        estado.mensajes = (hist.mensajes || []).filter((m) => m && m.texto);
+        estado.restantes = est.activo ? est.restantes_hoy : 0;
+        estado.cargado = true;
+        pintar();
+        pintarRestantes();
+        revisarBoton();
+    }
+
+    // ------------------------------------------------------------ eventos
+    caja.addEventListener('input', () => {
+        caja.style.height = '';
+        caja.style.height = Math.min(caja.scrollHeight, 120) + 'px';
+        revisarBoton();
+    });
+    caja.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(min-width: 760px)').matches) {
+            e.preventDefault();
+            mandar(caja.value);
+        }
+    });
+    enviar.onclick = () => mandar(caja.value);
+    el('.nohe-atajos').querySelectorAll('button[data-i]').forEach((b) => {
+        b.onclick = () => mandar(ATAJOS[Number(b.dataset.i)][2]);
+    });
+    el('.nohe-monitor').onclick = () => { if (opciones.irASoporte) opciones.irASoporte(); };
+    el('.nohe-nueva').onclick = () => {
+        if (estado.pensando) return;
+        estado.conversacion = '';
+        estado.mensajes = [];
+        pintar();
+        caja.focus();
+    };
+    el('.nohe-entendido').onclick = () => {
+        try { localStorage.setItem(CLAVE_AVISO, '1'); } catch (error) { /* sin almacenamiento */ }
+        el('.nohe-aviso').classList.add('oculto');
+    };
+
+    return {
+        activar() {
+            let visto = false;
+            try { visto = localStorage.getItem(CLAVE_AVISO) === '1'; } catch (error) { visto = false; }
+            el('.nohe-aviso').classList.toggle('oculto', visto);
+            if (!estado.cargado) cargar();
+            else pintar();
+        },
+        desactivar() { /* no pregunta nada en segundo plano */ },
+    };
+}
+
+window.NoheLIA = { montar: montar, disponible: disponible, formato: formato };
+})();
