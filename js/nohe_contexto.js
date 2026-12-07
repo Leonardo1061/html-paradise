@@ -14,6 +14,11 @@
  * navegador no lo trae (Firefox), el botón lo dice.
  *
  *     POST /api/personal/nohe/contexto            {texto, titulo, para, origen}
+ *     POST /api/personal/nohe/contexto/archivo    formulario: archivo, para, titulo
+ *
+ * 📎 ADJUNTAR (2026-12-07): un PDF, TXT o Word (.docx). La API saca el texto y
+ * lo guarda como un contexto más (el archivo no se guarda). El título, si no
+ * se escribe, es el nombre del archivo.
  *     GET  /api/personal/nohe/ajustes             contextos y respuestas ajustadas
  *     POST /api/personal/nohe/ajustes/{id}/quitar
  */
@@ -38,7 +43,7 @@ function abrir() {
         '<div class="nc-hoja" role="dialog" aria-label="Darle contexto a Nohe-IA">' +
         '  <div class="nc-cabeza"><b>➕ Darle contexto a Nohe-IA</b>' +
         '    <button type="button" class="nc-cerrar" aria-label="Cerrar">✕</button></div>' +
-        '  <p class="nc-ayuda">Escribe o dicta lo que Nohe-IA debe saber. Lo usa desde el siguiente mensaje.</p>' +
+        '  <p class="nc-ayuda">Escribe, dicta o adjunta (PDF, TXT o Word) lo que Nohe-IA debe saber. Lo usa desde el siguiente mensaje.</p>' +
         '  <label class="nc-rotulo">Para quién</label>' +
         '  <div class="nc-para">' + PARA.map((p, i) =>
             '<button type="button" data-p="' + p[0] + '" class="' + (i === 0 ? 'activo' : '') + '">' + p[1] + '</button>').join('') +
@@ -47,6 +52,9 @@ function abrir() {
         '  <textarea class="nc-texto" rows="7" maxlength="6000" placeholder="Ej.: Desde enero el pago mínimo sube a $120.000."></textarea>' +
         '  <div class="nc-acciones">' +
         '    <button type="button" class="nc-dictar">🎤 Dictar</button>' +
+        '    <button type="button" class="nc-adjuntar" title="PDF, TXT o Word (.docx)">📎 Adjuntar</button>' +
+        '    <input type="file" class="nc-archivo oculto" accept=".pdf,.txt,.docx,application/pdf,text/plain,' +
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document">' +
         '    <span class="nc-estado"></span>' +
         '    <button type="button" class="nc-guardar" disabled>Guardar</button>' +
         '  </div>' +
@@ -130,6 +138,42 @@ function abrir() {
         }
     };
 
+    // ------------------------------------------------------------ adjuntar
+    const adjuntar = el('.nc-adjuntar');
+    const archivo = el('.nc-archivo');
+    adjuntar.onclick = () => archivo.click();
+    archivo.onchange = async () => {
+        const elegido = archivo.files && archivo.files[0];
+        archivo.value = '';
+        if (!elegido) return;
+        if (!/\.(pdf|txt|docx)$/i.test(elegido.name)) {
+            P.avisar(/\.doc$/i.test(elegido.name) ? 'Los Word viejos (.doc) no se leen: guárdalo como .docx.'
+                                                  : 'Solo se pueden adjuntar PDF, TXT o Word (.docx).', 'malo');
+            return;
+        }
+        if (elegido.size > 10 * 1024 * 1024) { P.avisar('El archivo pesa más de 10 MB.', 'malo'); return; }
+        const formulario = new FormData();
+        formulario.append('archivo', elegido);
+        formulario.append('para', para);
+        formulario.append('titulo', el('.nc-titulo').value.trim());
+        adjuntar.disabled = true;
+        adjuntar.textContent = '📎 Leyendo…';
+        estado.textContent = elegido.name;
+        try {
+            const r = await P.pedirFormulario('/api/personal/nohe/contexto/archivo', formulario);
+            P.avisar('Listo: Nohe-IA ya leyó «' + elegido.name + '» (' +
+                     Number(r.caracteres || 0).toLocaleString('es-CO') + ' caracteres).', 'bueno');
+            el('.nc-titulo').value = '';
+            estado.textContent = '';
+            cargar();
+        } catch (error) {
+            estado.textContent = '';
+            P.avisar(error.message || 'No se pudo leer el archivo.', 'malo');
+        }
+        adjuntar.disabled = false;
+        adjuntar.textContent = '📎 Adjuntar';
+    };
+
     // ------------------------------------------------------------ guardar
     guardar.onclick = async () => {
         if (oyente) oyente.stop();
@@ -162,11 +206,12 @@ function abrir() {
             if (!items.length) { lista.innerHTML = '<div class="nc-vacio">Todavía no le has dado contexto.</div>'; return; }
             lista.innerHTML = items.map((a) => {
                 const ctx = a.tipo === 'contexto';
-                const icono = ctx ? (a.origen === 'voz' ? '🎤' : '📝') : '✏';
+                const icono = ctx ? ({ voz: '🎤', archivo: '📎' }[a.origen] || '📝') : '✏';
                 const cabeza = ctx ? (a.titulo || 'Contexto') : ('Respuesta ajustada: ' + (a.pregunta || ''));
                 return '<div class="nc-item"><div class="nc-item-cabeza"><span>' + icono + ' <b>' + esc(cabeza) +
                     '</b></span><small>' + esc(NOMBRE_PARA[a.para] || a.para) + ' · ' + esc(String(a.cuando || '').slice(0, 10)) +
-                    '</small></div><div class="nc-item-texto">' + esc(a.respuesta).replace(/\n/g, '<br>') +
+                    '</small></div>' + (a.archivo ? '<div class="nc-item-archivo">📎 ' + esc(a.archivo) + '</div>' : '') +
+                    '<div class="nc-item-texto' + (a.archivo ? ' largo' : '') + '">' + esc(a.respuesta).replace(/\n/g, '<br>') +
                     '</div><button type="button" class="nc-quitar" data-id="' + esc(a.id) + '">Quitar</button></div>';
             }).join('');
             lista.querySelectorAll('.nc-quitar').forEach((b) => {

@@ -67,7 +67,7 @@
     border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; margin-bottom: 8px; outline: none; }
 .nc-texto { resize: vertical; min-height: 130px; }
 .nc-acciones { display: flex; align-items: center; gap: 10px; }
-.nc-dictar { background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
+.nc-dictar, .nc-adjuntar { background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto);
     border-radius: 999px; padding: 9px 14px; font-weight: 600; }
 .nc-dictar.grabando { border-color: #ef4444; color: #ef4444; animation: nc-pulso 1.2s infinite; }
 @keyframes nc-pulso { 50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, .15); } }
@@ -80,6 +80,9 @@
 .nc-item-cabeza { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .nc-item-cabeza small { color: var(--tenue); white-space: nowrap; }
 .nc-item-texto { font-size: 13px; color: var(--texto); margin: 6px 0 8px; line-height: 1.4; }
+.nc-item-texto.largo { max-height: 7.2em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 60%, transparent); }
+.nc-item-archivo { font-size: 12px; color: var(--tenue); margin-top: 4px; }
+.nc-acciones { flex-wrap: wrap; }
 .nc-quitar { background: none; border: 1px solid var(--borde); color: var(--tenue); border-radius: 999px; padding: 5px 12px; font-size: 12px; }
 .nc-vacio { font-size: 13px; color: var(--tenue); padding: 8px 0; }
 </style>
