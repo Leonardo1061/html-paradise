@@ -51,11 +51,51 @@ function escapar(texto) {
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/* 🖼 Imágenes del contexto del CEO (2026-12-07): Nohe-IA escribe [[imagen:ID]] y aquí va un
+   <img> vacío; cargarImagenes() lo pide con el token (GET <base>/imagen/ID) y lo pinta. */
+const MARCA_IMAGEN = /\[\[imagen:([A-Za-z0-9_-]{4,40})\]\]/g;
+const urlsImagen = {};
+
+function htmlImagen(id) {
+    return '<div class="nohe-img-caja"><img class="nohe-img" data-img="' + id + '" alt="Imagen de Nohe-IA"></div>';
+}
+
+async function cargarImagenes(raiz, base, clave) {
+    const imgs = raiz.querySelectorAll('img[data-img]:not([src])');
+    for (const img of imgs) {
+        const id = img.dataset.img;
+        try {
+            if (!urlsImagen[id]) {
+                const tok = localStorage.getItem(clave || CLAVE_TOKEN) || '';
+                urlsImagen[id] = fetch(API + (base || '/api/nohe') + '/imagen/' + encodeURIComponent(id),
+                                       { headers: { 'Authorization': 'Bearer ' + tok } })
+                    .then((r) => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+                    .then((b) => URL.createObjectURL(b))
+                    .catch((e) => { delete urlsImagen[id]; throw e; });
+            }
+            img.src = await urlsImagen[id];
+            img.onclick = () => window.open(img.src, '_blank');
+        } catch (error) {
+            img.closest('.nohe-img-caja').classList.add('oculto');
+        }
+    }
+}
+
 /* Markdown mínimo: **negrita**, listas con «- » y saltos de línea. Primero se escapa. */
 function formato(texto) {
     const lineas = escapar(texto).split('\n');
     let html = '', enLista = false;
     for (const linea of lineas) {
+        if (MARCA_IMAGEN.test(linea)) {
+            MARCA_IMAGEN.lastIndex = 0;
+            if (enLista) { html += '</ul>'; enLista = false; }
+            const resto = linea.replace(MARCA_IMAGEN, '').trim();
+            if (resto) html += resto + '<br>';
+            let m;
+            while ((m = MARCA_IMAGEN.exec(linea)) !== null) html += htmlImagen(m[1]);
+            MARCA_IMAGEN.lastIndex = 0;
+            continue;
+        }
         const item = linea.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/);
         if (item) {
             if (!enLista) { html += '<ul class="nohe-ul">'; enLista = true; }
@@ -149,6 +189,7 @@ function montar(raiz, opciones) {
         }).join('') + (estado.pensando ?
             '<div class="chat-msg suyo"><div class="chat-autor">Nohe-IA</div>' +
             '<div class="chat-burbuja nohe-pensando"><span></span><span></span><span></span></div></div>' : '');
+        cargarImagenes(lista, BASE);
         if (!quieto) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
     }
 
@@ -301,5 +342,6 @@ function montar(raiz, opciones) {
     };
 }
 
-window.NoheLIA = { montar: montar, disponible: disponible, formato: formato, escapar: escapar };
+window.NoheLIA = { montar: montar, disponible: disponible, formato: formato, escapar: escapar,
+                   cargarImagenes: cargarImagenes };
 })();

@@ -276,6 +276,9 @@
 .nohe-lista .chat-burbuja { line-height: 1.45; }
 .nohe-ul { margin: 4px 0; padding-left: 18px; }
 .nohe-ul li { margin: 2px 0; }
+.nohe-img-caja { margin: 6px 0; }
+.nohe-img { display: block; max-width: 100%; max-height: 420px; border-radius: 10px; border: 1px solid rgba(217,180,74,.35);
+            background: #111; min-height: 60px; cursor: zoom-in; }
 .nohe-atajos {
     display: flex; gap: 6px; overflow-x: auto; padding: 0 0 8px; scrollbar-width: none;
 }

@@ -43,7 +43,7 @@ function abrir() {
         '<div class="nc-hoja" role="dialog" aria-label="Darle contexto a Nohe-IA">' +
         '  <div class="nc-cabeza"><b>➕ Darle contexto a Nohe-IA</b>' +
         '    <button type="button" class="nc-cerrar" aria-label="Cerrar">✕</button></div>' +
-        '  <p class="nc-ayuda">Escribe, dicta o adjunta (PDF, TXT o Word) lo que Nohe-IA debe saber. Lo usa desde el siguiente mensaje.</p>' +
+        '  <p class="nc-ayuda">Escribe, dicta o adjunta (PDF, TXT, Word o una imagen) lo que Nohe-IA debe saber. Lo usa desde el siguiente mensaje. Con una imagen, escribe antes qué muestra: Nohe-IA la enseñará cuando ayude a explicar.</p>' +
         '  <label class="nc-rotulo">Para quién</label>' +
         '  <div class="nc-para">' + PARA.map((p, i) =>
             '<button type="button" data-p="' + p[0] + '" class="' + (i === 0 ? 'activo' : '') + '">' + p[1] + '</button>').join('') +
@@ -52,9 +52,9 @@ function abrir() {
         '  <textarea class="nc-texto" rows="7" maxlength="6000" placeholder="Ej.: Desde enero el pago mínimo sube a $120.000."></textarea>' +
         '  <div class="nc-acciones">' +
         '    <button type="button" class="nc-dictar">🎤 Dictar</button>' +
-        '    <button type="button" class="nc-adjuntar" title="PDF, TXT o Word (.docx)">📎 Adjuntar</button>' +
+        '    <button type="button" class="nc-adjuntar" title="PDF, TXT, Word (.docx) o imagen (JPG, PNG, WEBP)">📎 Adjuntar</button>' +
         '    <input type="file" class="nc-archivo oculto" accept=".pdf,.txt,.docx,application/pdf,text/plain,' +
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document">' +
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document,.jpg,.jpeg,.png,.webp,.gif,image/*">' +
         '    <span class="nc-estado"></span>' +
         '    <button type="button" class="nc-guardar" disabled>Guardar</button>' +
         '  </div>' +
@@ -146,9 +146,10 @@ function abrir() {
         const elegido = archivo.files && archivo.files[0];
         archivo.value = '';
         if (!elegido) return;
-        if (!/\.(pdf|txt|docx)$/i.test(elegido.name)) {
+        const esImagen = /\.(jpe?g|png|webp|gif)$/i.test(elegido.name);
+        if (!esImagen && !/\.(pdf|txt|docx)$/i.test(elegido.name)) {
             P.avisar(/\.doc$/i.test(elegido.name) ? 'Los Word viejos (.doc) no se leen: guárdalo como .docx.'
-                                                  : 'Solo se pueden adjuntar PDF, TXT o Word (.docx).', 'malo');
+                                                  : 'Solo se pueden adjuntar PDF, TXT, Word (.docx) o imágenes.', 'malo');
             return;
         }
         if (elegido.size > 10 * 1024 * 1024) { P.avisar('El archivo pesa más de 10 MB.', 'malo'); return; }
@@ -156,13 +157,20 @@ function abrir() {
         formulario.append('archivo', elegido);
         formulario.append('para', para);
         formulario.append('titulo', el('.nc-titulo').value.trim());
+        if (esImagen) formulario.append('texto', texto.value.trim());
         adjuntar.disabled = true;
-        adjuntar.textContent = '📎 Leyendo…';
+        adjuntar.textContent = esImagen ? '📎 Mirando la imagen…' : '📎 Leyendo…';
         estado.textContent = elegido.name;
         try {
             const r = await P.pedirFormulario('/api/personal/nohe/contexto/archivo', formulario);
-            P.avisar('Listo: Nohe-IA ya leyó «' + elegido.name + '» (' +
-                     Number(r.caracteres || 0).toLocaleString('es-CO') + ' caracteres).', 'bueno');
+            if (r.imagen_id) {
+                P.avisar('Listo: Nohe-IA ya tiene la imagen «' + elegido.name + '» y la mostrará cuando ayude a explicar.', 'bueno');
+                texto.value = '';
+                revisar();
+            } else {
+                P.avisar('Listo: Nohe-IA ya leyó «' + elegido.name + '» (' +
+                         Number(r.caracteres || 0).toLocaleString('es-CO') + ' caracteres).', 'bueno');
+            }
             el('.nc-titulo').value = '';
             estado.textContent = '';
             cargar();
@@ -206,14 +214,16 @@ function abrir() {
             if (!items.length) { lista.innerHTML = '<div class="nc-vacio">Todavía no le has dado contexto.</div>'; return; }
             lista.innerHTML = items.map((a) => {
                 const ctx = a.tipo === 'contexto';
-                const icono = ctx ? ({ voz: '🎤', archivo: '📎' }[a.origen] || '📝') : '✏';
+                const icono = ctx ? ({ voz: '🎤', archivo: '📎', imagen: '🖼' }[a.origen] || '📝') : '✏';
                 const cabeza = ctx ? (a.titulo || 'Contexto') : ('Respuesta ajustada: ' + (a.pregunta || ''));
                 return '<div class="nc-item"><div class="nc-item-cabeza"><span>' + icono + ' <b>' + esc(cabeza) +
                     '</b></span><small>' + esc(NOMBRE_PARA[a.para] || a.para) + ' · ' + esc(String(a.cuando || '').slice(0, 10)) +
                     '</small></div>' + (a.archivo ? '<div class="nc-item-archivo">📎 ' + esc(a.archivo) + '</div>' : '') +
+                    (a.imagen_id ? '<div class="nohe-img-caja"><img class="nohe-img nc-miniatura" data-img="' + esc(a.imagen_id) + '" alt="Imagen"></div>' : '') +
                     '<div class="nc-item-texto' + (a.archivo ? ' largo' : '') + '">' + esc(a.respuesta).replace(/\n/g, '<br>') +
                     '</div><button type="button" class="nc-quitar" data-id="' + esc(a.id) + '">Quitar</button></div>';
             }).join('');
+            if (window.NoheLIA && NoheLIA.cargarImagenes) NoheLIA.cargarImagenes(lista, '/api/personal/nohe', 'token_personal');
             lista.querySelectorAll('.nc-quitar').forEach((b) => {
                 b.onclick = async () => {
                     b.disabled = true;
