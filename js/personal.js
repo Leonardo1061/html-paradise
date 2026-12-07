@@ -720,13 +720,13 @@ function tarjetaTarea(t, recibida, alCambiar) {
         if (t.estado !== 'en curso') boton('▶ En curso', () => cambiar('en curso'));
         if (!t.ticket && t.estado !== 'hecha') boton('✓ Hecha', () => cambiar('hecha'));
     }
-    // ⏳ Pedirle al CEO más plazo para las tareas de hoy (2026-12-05).
+    // ⏳ Pedirle al CEO más plazo para ESTA tarea (2026-12-05; fecha en calendario desde 2026-12-07).
     if (recibida && t.abierta && !t.ticket && !deOtro && t.fecha_limite && !esCeo() && campana.abierta &&
             ['pendiente', 'en curso'].indexOf(t.estado) >= 0) {
         const enlace = document.createElement('button');
         enlace.className = 'enlace-plazo';
         enlace.textContent = 'Solicitar más plazo';
-        enlace.onclick = () => { campana.abierta.plazo = true; campana.abierta.pintar(); };
+        enlace.onclick = () => { campana.abierta.plazo = { tarea: t.id, titulo: t.titulo }; campana.abierta.pintar(); };
         caja.querySelector('.cabeza').insertAdjacentElement('afterend', enlace);
     }
     if (!recibida && t.abierta && !t.ticket) {
@@ -1060,21 +1060,28 @@ function abrirConversacion(t, alSalir) {
     }
 
     /* ⏳ La solicitud de más plazo del personal (plazo_solicitudes.py, 2026-12-05):
-     * el CEO la APRUEBA (se corre el plazo de sus tareas de ese día) o la RECHAZA. */
+     * el CEO la APRUEBA, con la fecha y la hora pedidas o las que él ponga (2026-12-07), o la RECHAZA. */
     function cajaPlazoTicket(p) {
         const pildora = { pendiente: ['Por aprobar', 'urgente'], aprobada: ['Aprobada', 'bien'],
                           rechazada: ['Rechazada', 'urgente'] }[p.estado] || [p.estado, ''];
         const caja = document.createElement('div');
         caja.className = 'tarjeta tarjeta-falta producto-ticket';
         caja.innerHTML =
-            '<div class="cabeza-falta"><b>⏳ Plazo hasta las ' + escapar(p.hora_texto) + '</b><span class="pildora ' +
-                pildora[1] + '">' + escapar(pildora[0]) + '</span></div>' +
-            '<div class="detalle-falta">Lo pide <b>' + escapar(p.monitor) + '</b> · ' + escapar(p.fecha) + '</div>' +
+            '<div class="cabeza-falta"><b>⏳ Plazo hasta el ' + escapar(p.fecha_texto || p.fecha) + ' · ' +
+                escapar(p.hora_texto) + '</b><span class="pildora ' + pildora[1] + '">' + escapar(pildora[0]) + '</span></div>' +
+            '<div class="detalle-falta">Lo pide <b>' + escapar(p.monitor) + '</b>' +
+                (p.tarea_titulo ? ' para la tarea <b>«' + escapar(p.tarea_titulo) + '»</b>' : ' para sus tareas pendientes') +
+                (p.cambiada_por_ceo ? ' · había pedido ' + escapar(p.fecha_pedida) + ' ' + escapar(p.hora_pedida) : '') + '</div>' +
             '<div class="nota-falta"><b>' + escapar(p.titulo) + '</b> · ' + escapar(p.duracion) + '<br>' +
                 escapar(p.descripcion) + '</div>' +
             (p.puede_decidir
-                ? '<div class="nota-falta">Si la apruebas, sus tareas pendientes de ese día que vencían antes ' +
-                  'se corren solas hasta las ' + escapar(p.hora_texto) + '.</div>' +
+                ? '<div class="nota-falta">Puedes cambiar la fecha y la hora antes de aprobar. Al aprobar, ' +
+                  (p.tarea_titulo ? 'esa tarea pasa' : 'sus tareas pendientes que vencían antes pasan') +
+                  ' a vencer ahí.</div>' +
+                  '<div class="nota-falta" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center">' +
+                  '<label>Fecha</label><input type="date" class="pl-fecha" value="' + escapar(p.fecha) + '" min="' +
+                      escapar(p.hoy || '') + '" max="' + escapar(p.max_fecha || '') + '">' +
+                  '<label>Hora de entrega</label><input type="time" class="pl-hora" value="' + escapar(p.hora) + '"></div>' +
                   '<div class="botones-falta"><button class="boton-principal aprobar">APROBAR</button>' +
                   '<button class="boton-secundario rechazar">RECHAZAR</button></div>'
                 : '<div class="nota-falta">' + (p.estado === 'pendiente' ? 'La aprueba o la rechaza el CEO.'
@@ -1096,7 +1103,11 @@ function abrirConversacion(t, alSalir) {
             cargar(true).catch(() => {});
         };
         caja.querySelector('.aprobar').onclick = () => {
-            if (confirm('¿APROBAR el plazo hasta las ' + p.hora_texto + ' para ' + p.monitor + '?')) decidir('aprobar', {});
+            const fecha = caja.querySelector('.pl-fecha').value, hora = caja.querySelector('.pl-hora').value;
+            if (!fecha || !hora) { avisar('Elige la fecha y la hora.', 'malo'); return; }
+            if (confirm('¿APROBAR el plazo hasta el ' + fecha + ' a las ' + hora + ' para ' + p.monitor + '?')) {
+                decidir('aprobar', { fecha: fecha, hora: hora });
+            }
         };
         caja.querySelector('.rechazar').onclick = () => {
             const motivo = prompt('¿Por qué se rechaza? (opcional; le llega a ' + p.monitor + ')', '');
@@ -1407,26 +1418,32 @@ async function formularioTicket(contenedor, alEnviar, porModelo) {
 }
 
 /* ⏳ «Solicitar más plazo» (api/plazo_solicitudes.py, 2026-12-05): todo obligatorio.
- * No cambia nada aún: le llega al CEO como ticket. Si lo aprueba, las tareas de hoy que
- * vencían antes de la hora elegida se corren solas hasta esa hora. */
-async function formularioPlazo(contenedor, alTerminar) {
+ * Desde 2026-12-07 con FECHA en el calendario (hoy a 30 días) y hora de entrega. No cambia
+ * nada aún: le llega al CEO como ticket, que aprueba (y puede cambiar fecha y hora). Con
+ * `tarea` ({tarea, titulo}, desde la tarjeta) es solo para esa tarea; si no, para todas
+ * sus pendientes que vencían antes. */
+async function formularioPlazo(contenedor, alTerminar, tarea) {
+    tarea = tarea && tarea.tarea ? tarea : null;
     let opciones, mias;
     try {
         [opciones, mias] = await Promise.all([pedir('/api/personal/plazo/opciones'), pedir('/api/personal/plazo/mias')]);
     } catch (error) { avisar(error.message, 'malo'); alTerminar(); return; }
     const historial = (mias.solicitudes || []).slice(0, 5).map((s) =>
         '<div class="meta">' + ({ pendiente: '⏳', aprobada: '✅', rechazada: '❌' }[s.estado] || '') + ' ' +
-        escapar(s.fecha) + ' · hasta las ' + escapar(s.hora_texto) + ' · ' + escapar(s.titulo) + ' · ' +
+        'hasta el ' + escapar(s.fecha_texto || s.fecha) + ' ' + escapar(s.hora_texto) + ' · ' + escapar(s.titulo) + ' · ' +
         escapar(s.estado) + (s.motivo_rechazo ? ': ' + escapar(s.motivo_rechazo) : '') + '</div>').join('');
     const ahora = new Date();
     const sugerida = new Date(ahora.getTime() + 2 * 3600000);
     const dosCifras = (n) => String(n).padStart(2, '0');
     const horaSugerida = sugerida.getDate() === ahora.getDate() ? dosCifras(sugerida.getHours()) + ':' +
         dosCifras(Math.ceil(sugerida.getMinutes() / 15) * 15 % 60) : '23:59';
+    const hoy = opciones.hoy || (ahora.getFullYear() + '-' + dosCifras(ahora.getMonth() + 1) + '-' + dosCifras(ahora.getDate()));
     contenedor.innerHTML =
         '<h3 style="margin:4px 0 6px">⏳ Solicitar más plazo</h3>' +
-        '<div class="meta" style="margin-bottom:10px">Cuéntale al CEO en qué estuviste. Si lo aprueba, tus tareas de ' +
-        'hoy que vencían antes de la hora que elijas se corren solas hasta esa hora.</div>' +
+        (tarea ? '<div class="desc" style="margin-bottom:8px">Para la tarea <b>«' + escapar(tarea.titulo || '') + '»</b></div>' : '') +
+        '<div class="meta" style="margin-bottom:10px">Cuéntale al CEO en qué estuviste y elige hasta cuándo necesitas. ' +
+        'Si lo aprueba (puede cambiar la fecha y la hora), ' + (tarea ? 'esa tarea pasa' :
+        'tus tareas pendientes que vencían antes pasan') + ' a vencer ahí.</div>' +
         (mias.pendiente ? '<div class="vacio">Ya tienes una solicitud esperando al CEO. Espera su respuesta.</div>' :
         '<div class="campo"><label>Título de la actividad</label><input class="p-titulo" maxlength="120" ' +
             'placeholder="Ej: Capacitación a modelo nueva"></div>' +
@@ -1434,7 +1451,10 @@ async function formularioPlazo(contenedor, alTerminar) {
             (opciones.duraciones || []).map((d) => '<option value="' + d.valor + '">' + escapar(d.texto) + '</option>').join('') +
             '</select></div>' +
         '<div class="campo"><label>Descripción de lo realizado</label><textarea class="p-descripcion" maxlength="1500"></textarea></div>' +
-        '<div class="campo"><label>Hora hasta la que necesitas el plazo (hoy)</label>' +
+        '<div class="campo"><label>Fecha de entrega (calendario)</label>' +
+            '<input type="date" class="p-fecha" value="' + escapar(hoy) + '" min="' + escapar(hoy) + '" max="' +
+            escapar(opciones.max_fecha || '') + '"></div>' +
+        '<div class="campo"><label>Hora de entrega</label>' +
             '<input type="time" class="p-hora" value="' + horaSugerida + '"></div>' +
         '<button class="boton-principal p-enviar">Enviar al CEO</button>') +
         '<button class="boton-secundario p-cancelar" style="margin-top:8px;width:100%">Volver</button>' +
@@ -1444,11 +1464,13 @@ async function formularioPlazo(contenedor, alTerminar) {
     if (mias.pendiente) return;
     $('.p-enviar').onclick = async () => {
         const pedido = { titulo: $('.p-titulo').value.trim(), duracion_min: Number($('.p-duracion').value || 0),
-                         descripcion: $('.p-descripcion').value.trim(), hora: $('.p-hora').value };
+                         descripcion: $('.p-descripcion').value.trim(), hora: $('.p-hora').value,
+                         fecha: $('.p-fecha').value, tarea: tarea ? tarea.tarea : '' };
         if (pedido.titulo.length < 3) { avisar('Escribe el título de la actividad.', 'malo'); return; }
         if (!pedido.duracion_min) { avisar('Elige cuánto duró la actividad.', 'malo'); return; }
         if (pedido.descripcion.length < 5) { avisar('Describe lo que realizaste.', 'malo'); return; }
-        if (!pedido.hora) { avisar('Elige la hora hasta la que necesitas el plazo.', 'malo'); return; }
+        if (!pedido.fecha) { avisar('Elige la fecha en el calendario.', 'malo'); return; }
+        if (!pedido.hora) { avisar('Elige la hora de entrega.', 'malo'); return; }
         const boton = $('.p-enviar');
         boton.disabled = true;
         boton.textContent = 'Enviando…';
@@ -1811,7 +1833,7 @@ function abrirCampana(pestanaInicial) {
                 hoja.plazo = false;
                 if (enviada) revisarTareas(true);
                 hoja.pintar();
-            });
+            }, hoja.plazo);
             return;
         }
         if (!esCeo()) {
