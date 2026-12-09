@@ -138,6 +138,7 @@ async function cargar() {
         estado.catalogo = catalogo.shows || [];
         estado.duraciones = catalogo.duraciones || estado.duraciones;
         estado.duracionesPorVibra = catalogo.duraciones_por_vibra || {};
+        cargarCaratulas();
         if (!estado.dia) estado.dia = semana.hoy || (semana.dias[0] || {}).dia;
         $('cargando').classList.add('oculto');
         $('dia').classList.remove('oculto');
@@ -719,6 +720,47 @@ function quitar(dia, idBloque) {
  * biblioteca se monta una vez: repintar el día no borra lo que ella escribió
  * ni lo que marcó. */
 const bib = { texto: '', clave: 'todos', montada: false };
+
+/* Carátulas (2026-12-09): la foto que el monitor pone en la Admin («+ Añadir
+ * carátula»). El catálogo trae solo su id; la imagen se pide aparte, de una
+ * vez (/api/plan/caratulas), y se guarda en el teléfono por id: una carátula
+ * no cambia nunca (al cambiarla en la Admin nace otra con otro id). */
+const caratulas = {};
+const PREFIJO_CARATULA = 'pdz_car_';
+
+function caratulaGuardada(id) {
+    if (caratulas[id]) return caratulas[id];
+    try {
+        const dato = localStorage.getItem(PREFIJO_CARATULA + id);
+        if (dato) caratulas[id] = dato;
+    } catch (e) { /* sin almacenamiento */ }
+    return caratulas[id] || '';
+}
+
+async function cargarCaratulas() {
+    const ids = [...new Set(estado.catalogo.map((s) => s.caratula).filter(Boolean))];
+    const faltan = ids.filter((id) => !caratulaGuardada(id));
+    // Las que ya no usa ningún show se borran del teléfono.
+    try {
+        Object.keys(localStorage).forEach((clave) => {
+            if (clave.startsWith(PREFIJO_CARATULA) && ids.indexOf(clave.slice(PREFIJO_CARATULA.length)) < 0) {
+                localStorage.removeItem(clave);
+            }
+        });
+    } catch (e) { /* sin almacenamiento */ }
+    if (!faltan.length) return;
+    for (let i = 0; i < faltan.length; i += 40) {
+        try {
+            const respuesta = await pedir('/api/plan/caratulas?ids=' + faltan.slice(i, i + 40).join(','));
+            Object.entries(respuesta.caratulas || {}).forEach(([id, dato]) => {
+                const url = dato.startsWith('data:') ? dato : 'data:image/jpeg;base64,' + dato;
+                caratulas[id] = url;
+                try { localStorage.setItem(PREFIJO_CARATULA + id, url); } catch (e) { /* lleno: solo en memoria */ }
+            });
+        } catch (error) { /* la carátula es un extra: queda el icono */ }
+    }
+    pintarTarjetas();
+}
 const FILTROS_BIB = [
     ['todos', 'Todos'], ['soft', '❄ Soft'], ['mid', '👗 Mid'], ['high', '🔥 High'],
     ['special', '⭐ Special'], ['tokens', '🪙 + Tokens'], ['cortos', '🕐 Cortos'],
@@ -783,8 +825,11 @@ function showsDeBiblioteca() {
 function tarjetaShow(show, enTurno) {
     const posicion = estado.marcados.indexOf(show.id);
     const marcado = posicion >= 0;
+    const foto = show.caratula ? caratulaGuardada(show.caratula) : '';
     return '<div class="show-card ' + escapar(show.vibra) + (marcado ? ' marcado' : '') + '">' +
-        '<div class="im">' + escapar(show.icono || '🎬') +
+        '<div class="im' + (foto ? ' con-foto' : '') + '">' +
+            (foto ? '<img src="' + escapar(foto) + '" alt="" loading="lazy" decoding="async">'
+                  : escapar(show.icono || '🎬')) +
             (enTurno ? '<span class="en-turno">En el turno</span>' : '') +
             (show.personalizado ? '<span class="mia-tag">✏️ mi versión</span>' : '') +
             '<button class="marca" data-marcar="' + escapar(show.id) + '" aria-label="' +
@@ -1346,6 +1391,7 @@ async function recargarCatalogo() {
     const catalogo = await pedir('/api/plan/catalogo');
     estado.catalogo = catalogo.shows || [];
     pintar();
+    cargarCaratulas();
 }
 
 // =======================================================================
