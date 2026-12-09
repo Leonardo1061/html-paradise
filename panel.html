@@ -236,7 +236,13 @@ button { font-family: inherit; cursor: pointer; }
     background: var(--t-tarjeta); box-shadow: var(--t-sombra); border-radius: 18px; padding: 13px 15px;
     font-size: 13px; line-height: 1.45; color: var(--texto);
 }
-.sugerencia-clave button { background: none; border: 0; color: var(--t-acento-texto); text-decoration: underline; font-size: 13px; font-weight: 700; padding: 0; margin-top: 6px; }
+.sugerencia-clave { position: relative; padding-right: 46px !important; }
+.sugerencia-clave .cerrar-aviso {
+    position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; margin: 0; border-radius: 50%;
+    display: grid; place-items: center; background: var(--t-acento-velo); color: var(--texto);
+    text-decoration: none; font-size: 14px; font-weight: 800; line-height: 1;
+}
+.sugerencia-clave button:not(.cerrar-aviso) { background: none; border: 0; color: var(--t-acento-texto); text-decoration: underline; font-size: 13px; font-weight: 700; padding: 0; margin-top: 6px; }
 .aviso {
     position: fixed; left: 16px; right: 16px; bottom: 160px; z-index: 70;
     background: var(--t-tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 14px;

@@ -73,13 +73,28 @@ async function pedir(ruta, metodo, cuerpo) {
 // =======================================================================
 // CARGA
 // =======================================================================
+// El aviso de la contraseña de la cédula. La X lo cierra (Leonardo 2026-12-09)
+// y no vuelve a salir en este teléfono por 7 días.
+const CLAVE_AVISO_CERRADO = 'pdz_aviso_clave_cerrado';
+const DIAS_AVISO_CERRADO = 7;
+
+function avisoClaveCerrado() {
+    const cuando = Number(localStorage.getItem(CLAVE_AVISO_CERRADO) || 0);
+    return cuando && Date.now() - cuando < DIAS_AVISO_CERRADO * 24 * 3600 * 1000;
+}
+
 function pintarClave() {
     const caja = $('aviso-clave');
-    if (localStorage.getItem('password_por_defecto') !== '1') { caja.innerHTML = ''; return; }
-    caja.innerHTML = '<div class="sugerencia-clave">Estás entrando con los últimos 4 dígitos ' +
+    if (localStorage.getItem('password_por_defecto') !== '1' || avisoClaveCerrado()) { caja.innerHTML = ''; return; }
+    caja.innerHTML = '<div class="sugerencia-clave"><button class="cerrar-aviso" id="btn-cerrar-clave" ' +
+        'aria-label="Cerrar aviso" title="Cerrar">✕</button>Estás entrando con los últimos 4 dígitos ' +
         'de tu cédula. Cualquiera que los sepa puede entrar a tu cuenta.<br>' +
         '<button id="btn-cambiar-ya">Cambiar mi contraseña ahora</button></div>';
     $('btn-cambiar-ya').onclick = () => PARADISE_BARRA.cambiarClave();
+    $('btn-cerrar-clave').onclick = () => {
+        try { localStorage.setItem(CLAVE_AVISO_CERRADO, String(Date.now())); } catch (e) { /* sin espacio: solo se cierra ahora */ }
+        caja.innerHTML = '';
+    };
 }
 
 async function cargar() {
