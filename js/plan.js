@@ -289,16 +289,12 @@ function pintarDia() {
                 (resumen.pendientes ? ' · faltan ' + resumen.texto_pendientes : ' · todo hecho')
              : 'Sin shows programados todavía') +
         '</div></div>' +
-        '<div class="derecha"><button class="boton-principal" id="btn-anadir">+ Añadir show</button></div>' +
         '</div>');
 
     const bloques = dia.bloques || [];
-    if (!bloques.length) {
-        partes.push('<div class="vacio"><div class="emoji">🗓️</div>' +
-            '<p>Este día está libre. Elige shows de la biblioteca de abajo y arma tu turno.</p>' +
-            '<button class="boton-principal ancho" id="btn-vacio">+ Añadir el primero</button>' +
-            '<div id="sugerencia" style="margin-top:14px"></div></div>');
-    } else {
+    // Día vacío (2026-12-09, Leonardo): sin el «+ Añadir el primero» ni la
+    // sugerencia; los shows se eligen en la biblioteca de abajo.
+    if (bloques.length) {
         bloques.forEach((bloque) => {
             partes.push(bloque.id === dia.id_actual ? tarjetaEnVivo(bloque)
                                                     : tarjetaBloque(bloque));
@@ -456,7 +452,6 @@ function conectarDia(dia) {
         };
     });
 
-    if (!(dia.bloques || []).length) sugerir(dia);
 
     const corriendo = (dia.bloques || []).find((b) => b.en_curso && b.fin_previsto);
     if (corriendo) arrancarCuenta(corriendo);
