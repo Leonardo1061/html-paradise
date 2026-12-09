@@ -24,6 +24,10 @@
   El diseño sigue los PDF de referencia: colores por vibra (azul Soft, morado
   Mid, rojo High), píldoras de día, tarjetas con icono y la tarjeta grande
   «En vivo» con su checklist.
+
+  BIBLIOTECA DE SHOWS (2026-12-09): debajo del turno, tarjetas de 3 en 3
+  (como la SexShop) con «Ver» y «Añadir», buscador por nombre y el círculo
+  de la esquina para marcar varios y añadirlos juntos al día elegido.
 -->
 
 <link rel="manifest" href="manifest.webmanifest">
@@ -438,6 +442,89 @@ button.goal:active { transform: scale(.98); }
 .aviso.bueno { border-color: rgba(246, 236, 200, .5); }
 @media (min-width: 760px) { .aviso { left: 50%; transform: translateX(-50%); width: 480px; } }
 
+/* ===================================================================== */
+/* BIBLIOTECA DE SHOWS (2026-12-09)                                      */
+/* Siempre debajo del turno, en tarjetas de 3 en 3 como la SexShop.      */
+/* El círculo de la esquina marca varios; la barra de abajo los añade.   */
+/* ===================================================================== */
+.biblioteca { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--borde); }
+.bib-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.bib-titulo h3 { margin: 0; font-size: 17px; font-weight: 700; color: #f3d98b; }
+.bib-titulo span { font-size: 12px; color: var(--tenue); }
+.bib-busca {
+    display: flex; align-items: center; gap: 8px; background: #2c2c2e;
+    border-radius: 999px; padding: 0 8px 0 13px; height: 40px;
+}
+.bib-busca img { width: 15px; height: 15px; flex: none; opacity: .95; }
+.bib-busca input {
+    flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--texto);
+    font-size: 16px; font-family: inherit; padding: 0;
+}
+.bib-busca input::placeholder { color: #9a978d; }
+.bib-busca input::-webkit-search-cancel-button { display: none; }
+.bib-busca .limpiar { background: none; border: 0; color: #9a978d; font-size: 15px; padding: 6px 8px; }
+.bib-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.show-card {
+    background: rgba(24, 24, 27, .94); border: 1px solid #2b2a27; border-radius: 9px;
+    overflow: hidden; display: flex; flex-direction: column; position: relative;
+}
+.show-card.marcado { border-color: var(--mid); box-shadow: 0 0 0 1px var(--mid) inset; }
+.show-card .im {
+    aspect-ratio: 1 / 1; display: grid; place-items: center; font-size: 34px; position: relative;
+    background: radial-gradient(circle at 50% 38%, #5a4a1c, #121110 78%);
+}
+.show-card.soft .im { background: radial-gradient(circle at 50% 38%, #5b5543, #121110 78%); }
+.show-card.high .im { background: radial-gradient(circle at 50% 38%, #5a2f10, #121110 78%); }
+.show-card.special .im { background: radial-gradient(circle at 50% 38%, #5a4706, #121110 78%); }
+.show-card .marca {
+    position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; padding: 0;
+    border: 2px solid rgba(255, 255, 255, .75); background: rgba(0, 0, 0, .45);
+    color: #1a1404; font-size: 13px; font-weight: 700; display: grid; place-items: center;
+}
+.show-card.marcado .marca { background: var(--degradado); border-color: transparent; }
+.show-card .en-turno {
+    position: absolute; left: 6px; top: 6px; background: rgba(0, 0, 0, .6); color: #f3d98b;
+    font-size: 10.5px; border-radius: 999px; padding: 1px 7px;
+}
+.show-card .mia-tag {
+    position: absolute; left: 6px; bottom: 6px; background: rgba(0, 0, 0, .6); color: #f0abfc;
+    font-size: 10.5px; border-radius: 999px; padding: 1px 7px;
+}
+.show-card .tx { padding: 7px 7px 8px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.show-card b {
+    font-size: 12.5px; line-height: 1.22; min-height: 30px; font-weight: 700;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.show-card .mt { font-size: 11px; color: var(--tenue); display: flex; align-items: center; gap: 4px; }
+.show-card .punto-vibra { width: 7px; height: 7px; border-radius: 50%; background: var(--mid); flex: none; }
+.show-card.soft .punto-vibra { background: var(--soft); }
+.show-card.high .punto-vibra { background: var(--high); }
+.show-card.special .punto-vibra { background: var(--special); }
+.show-card .bo { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: auto; padding-top: 5px; }
+.show-card .bo button { height: 32px; border-radius: 6px; font-size: 12px; padding: 0; }
+.show-card .bo .ver { background: transparent; border: 1px solid #4a463c; color: #e8e3d3; }
+.show-card .bo .an { background: var(--degradado); border: 0; color: #1a1404; font-weight: 700; }
+.bib-nada { grid-column: 1 / -1; text-align: center; color: var(--tenue); padding: 26px 6px; font-size: 14px; }
+@media (min-width: 620px) { .show-card b { font-size: 13.5px; } .show-card .bo button { font-size: 13px; } }
+
+.barra-varios {
+    position: fixed; left: 10px; right: 10px; z-index: 36;
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    background: #1c1b18; border: 1px solid #5c4d22; border-radius: 14px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6);
+    transform: translateY(20px); opacity: 0; visibility: hidden; transition: .22s ease;
+}
+.barra-varios.visible { transform: none; opacity: 1; visibility: visible; }
+@media (min-width: 760px) { .barra-varios { left: 50%; right: auto; width: 520px; margin-left: -260px; } }
+.barra-varios .tx { font-size: 12.5px; color: var(--tenue); line-height: 1.3; min-width: 0; }
+.barra-varios .tx b { color: var(--texto); font-size: 14px; display: block; }
+.barra-varios .quitar { background: none; border: 0; color: var(--tenue); font-size: 12.5px; text-decoration: underline; margin-left: auto; padding: 8px 4px; }
+.barra-varios .boton-principal { padding: 10px 12px; font-size: 13px; white-space: nowrap; box-shadow: none; }
+.barra-varios .boton-principal:disabled { opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .barra-varios { transition: none; } }
+/* Con la barra a la vista, que no tape las últimas tarjetas. */
+body.con-varios { padding-bottom: calc(200px + env(safe-area-inset-bottom)) !important; }
+
 .cargando { text-align: center; color: var(--apagado); padding: 40px 0; font-size: 14px; }
 .girando { display: inline-block; animation: giro 1s linear infinite; }
 @keyframes giro { to { transform: rotate(360deg); } }
@@ -467,7 +554,27 @@ button.goal:active { transform: scale(.98); }
 <main class="contenido">
     <div id="cargando" class="cargando"><span class="girando">◌</span> Cargando tu plan…</div>
     <div id="dia" class="oculto"></div>
+
+    <!-- Biblioteca de shows: la arma js/plan.js (montarBiblioteca). -->
+    <section id="biblioteca" class="biblioteca oculto">
+        <div class="bib-titulo"><h3>Biblioteca de shows</h3><span id="bib-cuenta"></span></div>
+        <label class="bib-busca">
+            <img src="img/lupa.png" alt="">
+            <input type="search" id="bib-buscar" placeholder="Buscar show por nombre" autocomplete="off"
+                   enterkeyhint="search" aria-label="Buscar show por nombre">
+            <button class="limpiar oculto" id="bib-limpiar" type="button" aria-label="Borrar la búsqueda">✕</button>
+        </label>
+        <div class="filtros" id="bib-filtros"></div>
+        <div class="bib-grid" id="bib-grid"></div>
+    </section>
 </main>
+
+<!-- Aparece cuando hay shows marcados en la biblioteca. -->
+<div class="barra-varios" id="barra-varios" aria-live="polite">
+    <div class="tx" id="varios-texto"></div>
+    <button class="quitar" id="varios-quitar" type="button">Quitar</button>
+    <button class="boton-principal" id="varios-anadir" type="button">Añadir</button>
+</div>
 
 <nav class="navegacion">
     <button class="activo" id="nav-programador"><span class="simbolo">🗓️</span>TUS SHOWS</button>

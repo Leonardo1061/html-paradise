@@ -45,6 +45,8 @@ const estado = {
     sonando: null,          // la alarma que está sonando ahora mismo
     audio: null,            // AudioContext, creado al primer toque de la modelo
     desfase: 0,             // segundos de diferencia entre su reloj y el servidor
+    marcados: [],           // ids de shows marcados en la biblioteca, en orden
+    anadiendoVarios: false, // mientras se mandan los marcados uno a uno
 };
 
 const $ = (id) => document.getElementById(id);
@@ -206,6 +208,7 @@ async function cambiarSemana(indice) {
     estado.semana = indice;
     $('cargando').classList.remove('oculto');
     $('dia').classList.add('oculto');
+    $('biblioteca').classList.add('oculto');
     try {
         estado.datos = await pedir('/api/plan/semana?indice=' + indice);
         // Al cambiar de semana se mantiene el día elegido; si es la semana en
@@ -241,6 +244,7 @@ function pintar() {
     pintarCabecera();
     pintarDias();
     pintarDia();
+    pintarBiblioteca();
 }
 
 function pintarCabecera() {
@@ -290,7 +294,7 @@ function pintarDia() {
     const bloques = dia.bloques || [];
     if (!bloques.length) {
         partes.push('<div class="vacio"><div class="emoji">🗓️</div>' +
-            '<p>Este día está libre. Añade tu primer show y arma tu turno.</p>' +
+            '<p>Este día está libre. Elige shows de la biblioteca de abajo y arma tu turno.</p>' +
             '<button class="boton-principal ancho" id="btn-vacio">+ Añadir el primero</button>' +
             '<div id="sugerencia" style="margin-top:14px"></div></div>');
     } else {
@@ -404,9 +408,10 @@ function tarjetaEnVivo(bloque) {
 function conectarDia(dia) {
     const caja = $('dia');
 
-    const anadir = $('btn-anadir'); if (anadir) anadir.onclick = () => abrirCatalogo();
-    const vacio = $('btn-vacio');   if (vacio)  vacio.onclick  = () => abrirCatalogo();
-    const hueco = $('btn-hueco');   if (hueco)  hueco.onclick  = () => abrirCatalogo();
+    // Los «+ Añadir» del turno bajan a la biblioteca, que ya está en la página.
+    const anadir = $('btn-anadir'); if (anadir) anadir.onclick = irABiblioteca;
+    const vacio = $('btn-vacio');   if (vacio)  vacio.onclick  = irABiblioteca;
+    const hueco = $('btn-hueco');   if (hueco)  hueco.onclick  = irABiblioteca;
 
     caja.querySelectorAll('[data-mover]').forEach((boton) => {
         boton.onclick = () => accion('/api/plan/mover', {
@@ -700,6 +705,182 @@ function quitar(dia, idBloque) {
     accion('/api/plan/quitar', { dia: dia.dia, id: idBloque });
 }
 
+
+// =======================================================================
+// BIBLIOTECA DE SHOWS (2026-12-09)
+// =======================================================================
+/* Debajo del turno, siempre a la vista: tarjetas de 3 en 3 como la SexShop.
+ *   - «Añadir» mete ese show en el día elegido con su duración sugerida.
+ *   - «Ver» abre la ficha de siempre (pasos, goals, fotos, duración).
+ *   - El círculo de la esquina lo marca; con uno o más marcados aparece la
+ *     barra de abajo, que los añade todos en el orden en que se marcaron.
+ * El buscador mira SOLO el nombre, sin tildes ni mayúsculas. Los filtros son
+ * los mismos de la hoja del catálogo (que sigue para los reemplazos). La
+ * biblioteca se monta una vez: repintar el día no borra lo que ella escribió
+ * ni lo que marcó. */
+const bib = { texto: '', clave: 'todos', montada: false };
+const FILTROS_BIB = [
+    ['todos', 'Todos'], ['soft', '❄ Soft'], ['mid', '👗 Mid'], ['high', '🔥 High'],
+    ['special', '⭐ Special'], ['tokens', '🪙 + Tokens'], ['cortos', '🕐 Cortos'],
+];
+const ORDEN_VIBRAS = { special: 0, high: 1, mid: 2, soft: 3 };
+const sinTildes = (texto) => String(texto || '').normalize('NFD')
+    .replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+function montarBiblioteca() {
+    if (bib.montada) return;
+    bib.montada = true;
+    $('bib-filtros').innerHTML = FILTROS_BIB.map(([clave, texto]) =>
+        '<button class="filtro' + (clave === bib.clave ? ' activo' : '') +
+        '" data-bfiltro="' + clave + '">' + texto + '</button>').join('');
+    $('bib-filtros').querySelectorAll('[data-bfiltro]').forEach((boton) => {
+        boton.onclick = () => {
+            bib.clave = boton.dataset.bfiltro;
+            $('bib-filtros').querySelectorAll('.filtro').forEach((b) => b.classList.toggle('activo', b === boton));
+            pintarTarjetas();
+        };
+    });
+    let espera = 0;
+    $('bib-buscar').addEventListener('input', (evento) => {
+        clearTimeout(espera);
+        espera = setTimeout(() => {
+            bib.texto = sinTildes(evento.target.value);
+            $('bib-limpiar').classList.toggle('oculto', !bib.texto);
+            pintarTarjetas();
+        }, 120);
+    });
+    $('bib-buscar').addEventListener('keydown', (evento) => { if (evento.key === 'Enter') evento.target.blur(); });
+    $('bib-limpiar').onclick = () => {
+        $('bib-buscar').value = '';
+        bib.texto = '';
+        $('bib-limpiar').classList.add('oculto');
+        pintarTarjetas();
+    };
+    $('varios-quitar').onclick = () => { estado.marcados = []; pintarTarjetas(); };
+    $('varios-anadir').onclick = anadirMarcados;
+}
+
+function pintarBiblioteca() {
+    montarBiblioteca();
+    $('biblioteca').classList.remove('oculto');
+    pintarTarjetas();
+}
+
+function irABiblioteca() {
+    $('biblioteca').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showsDeBiblioteca() {
+    return estado.catalogo.filter((show) => {
+        if (bib.texto && sinTildes(show.nombre).indexOf(bib.texto) < 0) return false;
+        if (bib.clave === 'tokens') return show.es_rentable;
+        if (bib.clave === 'cortos') return show.es_corto;
+        if (bib.clave !== 'todos') return show.vibra === bib.clave;
+        return true;
+    }).sort((a, b) => (ORDEN_VIBRAS[a.vibra] ?? 9) - (ORDEN_VIBRAS[b.vibra] ?? 9));
+}
+
+function tarjetaShow(show, enTurno) {
+    const posicion = estado.marcados.indexOf(show.id);
+    const marcado = posicion >= 0;
+    return '<div class="show-card ' + escapar(show.vibra) + (marcado ? ' marcado' : '') + '">' +
+        '<div class="im">' + escapar(show.icono || '🎬') +
+            (enTurno ? '<span class="en-turno">En el turno</span>' : '') +
+            (show.personalizado ? '<span class="mia-tag">✏️ mi versión</span>' : '') +
+            '<button class="marca" data-marcar="' + escapar(show.id) + '" aria-label="' +
+                (marcado ? 'Desmarcar ' : 'Marcar ') + escapar(show.nombre) + '">' +
+                (marcado ? posicion + 1 : '') + '</button>' +
+        '</div>' +
+        '<div class="tx"><b>' + escapar(show.nombre) + '</b>' +
+            '<span class="mt"><span class="punto-vibra"></span>' +
+                escapar(String(show.etiqueta_vibra || show.vibra || '').replace(/\s*vibe$/i, '')) +
+                ' · ' + textoMinutos(show.duracion_sugerida) + '</span>' +
+            '<div class="bo"><button class="ver" data-bver="' + escapar(show.id) + '">Ver</button>' +
+            '<button class="an" data-banadir="' + escapar(show.id) + '">Añadir</button></div>' +
+        '</div></div>';
+}
+
+function pintarTarjetas() {
+    if (!bib.montada) return;
+    // Los marcados que ya no estén en el catálogo se olvidan.
+    estado.marcados = estado.marcados.filter((id) => estado.catalogo.some((s) => s.id === id));
+    const lista = showsDeBiblioteca();
+    const dia = estado.datos ? diaActual() : null;
+    const enTurno = new Set(((dia && dia.bloques) || []).map((b) => b.id_show));
+
+    $('bib-cuenta').textContent = lista.length + (lista.length === 1 ? ' show' : ' shows');
+    const caja = $('bib-grid');
+    caja.innerHTML = lista.length
+        ? lista.map((show) => tarjetaShow(show, enTurno.has(show.id))).join('')
+        : '<div class="bib-nada">' + (bib.texto ? 'No hay shows con ese nombre.' : 'No hay shows con ese filtro.') + '</div>';
+
+    const buscar = (id) => estado.catalogo.find((s) => s.id === id);
+    caja.querySelectorAll('[data-marcar]').forEach((boton) => {
+        boton.onclick = () => alternarMarcado(boton.dataset.marcar);
+    });
+    caja.querySelectorAll('[data-bver]').forEach((boton) => {
+        boton.onclick = () => { const show = buscar(boton.dataset.bver); if (show) abrirFicha(show, ''); };
+    });
+    caja.querySelectorAll('[data-banadir]').forEach((boton) => {
+        boton.onclick = () => {
+            const show = buscar(boton.dataset.banadir);
+            if (!show) return;
+            accion('/api/plan/agregar', { dia: estado.dia, id_show: show.id }, textoAnadido(show.nombre));
+        };
+    });
+    pintarBarraVarios();
+}
+
+function alternarMarcado(idShow) {
+    const posicion = estado.marcados.indexOf(idShow);
+    if (posicion >= 0) estado.marcados.splice(posicion, 1);
+    else estado.marcados.push(idShow);
+    pintarTarjetas();
+}
+
+function pintarBarraVarios() {
+    const shows = estado.marcados.map((id) => estado.catalogo.find((s) => s.id === id)).filter(Boolean);
+    const total = shows.reduce((suma, s) => suma + (s.duracion_sugerida || 0), 0);
+    $('barra-varios').classList.toggle('visible', shows.length > 0);
+    document.body.classList.toggle('con-varios', shows.length > 0);
+    $('varios-texto').innerHTML = '<b>' + shows.length + (shows.length === 1 ? ' show elegido' : ' shows elegidos') +
+        '</b>' + textoMinutos(total) + ' en total';
+    const dia = estado.datos ? diaActual() : null;
+    const boton = $('varios-anadir');
+    boton.disabled = estado.anadiendoVarios;
+    boton.textContent = estado.anadiendoVarios ? 'Añadiendo…'
+        : 'Añadir al ' + (dia ? dia.dia + ' ' + dia.dia_mes : 'turno');
+}
+
+/* Uno a uno con el mismo /api/plan/agregar de siempre: así cada show pasa
+ * por las reglas de la API igual que si lo hubiera añadido a mano. Si uno
+ * falla, se para ahí y los que faltan se quedan marcados. */
+async function anadirMarcados() {
+    if (estado.anadiendoVarios || !estado.marcados.length) return;
+    estado.anadiendoVarios = true;
+    pintarBarraVarios();
+    const dia = estado.dia;
+    let hechos = 0;
+    try {
+        while (estado.marcados.length) {
+            const id = estado.marcados[0];
+            estado.datos = await pedir('/api/plan/agregar', 'POST',
+                { semana: estado.semana, dia: dia, id_show: id });
+            estado.marcados.shift();
+            hechos += 1;
+        }
+        avisar(hechos === 1 ? 'Show añadido a ' + (esHoy(dia) ? 'tu turno de hoy.' : 'tu ' + dia.toLowerCase() + '.')
+                            : hechos + ' shows añadidos a ' + (esHoy(dia) ? 'tu turno de hoy.' : 'tu ' + dia.toLowerCase() + '.'),
+               'bueno');
+    } catch (error) {
+        avisar((hechos ? 'Se añadieron ' + hechos + '. ' : '') + error.message, 'malo');
+    } finally {
+        estado.anadiendoVarios = false;
+        pintar();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 // =======================================================================
 // HOJAS
 // =======================================================================
@@ -944,9 +1125,13 @@ function abrirFicha(show, idBloque) {
             ? '<button class="boton-icono" id="btn-restaurar">↺ Volver al del estudio</button>' : '') +
         '</div>');
 
+    const marcado = estado.marcados.indexOf(show.id) >= 0;
     const pie = bloque ? '' :
+        '<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">' +
+        '<button class="boton-icono" id="btn-marcar-ficha" style="padding:12px 8px">' +
+            (marcado ? '✓ Marcado' : 'Marcar para varios') + '</button>' +
         '<button class="boton-principal ancho" id="btn-programar">📅 ' +
-        (esHoy(estado.dia) ? 'Programar ahora' : 'Programar en ' + escapar(estado.dia)) + '</button>';
+        (esHoy(estado.dia) ? 'Programar ahora' : 'Programar en ' + escapar(estado.dia)) + '</button></div>';
 
     abrirHoja(escapar(show.nombre), partes.join(''), pie);
 
@@ -968,6 +1153,12 @@ function abrirFicha(show, idBloque) {
                                            duracion: parseInt(boton.dataset.duracion, 10) });
         };
     });
+
+    const marcarFicha = $('btn-marcar-ficha');
+    if (marcarFicha) marcarFicha.onclick = () => {
+        cerrarHoja();
+        if (estado.marcados.indexOf(show.id) < 0) alternarMarcado(show.id);
+    };
 
     const programar = $('btn-programar');
     if (programar) programar.onclick = () => {
