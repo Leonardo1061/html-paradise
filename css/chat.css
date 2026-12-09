@@ -225,8 +225,8 @@
 .chat-barra.estilo-wa .chat-texto { padding: 13px 2px 12px; font-size: 15.5px; }
 .chat-barra.estilo-wa .chat-texto::placeholder { color: var(--apagado); }
 .chat-barra.estilo-wa .chat-mic, .chat-barra.estilo-wa .chat-enviar {
-    width: 50px; height: 50px; background: var(--degradado); color: #1a1404;
-    box-shadow: 0 10px 24px rgba(217, 180, 74, .35);
+    width: 50px; height: 50px; background: var(--degradado); color: var(--t-sobre-acento, #1a1404);
+    box-shadow: 0 10px 24px rgba(var(--t-acento-rgb, 217, 180, 74), .35);
 }
 .chat-barra.estilo-wa svg { display: block; }
 
@@ -258,18 +258,18 @@
 .nohe-sub { font-size: 11.5px; color: var(--tenue); }
 .nohe-avatar {
     width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 18px;
-    background: var(--degradado); box-shadow: 0 6px 16px rgba(217, 180, 74, .35);
+    background: var(--degradado); box-shadow: 0 6px 16px rgba(var(--t-acento-rgb, 217, 180, 74), .35);
 }
 .nohe-nueva {
     margin-left: auto; background: var(--panel); border: 1px solid var(--borde); color: var(--tenue);
     border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 600; min-height: 36px;
 }
 .nohe-aviso {
-    background: var(--panel-alto); border: 1px solid var(--oro-hondo, #8f6f22); border-radius: 14px;
+    background: var(--panel-alto); border: 1px solid var(--oro-hondo, var(--t-acento-hondo, #8f6f22)); border-radius: 14px;
     padding: 12px 14px; font-size: 13px; line-height: 1.45; color: var(--texto); margin-bottom: 12px;
 }
 .nohe-aviso button {
-    display: block; margin-top: 10px; background: var(--degradado); color: var(--sobre-oro, #1a1404);
+    display: block; margin-top: 10px; background: var(--degradado); color: var(--sobre-oro, var(--t-sobre-acento, #1a1404));
     border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: 13px;
 }
 .nohe-lista { padding-bottom: 190px; }
@@ -277,7 +277,7 @@
 .nohe-ul { margin: 4px 0; padding-left: 18px; }
 .nohe-ul li { margin: 2px 0; }
 .nohe-img-caja { margin: 6px 0; }
-.nohe-img { display: block; max-width: 100%; max-height: 420px; border-radius: 10px; border: 1px solid rgba(217,180,74,.35);
+.nohe-img { display: block; max-width: 100%; max-height: 420px; border-radius: 10px; border: 1px solid rgba(var(--t-acento-rgb, 217, 180, 74), .35);
             background: #111; min-height: 60px; cursor: zoom-in; }
 .nohe-atajos {
     display: flex; gap: 6px; overflow-x: auto; padding: 0 0 8px; scrollbar-width: none;
@@ -288,7 +288,7 @@
     border-radius: 999px; padding: 8px 12px; font-size: 12.5px; font-weight: 500; white-space: nowrap;
     box-shadow: 0 6px 16px rgba(0, 0, 0, .45);
 }
-.nohe-atajos .nohe-monitor { border-color: var(--oro-hondo, #8f6f22); color: var(--magenta); }
+.nohe-atajos .nohe-monitor { border-color: var(--oro-hondo, var(--t-acento-hondo, #8f6f22)); color: var(--magenta); }
 .nohe-restantes { font-size: 11px; color: var(--apagado); text-align: center; margin-top: 5px; min-height: 13px; }
 .nohe-pensando { display: flex; gap: 5px; padding: 14px 16px !important; }
 .nohe-pensando span {
@@ -303,15 +303,15 @@
 /* 👍/👎 de Nohe-IA (2026-12-06) */
 .nohe-valorar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px 0 0 4px; }
 .nohe-valorar button {
-    background: transparent; border: 1px solid var(--linea, #34322b); border-radius: 14px;
+    background: transparent; border: 1px solid var(--linea, var(--t-borde, #34322b)); border-radius: 14px;
     padding: 2px 9px; font-size: 13px; cursor: pointer; opacity: .65;
 }
-.nohe-valorar button:hover, .nohe-valorar button.activo { opacity: 1; border-color: var(--oro, #d9b44a); }
-.nohe-valorar button.activo { background: rgba(217, 180, 74, .18); }
-.nohe-valorar small { font-size: 11px; color: var(--tenue, #a9a595); }
+.nohe-valorar button:hover, .nohe-valorar button.activo { opacity: 1; border-color: var(--oro, var(--t-acento, #d9b44a)); }
+.nohe-valorar button.activo { background: rgba(var(--t-acento-rgb, 217, 180, 74), .18); }
+.nohe-valorar small { font-size: 11px; color: var(--tenue, var(--t-tenue, #a9a595)); }
 .nohe-comentario { display: flex; gap: 6px; flex: 1 1 220px; }
 .nohe-comentario input {
     flex: 1; min-width: 0; background: rgba(255, 255, 255, .06); color: inherit;
-    border: 1px solid var(--linea, #34322b); border-radius: 12px; padding: 4px 10px; font-size: 12.5px;
+    border: 1px solid var(--linea, var(--t-borde, #34322b)); border-radius: 12px; padding: 4px 10px; font-size: 12.5px;
 }
 .nohe-comentario button { opacity: 1; font-size: 12px; }

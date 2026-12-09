@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Acceso · PARADISE</title>
 
@@ -32,14 +33,14 @@
 
 <style>
 :root {
-    --fondo: #0a0a0b;
-    --panel: #141416;
-    --panel-alto: #1a1a1d;
-    --borde: #34322b;
-    --texto: #f4f1e8;
-    --tenue: #a9a595;
-    --apagado: #6f6c62;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --fondo: var(--t-hoja, #0a0a0b);
+    --panel: var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde: var(--t-borde, #34322b);
+    --texto: var(--t-texto, #f4f1e8);
+    --tenue: var(--t-tenue, #a9a595);
+    --apagado: var(--t-apagado, #6f6c62);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
 }
 * { box-sizing: border-box; }
 body {
@@ -47,20 +48,20 @@ body {
     font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     display: flex; align-items: center; justify-content: center; padding: 22px;
-    background-image: radial-gradient(circle at 20% 0%, rgba(217, 180, 74, .18) 0%, rgba(10,10,11,0) 55%);
+    background-image: radial-gradient(circle at 20% 0%, rgba(var(--t-acento-rgb, 217, 180, 74), .18) 0%, rgba(10,10,11,0) 55%);
 }
 button { font-family: inherit; cursor: pointer; }
 
 .logo-ingreso { display: block; width: 230px; max-width: 80%; margin: 0 auto 14px; }
 .caja {
-    width: 100%; max-width: 380px; background: rgba(14, 14, 16, .88);
-    border: 1px solid #8f6f22; border-radius: 22px; padding: 30px 24px 26px;
+    width: 100%; max-width: 380px; background: var(--t-tarjeta-velo, rgba(14, 14, 16, .88));
+    border: 1px solid var(--t-acento-hondo, #8f6f22); border-radius: 22px; padding: 30px 24px 26px;
     box-shadow: 0 26px 60px rgba(0, 0, 0, .55);
 }
 .marca {
     width: 54px; height: 54px; border-radius: 17px; margin: 0 auto 16px;
     display: grid; place-items: center; background: var(--degradado);
-    font-size: 25px; font-weight: 700; box-shadow: 0 12px 26px rgba(217, 180, 74, .4); color: #1a1404; }
+    font-size: 25px; font-weight: 700; box-shadow: 0 12px 26px rgba(var(--t-acento-rgb, 217, 180, 74), .4); color: var(--t-sobre-acento, #1a1404); }
 h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
 .sub { margin: 5px 0 24px; font-size: 12px; color: var(--tenue); text-align: center;
        letter-spacing: 1.6px; text-transform: uppercase; }
@@ -72,13 +73,13 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
     border-radius: 13px; padding: 14px; color: var(--texto); font-size: 16px;
     font-family: inherit; outline: none; transition: border-color .15s;
 }
-.campo input:focus { border-color: #c9982e; }
+.campo input:focus { border-color: var(--t-acento, #c9982e); }
 .campo .ayuda { font-size: 11.5px; color: var(--apagado); margin-top: 7px; line-height: 1.45; }
 
 .entrar {
     width: 100%; background: var(--degradado); border: 0; font-weight: 600;
     border-radius: 13px; padding: 15px; font-size: 15px; margin-top: 8px;
-    box-shadow: 0 10px 26px rgba(217, 180, 74, .32); color: #1a1404; }
+    box-shadow: 0 10px 26px rgba(var(--t-acento-rgb, 217, 180, 74), .32); color: var(--t-sobre-acento, #1a1404); }
 .entrar:active { transform: scale(.985); }
 .entrar:disabled { opacity: .6; cursor: default; box-shadow: none; }
 
@@ -103,6 +104,8 @@ h1 { margin: 0; font-size: 19px; font-weight: 500; text-align: center; }
 .modal p { font-size: 14px; color: var(--tenue); line-height: 1.55; margin: 0 0 18px; }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 
 <body class="pd-ingreso">

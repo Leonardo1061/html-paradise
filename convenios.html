@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Convenios · PARADISE</title>
 
@@ -28,19 +29,19 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --apagado:    #6f6c62;
-    --mid:        #d9b44a;
-    --soft:       #f6ecc8;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
+    --mid:        var(--t-acento, #d9b44a);
+    --soft:       var(--t-acento-texto, #f6ecc8);
     --high:       #c0661a;
-    --verde:      #f3d98b;
+    --verde:      var(--t-acento-texto, #f3d98b);
     --rojo:       #ef4444;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 16px;
 }
 
@@ -62,25 +63,25 @@ button { font-family: inherit; cursor: pointer; }
 .buscador {
     margin-left: auto; flex: 1 1 auto; min-width: 0; max-width: 240px;
     display: flex; align-items: center; gap: 7px;
-    background: #3a3a3c; border-radius: 999px; padding: 0 12px; height: 30px;
+    background: var(--t-borde, #3a3a3c); border-radius: 999px; padding: 0 12px; height: 30px;
 }
 .buscador img { width: 15px; height: 15px; flex: none; opacity: .95; }
 .buscador input {
     flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--texto);
     font-size: 14px; padding: 0;
 }
-.buscador input::placeholder { color: #9a978d; }
+.buscador input::placeholder { color: var(--t-tenue, #9a978d); }
 .buscador input::-webkit-search-cancel-button { filter: invert(1); }
 
 .cuenta { font-size: 12px; color: var(--tenue); margin: 0 2px 10px; }
 .prods { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (min-width: 620px) { .prods { grid-template-columns: repeat(3, 1fr); } }
 .prod {
-    background: rgba(24, 24, 27, .94); border: 1px solid #2b2a27; border-radius: 8px;
+    background: var(--t-tarjeta-velo, rgba(24, 24, 27, .94)); border: 1px solid var(--t-borde, #2b2a27); border-radius: 8px;
     overflow: hidden; display: flex; flex-direction: column;
 }
 .prod .im {
-    aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 40%, #3a3326, #17150f 75%);
+    aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 40%, var(--t-borde, #3a3326), var(--t-tarjeta, #17150f) 75%);
     display: grid; place-items: center; overflow: hidden;
 }
 .prod .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -90,9 +91,9 @@ button { font-family: inherit; cursor: pointer; }
     font-size: 14px; font-weight: 700; line-height: 1.25;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.prod .precio { color: #f3d98b; font-size: 15px; font-weight: 500; }
+.prod .precio { color: var(--t-acento-texto, #f3d98b); font-size: 15px; font-weight: 500; }
 .prod .bo {
-    margin-top: auto; background: var(--degradado); color: #1a1404; border: 0; border-radius: 6px;
+    margin-top: auto; background: var(--degradado); color: var(--t-sobre-acento, #1a1404); border: 0; border-radius: 6px;
     padding: 8px 4px; font-size: 14px; font-weight: 500;
 }
 .prod .tx > .bo { margin-top: 8px; }
@@ -108,11 +109,11 @@ button { font-family: inherit; cursor: pointer; }
 .conv-velo { position: absolute; inset: 0; background: rgba(0, 0, 0, .72); }
 .conv-hoja {
     position: absolute; left: 0; right: 0; bottom: 0; max-height: 92dvh; overflow-y: auto;
-    background: #0e0e10; border-top: 1px solid #6b5520; border-radius: 18px 18px 0 0;
+    background: var(--t-hoja, #0e0e10); border-top: 1px solid var(--t-acento-hondo, #6b5520); border-radius: 18px 18px 0 0;
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
 }
-@media (min-width: 760px) { .conv-hoja { left: 50%; transform: translateX(-50%); width: 560px; bottom: 4vh; border-radius: 18px; border: 1px solid #6b5520; } }
-.conv-hoja .foto { width: 100%; max-height: 340px; object-fit: cover; display: block; background: #1f1c14; }
+@media (min-width: 760px) { .conv-hoja { left: 50%; transform: translateX(-50%); width: 560px; bottom: 4vh; border-radius: 18px; border: 1px solid var(--t-acento-hondo, #6b5520); } }
+.conv-hoja .foto { width: 100%; max-height: 340px; object-fit: cover; display: block; background: var(--t-tarjeta-alto, #1f1c14); }
 .conv-hoja .cerrar {
     position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 50%;
     border: 0; background: rgba(0, 0, 0, .65); color: #fff; font-size: 16px; z-index: 2;
@@ -128,13 +129,15 @@ button { font-family: inherit; cursor: pointer; }
 .conv-enlaces { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .conv-enlaces a {
     display: flex; align-items: center; gap: 10px; color: var(--texto); text-decoration: none;
-    background: #17171a; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; font-size: 14px;
+    background: var(--t-tarjeta-alto, #17171a); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 10px; font-size: 14px;
 }
 .conv-enlaces a:active { border-color: var(--mid); }
 .conv-enlaces img { width: 28px; height: 28px; flex: none; }
 .conv-enlaces span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 
 <body>

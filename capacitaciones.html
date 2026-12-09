@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Capacitaciones · PARADISE</title>
 
@@ -27,19 +28,19 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --apagado:    #6f6c62;
-    --mid:        #d9b44a;
-    --soft:       #f6ecc8;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
+    --mid:        var(--t-acento, #d9b44a);
+    --soft:       var(--t-acento-texto, #f6ecc8);
     --high:       #c0661a;
-    --verde:      #f3d98b;
+    --verde:      var(--t-acento-texto, #f3d98b);
     --rojo:       #ef4444;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 16px;
 }
 
@@ -59,6 +60,8 @@ button { font-family: inherit; cursor: pointer; }
 .contenido { padding: 6px 18px 0; max-width: 760px; margin: 0 auto; }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 <link rel="stylesheet" href="css/publicaciones.css">
 </head>
 

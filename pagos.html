@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Mis pagos · PARADISE</title>
 
@@ -33,21 +34,21 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --apagado:    #6f6c62;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
 
-    --violeta:    #c9982e;
-    --magenta:    #f3d98b;
-    --verde:      #f3d98b;
+    --violeta:    var(--t-acento, #c9982e);
+    --magenta:    var(--t-acento-texto, #f3d98b);
+    --verde:      var(--t-acento-texto, #f3d98b);
     --rojo:       #ef4444;
     --ambar:      #fbbf24;
 
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 18px;
 }
 
@@ -67,7 +68,7 @@ button { cursor: pointer; }
 .barra { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; max-width: 900px; margin: 0 auto; }
 .marca {
     width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
-    background: var(--degradado); font-size: 19px; box-shadow: 0 8px 20px rgba(217, 180, 74, .35); color: #1a1404; }
+    background: var(--degradado); font-size: 19px; box-shadow: 0 8px 20px rgba(var(--t-acento-rgb, 217, 180, 74), .35); color: var(--t-sobre-acento, #1a1404); }
 
 .contenido { padding: 6px 16px 0; max-width: 900px; margin: 0 auto; }
 
@@ -106,13 +107,13 @@ table.pagos tr:last-child td { border-bottom: 0; }
     display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
 }
 .estado.pendiente { background: rgba(251, 191, 36, .16); color: var(--ambar); }
-.estado.pagado { background: rgba(243, 217, 139, .16); color: var(--verde); }
+.estado.pagado { background: rgba(var(--t-acento-rgb, 243, 217, 139), .16); color: var(--verde); }
 .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
 .boton {
     border: 1px solid var(--borde); background: var(--panel-alto); color: var(--texto);
     border-radius: 10px; padding: 7px 11px; font-size: 13px; font-weight: 500;
 }
-.boton.principal { background: var(--degradado); border: 0; color: #1a1404; }
+.boton.principal { background: var(--degradado); border: 0; color: var(--t-sobre-acento, #1a1404); }
 .boton:disabled { opacity: .45; cursor: default; }
 .pie { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 13px; color: var(--tenue); }
 .paginas { display: flex; gap: 6px; }
@@ -125,12 +126,12 @@ table.pagos tr:last-child td { border-bottom: 0; }
     padding: calc(14px + env(safe-area-inset-top)) 10px 40px;
 }
 .hoja {
-    background: #fff; color: #1d1d22; border-radius: 16px; width: 100%; max-width: 980px;
+    background: #fff; color: var(--t-tarjeta-alto, #1d1d22); border-radius: 16px; width: 100%; max-width: 980px;
     padding: 18px; font-size: 13px;
 }
 .hoja-arriba { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; }
-.hoja-arriba .boton { background: #eef0f4; color: #1d1d22; border-color: #d5d8e0; }
-.hoja-arriba .boton.principal { background: var(--degradado); border: 0; color: #1a1404; }
+.hoja-arriba .boton { background: var(--t-texto, #eef0f4); color: var(--t-tarjeta-alto, #1d1d22); border-color: #d5d8e0; }
+.hoja-arriba .boton.principal { background: var(--degradado); border: 0; color: var(--t-sobre-acento, #1a1404); }
 .recibo { display: grid; grid-template-columns: 64% 36%; gap: 14px; }
 .recibo h2 { margin: 0 0 4px; font-size: 19px; }
 .datos td { padding: 2px 10px 2px 0; }
@@ -139,7 +140,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
 .recibo h3 { font-size: 13px; margin: 14px 0 4px; }
 .recibo h4 { font-size: 13px; font-weight: 500; margin: 8px 0 2px; }
 .tabla { width: 100%; border-collapse: collapse; margin-top: 4px; }
-.tabla th { background: #eef0f4; border-bottom: 1px solid #999; padding: 5px 4px; text-align: left; font-weight: 600; }
+.tabla th { background: var(--t-texto, #eef0f4); border-bottom: 1px solid #999; padding: 5px 4px; text-align: left; font-weight: 600; }
 .tabla td { border-bottom: 1px solid #ddd; padding: 5px 4px; }
 .tabla .der { text-align: right; white-space: nowrap; }
 .tabla tr.total td { font-weight: 700; }
@@ -147,7 +148,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
 .totales { border: 1px solid #bbb; border-collapse: collapse; width: 100%; }
 .totales td { padding: 7px 6px; border-bottom: 1px solid #ddd; }
 .totales td:last-child { text-align: right; white-space: nowrap; }
-.totales .cabeza { background: #eef0f4; }
+.totales .cabeza { background: var(--t-texto, #eef0f4); }
 .totales .fuerte td { font-size: 16px; font-weight: 700; }
 .totales .sangria td:first-child { padding-left: 18px; color: #555; }
 .banco { color: #555; margin-top: 8px; }
@@ -162,7 +163,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
 .navegacion {
     position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
     z-index: 30; background: var(--degradado); border-radius: 20px;
-    display: flex; padding: 10px 4px; box-shadow: 0 14px 34px rgba(217, 180, 74, .4); color: #1a1404; }
+    display: flex; padding: 10px 4px; box-shadow: 0 14px 34px rgba(var(--t-acento-rgb, 217, 180, 74), .4); color: var(--t-sobre-acento, #1a1404); }
 @media (min-width: 760px) { .navegacion { left: 50%; transform: translateX(-50%); width: 500px; } }
 .navegacion button {
     flex: 1; min-width: 0; background: none; border: 0; color: rgba(255, 255, 255, .78);
@@ -182,7 +183,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
     box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
 }
 .aviso.malo { border-color: rgba(239, 68, 68, .55); }
-.aviso.bueno { border-color: rgba(243, 217, 139, .5); }
+.aviso.bueno { border-color: rgba(var(--t-acento-rgb, 243, 217, 139), .5); }
 @media (min-width: 760px) { .aviso { left: 50%; transform: translateX(-50%); width: 460px; } }
 
 /* Imprimir / guardar como PDF: solo el recibo, en blanco. */
@@ -196,6 +197,8 @@ table.pagos tr:last-child td { border-bottom: 0; }
 }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 
 <body>

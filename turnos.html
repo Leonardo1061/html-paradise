@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="js/tema.js"></script>
     <title>Status Room · PARADISE</title>
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" href="iconos/icono-192.png">
@@ -29,17 +30,17 @@
            la marca haría la rejilla más bonita e ilegible.
            ================================================================= */
         :root {
-            --fondo: #0a0a0b;
-            --panel: #141416;
-            --panel-alto: #1a1a1d;
-            --borde: #34322b;
-            --texto: #f4f1e8;
-            --texto-tenue: #a9a595;
-            --apagado: #6f6c62;
+            --fondo: var(--t-hoja, #0a0a0b);
+            --panel: var(--t-tarjeta, #141416);
+            --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+            --borde: var(--t-borde, #34322b);
+            --texto: var(--t-texto, #f4f1e8);
+            --texto-tenue: var(--t-tenue, #a9a595);
+            --apagado: var(--t-apagado, #6f6c62);
 
-            --acento: #d9b44a;
-            --acento-suave: rgba(217, 180, 74, .14);
-            --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+            --acento: var(--t-acento, #d9b44a);
+            --acento-suave: rgba(var(--t-acento-rgb, 217, 180, 74), .14);
+            --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
 
             /* --- Colores CON SIGNIFICADO: no se tocan --- */
             --verde: #4CAF50;      /* libre */
@@ -67,7 +68,7 @@
 
         /* ===================== CABECERA ===================== */
         header {
-            background: rgba(10, 10, 11, .92); backdrop-filter: blur(14px); color: var(--texto);
+            background: var(--t-tarjeta-velo, rgba(10, 10, 11, .92)); backdrop-filter: blur(14px); color: var(--texto);
             padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
             position: sticky; top: var(--bm-arriba, 0px); z-index: 100; border-bottom: 1px solid var(--borde);
         }
@@ -110,7 +111,7 @@
 
         .btn-amarillo { background: var(--degradado); border: 0;
                 padding: 11px 16px; border-radius: 12px; font-weight: 600; cursor: pointer;
-                font-size: 0.86rem; box-shadow: 0 8px 20px rgba(217, 180, 74, .28); color: #1a1404; }
+                font-size: 0.86rem; box-shadow: 0 8px 20px rgba(var(--t-acento-rgb, 217, 180, 74), .28); color: var(--t-sobre-acento, #1a1404); }
         .btn-negro { background: var(--panel-alto); color: var(--texto); border: 1px solid var(--borde);
                 padding: 11px 16px; border-radius: 12px; font-weight: 600; cursor: pointer; font-size: 0.86rem; }
         .btn-amarillo:active, .btn-negro:active { transform: scale(0.98); }
@@ -128,7 +129,7 @@
         .estado-salida { background-color: rgba(255, 152, 0, .16); color: #ffd180; }
         .estado-disponible { background-color: rgba(76, 175, 80, .16); color: #a5d6a7; cursor: pointer; }
         .estado-neutro { background-color: var(--panel-alto); color: var(--apagado); }
-        .estado-elegida { background: var(--degradado); cursor: pointer; color: #1a1404; }
+        .estado-elegida { background: var(--degradado); cursor: pointer; color: var(--t-sobre-acento, #1a1404); }
 
         /* ===================== LEYENDA ===================== */
         .leyenda { display: flex; gap: 12px; font-size: 0.7rem; justify-content: center; flex-wrap: wrap;
@@ -138,8 +139,8 @@
         .caja-color { width: 13px; height: 13px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.3); }
 
         /* ===================== PRE-AGENDAMIENTO ===================== */
-        #pre-agendamiento { background: linear-gradient(180deg, rgba(217, 180, 74,.10), rgba(10,10,11,0));
-                padding: 16px; border-radius: 18px; margin-bottom: 16px; border: 1px solid rgba(217, 180, 74,.45); }
+        #pre-agendamiento { background: linear-gradient(180deg, rgba(var(--t-acento-rgb, 217, 180, 74), .10), rgba(10,10,11,0));
+                padding: 16px; border-radius: 18px; margin-bottom: 16px; border: 1px solid rgba(var(--t-acento-rgb, 217, 180, 74), .45); }
         #pre-agendamiento h3 { color: var(--texto); margin-bottom: 8px; font-size: 1.02rem; font-weight: 600; }
         .aviso-doble { background: var(--panel-alto); border: 1px solid var(--borde); color: var(--texto-tenue);
                 padding: 13px; border-radius: 14px; font-size: 0.85rem; line-height: 1.55; margin-bottom: 14px; }
@@ -161,7 +162,7 @@
         .grid-dias { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 7px; }
         .dia-btn { padding: 10px 4px; text-align: center; border-radius: 12px; font-weight: 600;
                 font-size: 0.78rem; cursor: pointer; user-select: none; transition: 0.15s; }
-        .dia-asiste { background: var(--degradado); border: 1px solid transparent; color: #1a1404; }
+        .dia-asiste { background: var(--degradado); border: 1px solid transparent; color: var(--t-sobre-acento, #1a1404); }
         .dia-falta { background-color: var(--panel-alto); color: var(--apagado); border: 1px dashed var(--borde); }
         .dia-descanso { background: #fbbf24; color: #2b1d00; border: 1px solid transparent; }
         .nota-descanso-listo { color: #a5d6a7; font-weight: 600; }
@@ -189,7 +190,7 @@
         .bg-satelite { background-color: var(--satelite); color: #00211D; }
         /* Supernumeraria: no tiene jornada propia, está cubriendo un hueco. */
         .bg-extra { background-color: var(--extra); color: #2B0716; }
-        .bg-elegida { background: var(--degradado); cursor: pointer; color: #1a1404; }
+        .bg-elegida { background: var(--degradado); cursor: pointer; color: var(--t-sobre-acento, #1a1404); }
         /* LISTA DE ESPERA = BLANCO */
         .bg-espera { background-color: var(--espera); color: #444; border: 2px dashed #9E9E9E; }
         .bg-espera-otra { background-color: var(--espera); color: #9E9E9E; border: 1px dashed #D5D5D5; }
@@ -197,13 +198,13 @@
         /* ===================== BARRA DE GUARDADO ===================== */
         #barra-guardar {
             position: fixed; bottom: 0; left: 0; width: 100%;
-            background: rgba(10, 10, 11, .96); backdrop-filter: blur(12px);
+            background: var(--t-tarjeta-velo, rgba(10, 10, 11, .96)); backdrop-filter: blur(12px);
             padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); z-index: 200;
             display: none; border-top: 1px solid var(--borde);
         }
         #barra-guardar.visible { display: block; }
         #btn-guardar { width: 100%; background: var(--degradado); border: none;
-            padding: 15px; border-radius: 14px; font-size: 1rem; font-weight: 600; cursor: pointer; color: #1a1404; }
+            padding: 15px; border-radius: 14px; font-size: 1rem; font-weight: 600; cursor: pointer; color: var(--t-sobre-acento, #1a1404); }
         #btn-guardar:disabled { opacity: .6; cursor: wait; }
         #btn-guardar.bloqueado { background: var(--borde); color: #c9c9d1; opacity: 1; cursor: not-allowed; }
         #texto-pendiente { color: var(--texto-tenue); font-size: 0.74rem; text-align: center;
@@ -251,7 +252,7 @@
         .navegacion {
             position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
             z-index: 150; background: var(--degradado); border-radius: 20px;
-            display: flex; padding: 10px 4px; box-shadow: 0 14px 34px rgba(217, 180, 74, .4); color: #1a1404; }
+            display: flex; padding: 10px 4px; box-shadow: 0 14px 34px rgba(var(--t-acento-rgb, 217, 180, 74), .4); color: var(--t-sobre-acento, #1a1404); }
         @media (min-width: 760px) { .navegacion { left: 50%; transform: translateX(-50%); width: 500px; } }
         .navegacion button {
             flex: 1; min-width: 0; background: none; border: 0; color: rgba(255, 255, 255, .78);
@@ -268,6 +269,8 @@
         body.guardando .navegacion { display: none; }
     </style>
     <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 <body>
 

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Rank · PARADISE</title>
 
@@ -28,19 +29,19 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --apagado:    #6f6c62;
-    --mid:        #d9b44a;
-    --soft:       #f6ecc8;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
+    --mid:        var(--t-acento, #d9b44a);
+    --soft:       var(--t-acento-texto, #f6ecc8);
     --high:       #c0661a;
-    --verde:      #f3d98b;
+    --verde:      var(--t-acento-texto, #f3d98b);
     --rojo:       #ef4444;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 16px;
 }
 
@@ -59,27 +60,29 @@ button { font-family: inherit; cursor: pointer; }
 .barra .marca img { width: 30px; height: 30px; object-fit: contain; }
 .contenido { padding: 6px 18px 0; max-width: 760px; margin: 0 auto; }
 
-.mia { text-align: center; padding: 16px 14px 14px; border: 1px solid #8f6f22; border-radius: 16px;
-       background: linear-gradient(180deg, rgba(217,180,74,.16), rgba(20,20,22,.93)); margin-bottom: 14px; }
+.mia { text-align: center; padding: 16px 14px 14px; border: 1px solid var(--t-acento-hondo, #8f6f22); border-radius: 16px;
+       background: linear-gradient(180deg, rgba(var(--t-acento-rgb, 217, 180, 74), .16), var(--t-tarjeta-velo, rgba(20,20,22,.93))); margin-bottom: 14px; }
 .mia .laurel { position: relative; width: 118px; height: 96px; margin: 0 auto; display: grid; place-items: center; }
 .mia .laurel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.mia .laurel b { position: relative; font-size: 44px; font-weight: 500; color: #f3d98b; padding-bottom: 6px; }
+.mia .laurel b { position: relative; font-size: 44px; font-weight: 500; color: var(--t-acento-texto, #f3d98b); padding-bottom: 6px; }
 .mia h2 { margin: 8px 0 2px; font-size: 17px; font-weight: 500; }
-.mia p { margin: 0; font-size: 12.5px; color: #d8d4c6; }
-.lista { background: rgba(20,20,22,.93); border: 1px solid #34322b; border-radius: 16px; overflow: hidden; }
-.fila { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid #24231f; font-size: 14.5px; }
+.mia p { margin: 0; font-size: 12.5px; color: var(--t-tenue, #d8d4c6); }
+.lista { background: var(--t-tarjeta-velo, rgba(20,20,22,.93)); border: 1px solid var(--t-borde, #34322b); border-radius: 16px; overflow: hidden; }
+.fila { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--t-tarjeta-alto, #24231f); font-size: 14.5px; }
 .fila:first-child { border-top: 0; }
 .pos { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700;
        color: var(--tenue); border: 1px solid var(--borde); flex: none; }
-.p1 .pos { background: linear-gradient(135deg,#f6e3a1,#d9b44a 45%,#b58a28); color: #1a1404; border: 0; }
+.p1 .pos { background: linear-gradient(135deg,var(--t-acento-texto, #f6e3a1),var(--t-acento, #d9b44a) 45%,var(--t-acento-hondo, #b58a28)); color: var(--t-sobre-acento, #1a1404); border: 0; }
 .p2 .pos { background: linear-gradient(135deg,#f1f1f1,#b9b9b9); color: #1a1a1a; border: 0; }
 .p3 .pos { background: linear-gradient(135deg,#e7b48a,#a8673a); color: #1f1004; border: 0; }
-.yo { background: rgba(217,180,74,.13); }
+.yo { background: rgba(var(--t-acento-rgb, 217, 180, 74), .13); }
 .tu { margin-left: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px;
-      background: var(--degradado); color: #1a1404; }
+      background: var(--degradado); color: var(--t-sobre-acento, #1a1404); }
 .nota { font-size: 11.5px; color: var(--tenue); text-align: center; margin: 12px 6px 0; line-height: 1.5; }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 
 <body>

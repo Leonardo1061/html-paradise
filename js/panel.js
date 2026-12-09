@@ -1,6 +1,14 @@
 /* ===========================================================================
- * PARADISE · Inicio de la modelo (panel.html) · rediseño 2026-11-15
+ * PARADISE · Inicio de la modelo (panel.html)
  * ===========================================================================
+ *
+ * REDISEÑO COBRE (2026-12-09, aprobado por Leonardo en el lienzo «Dashboard
+ * modelos · propuesta cobre»): portada propia, hoja «Personaliza tu inicio»
+ * (Portada / Colores con 8 campos de texto hex, js/tema.js), Nohe-IA, plan de
+ * la semana en círculos, estadísticas USD, accesos, Bitácora y Novedades.
+ * La portada y los colores se guardan EN ESTE TELÉFONO (localStorage).
+ *
+ * Lo de antes (rediseño 2026-11-15):
  *
  * El inicio son los seis mosaicos y las capacitaciones y reuniones que
  * vienen (el chat es el botón flotante CHAT de js/barra_modelo.js). Aquí
@@ -89,8 +97,10 @@ async function cargar() {
         pintarClave();
     } catch (error) { /* el inicio no depende de esto: los mosaicos ya están */ }
     pintarRank();
-    // 📰 Las noticias ancladas debajo de los mosaicos (js/publicaciones.js).
-    PUBLICACIONES.noticias($('noticias-inicio'));
+    pintarPlan();
+    pintarEstadisticas();
+    // 📰 Las noticias ancladas en Novedades (js/publicaciones.js).
+    PUBLICACIONES.noticias($('noticias-inicio')).then(revisarNovedades);
 }
 
 // El puesto de la semana pasada dentro del laurel (api: /api/rank, rank_semanal.py).
@@ -98,21 +108,369 @@ async function cargar() {
 async function pintarRank() {
     try {
         const rank = await pedir('/api/rank');
-        if (rank.listo && rank.mi_puesto) $('rank-num').textContent = rank.mi_puesto;
+        if (rank.listo && rank.mi_puesto) {
+            $('rank-num').textContent = rank.mi_puesto;
+            $('rank-txt').textContent = 'Quedaste de ' + rank.mi_puesto + ' la semana pasada';
+        }
     } catch (error) { /* el laurel vacío no estorba */ }
 }
 
+// =======================================================================
+// PORTADA Y SALUDO
+// =======================================================================
+const CLAVE_PORTADA = 'pdz_portada';
+
+function leerPortada() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_PORTADA) || 'null') || {}; } catch (e) { return {}; }
+}
+
+function pintarSaludo() {
+    const nombre = (localStorage.getItem('modelo_actual') || '').trim().split(/\s+/)[0] || '';
+    const hora = new Date().getHours();
+    $('saludo').textContent = nombre ? 'Hola, ' + nombre : (hora < 12 ? 'Buenos días' : 'Hola');
+    const hoy = new Date().toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Bogota' });
+    $('fecha-hoy').textContent = hoy;
+}
+
+/* Su portada; si no eligió, su foto de perfil; si no hay, solo el degradado. */
+function pintarPortada() {
+    const p = leerPortada();
+    let src = p.img || '';
+    if (!src) {
+        let perfil = '';
+        try { perfil = localStorage.getItem('pdz_foto_perfil') || ''; } catch (e) { perfil = ''; }
+        if (perfil && !p.sin_foto) src = 'data:image/png;base64,' + perfil;
+    }
+    const img = $('portada-foto');
+    img.classList.toggle('oculto', !src);
+    $('portada').classList.toggle('con-foto', !!src);
+    if (src) {
+        img.src = src;
+        img.style.objectPosition = 'center ' + (p.y == null ? 30 : p.y) + '%';
+    }
+}
+
+/* La foto a JPEG de 1080 px de ancho como mucho, para que quepa en el teléfono. */
+function aPortada(archivo) {
+    return new Promise((resolver, fallar) => {
+        const lector = new FileReader();
+        lector.onerror = () => fallar(new Error('No se pudo leer la foto.'));
+        lector.onload = () => {
+            const imagen = new Image();
+            imagen.onerror = () => fallar(new Error('Ese archivo no parece una foto.'));
+            imagen.onload = () => {
+                const escala = Math.min(1, 1080 / imagen.naturalWidth);
+                const lienzo = document.createElement('canvas');
+                lienzo.width = Math.round(imagen.naturalWidth * escala);
+                lienzo.height = Math.round(imagen.naturalHeight * escala);
+                lienzo.getContext('2d').drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+                resolver(lienzo.toDataURL('image/jpeg', 0.78));
+            };
+            imagen.src = lector.result;
+        };
+        lector.readAsDataURL(archivo);
+    });
+}
+
+// =======================================================================
+// HOJA «PERSONALIZA TU INICIO» (Portada / Colores)
+// =======================================================================
+const T = window.PdzTema;
+const ICO = (d, w) => '<svg class="ico" aria-hidden="true" width="' + (w || 22) + '" height="' + (w || 22) + '" viewBox="0 0 24 24">' + d + '</svg>';
+const IC_GALERIA = '<path d="M2 13h8"/><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1"/><path d="m7 16 3-3-3-3"/>';
+const IC_CAMARA = '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>';
+const IC_PERFIL = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/>';
+
+function abrirPersonalizar(pestana) {
+    const inicial = T.leer();
+    const borrador = { tema: inicial.tema, col: Object.assign({}, inicial.col), flor: inicial.flor };
+    const portadaInicial = leerPortada();
+    const portada = Object.assign({}, portadaInicial);
+    const textos = {};
+    let guardado = false;
+
+    const capa = document.createElement('div');
+    capa.innerHTML = '<div class="hp-velo"></div><div class="hp" role="dialog" aria-label="Personaliza tu inicio">' +
+        '<div class="asa"></div><div class="cab"><h3>Personaliza tu inicio</h3>' +
+        '<button class="x" aria-label="Cerrar">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>' +
+        '<div class="tabs"><button data-t="portada">Portada</button><button data-t="colores">Colores</button></div>' +
+        '<div class="cuerpo"></div>' +
+        '<div class="acciones"><button class="restablecer">Restablecer</button><button class="guardar">Guardar</button></div>' +
+        '<div class="nota">Se guarda en este teléfono. En otro teléfono o computador verás los colores de fábrica.</div></div>';
+    document.body.appendChild(capa);
+    const cuerpo = capa.querySelector('.cuerpo');
+
+    function cerrar() {
+        if (!guardado) { T.aplicar(inicial); localStorage.setItem(CLAVE_PORTADA, JSON.stringify(portadaInicial)); pintarPortada(); }
+        capa.remove();
+        document.removeEventListener('keydown', tecla);
+    }
+    const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', tecla);
+    capa.querySelector('.hp-velo').onclick = cerrar;
+    capa.querySelector('.x').onclick = cerrar;
+    capa.querySelector('.guardar').onclick = () => {
+        guardado = true;
+        T.guardar(borrador);
+        try { localStorage.setItem(CLAVE_PORTADA, JSON.stringify(portada)); }
+        catch (e) { avisar('La foto es muy pesada para este teléfono. Prueba con otra.', 'malo'); guardado = false; return; }
+        capa.remove();
+        document.removeEventListener('keydown', tecla);
+        pintarPortada(); pintarPlan(true); pintarEstadisticas(true);
+        avisar('Listo: guardamos tu inicio.', 'bueno');
+    };
+    capa.querySelector('.restablecer').onclick = () => {
+        borrador.tema = 'cobre'; borrador.col = Object.assign({}, T.PRESETS.cobre); borrador.flor = true;
+        Object.keys(portada).forEach((k) => delete portada[k]);
+        Object.keys(textos).forEach((k) => delete textos[k]);
+        vistaPrevia(); pintar();
+    };
+    capa.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { pestana = b.dataset.t; pintar(); }; });
+
+    function vistaPrevia() {
+        T.aplicar(borrador);
+        try { localStorage.setItem(CLAVE_PORTADA, JSON.stringify(portada)); } catch (e) { /* se ve igual */ }
+        pintarPortada(); pintarPlan(true); pintarEstadisticas(true);
+    }
+
+    function pintarColores() {
+        const c = borrador.col;
+        cuerpo.innerHTML = '<div class="ayuda">Elige un tema o escribe el código de cada color (por ejemplo #A8602F). ' +
+            'Las letras cambian solas a claro u oscuro según el fondo.</div>' +
+            '<div class="temas">' + Object.keys(T.PRESETS).map((k) => {
+                const p = T.PRESETS[k];
+                return '<div><button data-tema="' + k + '" aria-label="' + p.n + '"' + (borrador.tema === k ? ' class="on"' : '') +
+                    ' style="background:linear-gradient(200deg,' + p.arriba + ',' + p.abajo + ')"></button>' + p.n + '</div>';
+            }).join('') + '</div>' +
+            '<div class="campos">' + T.CAMPOS.map(([k, rotulo]) => {
+                const txt = textos[k] != null ? textos[k] : c[k];
+                return '<label><span class="caps">' + rotulo + '</span><span class="campo' + (T.valido(txt) ? '' : ' malo') + '" data-k="' + k + '">' +
+                    '<input type="color" aria-label="Elegir ' + rotulo + '" value="' + c[k].toLowerCase() + '">' +
+                    '<input type="text" maxlength="7" spellcheck="false" autocomplete="off" value="' + escapar(txt.toUpperCase()) + '">' +
+                    '<span class="aa" style="background:' + c[k] + ';color:' + T.tinta(c[k]) + '">Aa</span></span></label>';
+            }).join('') + '</div>' +
+            '<label class="fila-flor">Mostrar la flor de fondo<input type="checkbox"' + (borrador.flor ? ' checked' : '') + '></label>';
+        cuerpo.querySelectorAll('[data-tema]').forEach((b) => {
+            b.onclick = () => {
+                borrador.tema = b.dataset.tema; borrador.col = Object.assign({}, T.PRESETS[b.dataset.tema]);
+                Object.keys(textos).forEach((k) => delete textos[k]);
+                vistaPrevia(); pintarColores();
+            };
+        });
+        cuerpo.querySelectorAll('.campo').forEach((caja) => {
+            const k = caja.dataset.k;
+            const selector = caja.querySelector('input[type=color]');
+            const texto = caja.querySelector('input[type=text]');
+            const aa = caja.querySelector('.aa');
+            const poner = (v) => {
+                borrador.col[k] = v.toUpperCase(); borrador.tema = '';
+                aa.style.background = v; aa.style.color = T.tinta(v.toUpperCase());
+                cuerpo.querySelectorAll('[data-tema]').forEach((b) => b.classList.remove('on'));
+                vistaPrevia();
+            };
+            selector.oninput = () => { texto.value = selector.value.toUpperCase(); delete textos[k]; caja.classList.remove('malo'); poner(selector.value); };
+            texto.oninput = () => {
+                let v = texto.value.trim();
+                if (v && v[0] !== '#') v = '#' + v;
+                textos[k] = v;
+                const bien = T.valido(v);
+                caja.classList.toggle('malo', !bien);
+                if (bien) { selector.value = v.toLowerCase(); poner(v); }
+            };
+        });
+        cuerpo.querySelector('.fila-flor input').onchange = (e) => { borrador.flor = e.target.checked; vistaPrevia(); };
+    }
+
+    function pintarPortadaHoja() {
+        const p = portada;
+        let perfil = '';
+        try { perfil = localStorage.getItem('pdz_foto_perfil') || ''; } catch (e) { perfil = ''; }
+        const src = p.img || (perfil && !p.sin_foto ? 'data:image/png;base64,' + perfil : '');
+        cuerpo.innerHTML = '<div class="previa">' + (src ? '<img alt="Vista previa de la portada">' : '<span>Sin foto: se ve solo el degradado</span>') + '</div>' +
+            (src ? '<label class="encuadre">Encuadre<input type="range" min="0" max="100" value="' + (p.y == null ? 30 : p.y) + '"></label>' : '') +
+            '<div class="origenes">' +
+            '<button data-o="galeria">' + ICO(IC_GALERIA) + 'Galería</button>' +
+            '<button data-o="camara">' + ICO(IC_CAMARA) + 'Tomar foto</button>' +
+            '<button data-o="perfil">' + ICO(IC_PERFIL) + 'Foto de perfil</button></div>' +
+            (src ? '<button class="pildora" data-o="quitar" style="margin:12px auto 0">Quitar foto</button>' : '');
+        const img = cuerpo.querySelector('.previa img');
+        if (img) { img.src = src; img.style.objectPosition = 'center ' + (p.y == null ? 30 : p.y) + '%'; }
+        const rango = cuerpo.querySelector('.encuadre input');
+        if (rango) rango.oninput = () => { p.y = Number(rango.value); img.style.objectPosition = 'center ' + p.y + '%'; vistaPrevia(); };
+        const elegir = (input) => {
+            input.value = '';
+            input.onchange = async () => {
+                const archivo = input.files && input.files[0];
+                if (!archivo) return;
+                try { p.img = await aPortada(archivo); delete p.sin_foto; p.y = 30; vistaPrevia(); pintarPortadaHoja(); }
+                catch (e) { avisar(e.message, 'malo'); }
+            };
+            input.click();
+        };
+        cuerpo.querySelector('[data-o="galeria"]').onclick = () => elegir($('archivo-portada'));
+        cuerpo.querySelector('[data-o="camara"]').onclick = () => elegir($('camara-portada'));
+        cuerpo.querySelector('[data-o="perfil"]').onclick = () => {
+            if (!perfil) { avisar('Aún no tienes foto de perfil. Súbela en Mis datos.', 'malo'); return; }
+            delete p.img; delete p.sin_foto; vistaPrevia(); pintarPortadaHoja();
+        };
+        const quitar = cuerpo.querySelector('[data-o="quitar"]');
+        if (quitar) quitar.onclick = () => { delete p.img; p.sin_foto = true; vistaPrevia(); pintarPortadaHoja(); };
+    }
+
+    function pintar() {
+        capa.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === pestana));
+        if (pestana === 'portada') pintarPortadaHoja(); else pintarColores();
+    }
+    pintar();
+}
+
+// =======================================================================
+// PLAN DE TRABAJO: la semana en círculos (/api/plan/semana)
+// =======================================================================
+let semanaPlan = null;
+
+/* Del tono claro al acento y luego al oscuro: más shows, círculo más fuerte. */
+function tonosPlan() {
+    const c = T.leer().col;
+    const claroBase = T.claro(c.tarjetas) ? T.lerp(c.acento, '#FFFFFF', 0.72) : T.lerp(c.acento, c.tarjetas, 0.6);
+    const oscuro = T.lerp(c.acento, T.OSCURO, 0.5);
+    return [0, 1, 2, 3, 4, 5, 6].map((i) => (i <= 3 ? T.lerp(claroBase, c.acento, i / 3) : T.lerp(c.acento, oscuro, (i - 3) / 3)));
+}
+
+async function pintarPlan(soloColores) {
+    if (!soloColores || !semanaPlan) {
+        try { semanaPlan = await pedir('/api/plan/semana?indice=0'); }
+        catch (e) { $('plan-sello').textContent = 'Ábrelo aquí'; if (!semanaPlan) return; }
+    }
+    const dias = semanaPlan.dias || [];
+    const tonos = tonosPlan();
+    const total = dias.reduce((n, d) => n + ((d.resumen && d.resumen.bloques) || 0), 0);
+    $('plan-sello').textContent = total ? total + (total === 1 ? ' show' : ' shows') + ' esta semana' : 'Sin organizar';
+    $('plan-dias').innerHTML = dias.map((d) => {
+        const n = (d.resumen && d.resumen.bloques) || 0;
+        const tono = tonos[Math.min(6, n)];
+        return '<div class="' + (d.es_hoy ? 'hoy' : '') + '"><span class="l">' + escapar(d.inicial || (d.dia || '').charAt(0)) + '</span>' +
+            '<span class="c" style="background:' + tono + ';color:' + T.tinta(tono) + '" title="' + escapar(d.dia) + ': ' + n + ' shows">' +
+            escapar(d.dia_mes || '') + '</span></div>';
+    }).join('');
+}
+
+// =======================================================================
+// ESTADÍSTICAS USD (/api/nomina/mio): esta semana vs la anterior, por página.
+// La consulta es pesada: se guarda 30 minutos en el teléfono.
+// =======================================================================
+const CLAVE_STATS = 'pdz_stats_usd';
+const DURA_STATS = 30 * 60 * 1000;
+let statsDatos = null;
+
+function usd(n) {
+    return Number(n || 0).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function pintarEstadisticas(soloColores) {
+    if (!soloColores || !statsDatos) {
+        let guardado = null;
+        try { guardado = JSON.parse(localStorage.getItem(CLAVE_STATS) || 'null'); } catch (e) { guardado = null; }
+        const quien = localStorage.getItem('modelo_actual') || '';
+        if (guardado && guardado.quien === quien && Date.now() - guardado.cuando < DURA_STATS) {
+            statsDatos = guardado.datos;
+        } else {
+            try {
+                statsDatos = await pedir('/api/nomina/mio');
+                try { localStorage.setItem(CLAVE_STATS, JSON.stringify({ quien: quien, cuando: Date.now(), datos: statsDatos })); } catch (e) { /* sin espacio */ }
+            } catch (e) {
+                if (guardado && guardado.quien === quien) statsDatos = guardado.datos;
+                else { $('stats-nota').textContent = 'No se pudo cargar tu producido. Inténtalo más tarde.'; $('stats-nota').classList.remove('oculto'); return; }
+            }
+        }
+    }
+    const paginas = (statsDatos && statsDatos.paginas) || [];
+    const sem = (f, i) => ((f.semanas || [])[i]) || {};
+    const total = paginas.reduce((n, f) => n + (sem(f, 0).ok ? Number(sem(f, 0).usd || 0) : 0), 0);
+    const antes = paginas.reduce((n, f) => n + (sem(f, 1).ok ? Number(sem(f, 1).usd || 0) : 0), 0);
+    $('stats-cifra').innerHTML = escapar(usd(total)) + ' <small>USD</small> <span>esta semana</span>';
+    const variacion = $('stats-var');
+    if (antes > 0) {
+        const pct = Math.round(((total - antes) / antes) * 100);
+        variacion.textContent = (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + ' %';
+        variacion.className = 'var ' + (pct >= 0 ? 'sube' : 'baja');
+        variacion.title = 'Frente a la semana pasada (' + usd(antes) + ' USD)';
+    } else variacion.className = 'var oculto';
+    const nota = $('stats-nota');
+    if (!paginas.length) {
+        $('stats-barras').innerHTML = ''; $('stats-rotulos').innerHTML = '';
+        nota.textContent = 'Todavía no hay producido para mostrar.'; nota.classList.remove('oculto');
+        return;
+    }
+    nota.classList.add('oculto');
+    const valores = paginas.map((f) => (sem(f, 0).ok ? Number(sem(f, 0).usd || 0) : 0));
+    const mayor = Math.max.apply(null, valores.concat([1]));
+    $('stats-barras').innerHTML = valores.map((v) =>
+        '<div class="' + (v === mayor && v > 0 ? 'max' : '') + '" style="height:' + Math.max(4, Math.round((v / mayor) * 100)) + '%" title="' + usd(v) + ' USD"></div>').join('');
+    $('stats-rotulos').innerHTML = paginas.map((f) => '<span>' + escapar(f.pagina || f.nick || '') + '</span>').join('');
+}
+
+// =======================================================================
+// NOVEDADES: noticias ancladas + capacitaciones y reuniones
+// =======================================================================
+let filtroNov = 'todas';
+let actividades = [];
+
+function filaActividad(a) {
+    const tipo = a.tipo === 'modelos' ? 'Reunión' : a.tipo === 'privada' ? 'Reunión privada' : 'Reunión general';
+    const quien = a.responsable ? 'Con ' + a.responsable + (a.tipo === 'modelos' ? (a.para_mi ? ' · es para ti' : ' · puedes ir de refuerzo') : '') : '';
+    return '<div class="act"><span class="ic">' + escapar(a.icono || '🗓️') + '</span><span class="cuerpo">' +
+        '<span class="caps tipo">' + escapar(tipo) + '</span><span class="cuando"> · ' + escapar(a.cuando || '') + '</span>' +
+        '<h4>' + escapar(a.titulo || '') + '</h4>' +
+        (quien ? '<p>' + escapar(quien) + '</p>' : '') +
+        (a.descripcion ? '<p>' + escapar(a.descripcion) + '</p>' : '') +
+        (a.meet ? '<a class="meet" target="_blank" rel="noopener" href="' + escapar(a.meet) + '">🎥 Entrar a la reunión</a>' : '') +
+        '</span>' + ((a.nuevo || a.pronto) ? '<span class="punto" role="img" aria-label="Nueva"></span>' : '') + '</div>';
+}
+
+function revisarNovedades() {
+    const noticias = $('noticias-inicio');
+    const lista = $('lista-actividades');
+    lista.innerHTML = actividades.slice(0, 6).map(filaActividad).join('');
+    const hayNoticias = !!noticias.querySelector('.pub-noticia');
+    noticias.classList.toggle('oculto', filtroNov === 'reuniones');
+    lista.classList.toggle('oculto', filtroNov === 'noticias' || !actividades.length);
+    const visibles = (filtroNov !== 'reuniones' && hayNoticias) || (filtroNov !== 'noticias' && actividades.length);
+    $('nov-vacio').classList.toggle('oculto', !!visibles);
+    const nuevas = noticias.querySelectorAll('.pub-noticia:not(.hecha)').length + actividades.filter((a) => a.nuevo || a.pronto).length;
+    $('nov-nuevas').textContent = nuevas + (nuevas === 1 ? ' nueva' : ' nuevas');
+    $('nov-nuevas').classList.toggle('oculto', !nuevas);
+}
+
+$('nov-filtros').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+        filtroNov = b.dataset.f;
+        $('nov-filtros').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        revisarNovedades();
+    };
+});
+
 // Las capacitaciones y reuniones del cronograma, con la hora y quién la da.
 document.addEventListener('paradise:actividades', (e) => {
-    const lista = (e.detail || []).slice(0, 6);
-    $('actividades-inicio').classList.toggle('oculto', !lista.length);
-    $('lista-actividades').innerHTML = lista.map(PARADISE_BARRA.tarjetaActividad).join('');
+    actividades = e.detail || [];
+    revisarNovedades();
 });
 // Si la barra las trajo antes de que este archivo cargara.
 (function () {
     const ya = PARADISE_BARRA.actividades() || [];
     if (ya.length) document.dispatchEvent(new CustomEvent('paradise:actividades', { detail: ya }));
 })();
+
+// Nohe-IA: la misma regla de la barra de abajo (/api/nohe/estado).
+function pintarNohe(activo) { $('nohe').classList.toggle('oculto', !activo); }
+try { pintarNohe(localStorage.getItem('pdz_nohe_activo') === '1'); } catch (e) { pintarNohe(false); }
+document.addEventListener('paradise:nohe', (e) => pintarNohe(!!e.detail));
+
+$('btn-portada').onclick = () => abrirPersonalizar('portada');
+$('btn-colores').onclick = () => abrirPersonalizar('colores');
+pintarSaludo();
+pintarPortada();
+
 
 PARADISE_BARRA.ponerExtra(() => {
     const espera = (estado.datos && estado.datos.turnos && estado.datos.turnos.en_espera) || 0;

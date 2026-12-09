@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Psicología · PARADISE</title>
 
@@ -27,13 +28,13 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --mid:        #d9b44a;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --mid:        var(--t-acento, #d9b44a);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 16px;
 }
 * { box-sizing: border-box; }
@@ -50,22 +51,22 @@ body {
 
 .pronto {
     position: relative; overflow: hidden; text-align: center;
-    background: radial-gradient(120% 90% at 50% 0%, rgba(217,180,74,.14) 0%, rgba(20,20,22,.96) 55%), var(--panel);
-    border: 1px solid rgba(217,180,74,.45); border-radius: 22px;
+    background: radial-gradient(120% 90% at 50% 0%, rgba(var(--t-acento-rgb, 217, 180, 74), .14) 0%, var(--t-tarjeta-velo, rgba(20,20,22,.96)) 55%), var(--panel);
+    border: 1px solid rgba(var(--t-acento-rgb, 217, 180, 74), .45); border-radius: 22px;
     padding: 34px 22px 30px; margin-top: 10px;
     box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(246,227,161,.08);
 }
 .pronto .halo {
     width: 150px; height: 150px; margin: 0 auto 18px; border-radius: 50%;
     display: grid; place-items: center;
-    background: radial-gradient(circle, rgba(217,180,74,.20) 0%, rgba(217,180,74,0) 70%);
+    background: radial-gradient(circle, rgba(var(--t-acento-rgb, 217, 180, 74), .20) 0%, rgba(var(--t-acento-rgb, 217, 180, 74), 0) 70%);
     animation: latido 3.2s ease-in-out infinite;
 }
 .pronto .halo img { width: 118px; height: 118px; object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
 @keyframes latido { 50% { transform: scale(1.04); } }
 .pronto .etiqueta {
     display: inline-block; padding: 6px 16px; border-radius: 999px;
-    background: var(--degradado); color: #1a1405;
+    background: var(--degradado); color: var(--t-sobre-acento, #1a1405);
     font-size: 12px; font-weight: 700; letter-spacing: 2.5px; text-transform: uppercase;
 }
 .pronto h1 {
@@ -81,25 +82,27 @@ body {
 .pronto .foto {
     display: block; width: 100%; max-width: 300px; margin: 0 auto 20px;
     aspect-ratio: 640 / 1138; height: auto; object-fit: cover;
-    border-radius: 18px; border: 1px solid rgba(217,180,74,.55);
+    border-radius: 18px; border: 1px solid rgba(var(--t-acento-rgb, 217, 180, 74), .55);
     box-shadow: 0 14px 34px rgba(0,0,0,.55);
 }
 .pronto .quien { margin: 0 0 12px; font-size: 13px; color: var(--mid); letter-spacing: .4px; }
 .pronto .whatsapp {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     margin: 22px auto 0; padding: 14px 24px; border-radius: 999px;
-    background: var(--degradado); color: #1a1405; text-decoration: none;
+    background: var(--degradado); color: var(--t-sobre-acento, #1a1405); text-decoration: none;
     font-size: 15px; font-weight: 700; letter-spacing: .2px;
-    box-shadow: 0 10px 24px rgba(217,180,74,.25);
+    box-shadow: 0 10px 24px rgba(var(--t-acento-rgb, 217, 180, 74), .25);
     transition: transform .15s ease, box-shadow .15s ease;
 }
-.pronto .whatsapp:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(217,180,74,.35); }
+.pronto .whatsapp:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(var(--t-acento-rgb, 217, 180, 74), .35); }
 .pronto .whatsapp:active { transform: translateY(0); }
 .pronto .whatsapp svg { width: 22px; height: 22px; flex: none; }
 .pronto .numero { margin: 10px 0 0; font-size: 12.5px; color: var(--tenue); }
 @media (prefers-reduced-motion: reduce) { .pronto .halo { animation: none; } }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 
 <body>

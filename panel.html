@@ -3,13 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Mi panel · PARADISE</title>
 
 <!--
-  INICIO DE LA MODELO (rediseño 2026-11-15)
-  =========================================
-  Lo primero que ve al entrar, en negro y dorado:
+  INICIO DE LA MODELO (rediseño cobre 2026-12-09, aprobado por Leonardo)
+  ======================================================================
+  Portada que ella elige (botón «Portada») y colores de TODA la web (botón
+  «Colores», js/tema.js + css/tema_modelo.css). Luego: Nohe-IA con borde de
+  colores que gira, Plan de trabajo de la semana (círculos), Estadísticas USD
+  (de /api/nomina/mio, guardadas 30 min en el teléfono), accesos (Convenios,
+  SexShop, Capacitaciones, Rank, Psicología), Bitácora y Novedades (noticias
+  ancladas + capacitaciones y reuniones). js/panel.js lo pinta todo.
+
+  Antes (2026-11-15), en negro y dorado:
 
     · seis mosaicos: Plan de Trabajo, Convenios, SexShop, Capacitaciones,
       Bitácora y Rank (cada uno abre su página);
@@ -39,100 +47,305 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --apagado:    #6f6c62;
-    --soft:       #f3d98b;
-    --verde:      #f3d98b;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
     --rojo:       #ef4444;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
-    --radio: 16px;
+    --radio: 22px;
 }
-
 * { box-sizing: border-box; }
-
 body {
-    margin: 0; background: var(--fondo); color: var(--texto);
-    font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    padding-bottom: 110px;
+    margin: 0; color: var(--texto); -webkit-font-smoothing: antialiased;
+    font-family: 'Manrope', 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    padding-bottom: 120px;
 }
 button { font-family: inherit; cursor: pointer; }
 .oculto { display: none !important; }
+.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.caps { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
 
-.contenido { padding: 14px 14px 0; max-width: 760px; margin: 0 auto; }
-
-.tarjeta {
-    background: rgba(8, 8, 10, .82); border: 1px solid var(--borde);
-    border-radius: var(--radio); padding: 16px;
+/* ------------------------------------------------------------ portada */
+.portada { position: relative; height: 250px; max-width: 760px; margin: 0 auto; }
+.portada .foto {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
 }
+.portada.con-foto::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 150px; background: linear-gradient(180deg, rgba(43,33,30,.45), transparent); z-index: 0; }
+.portada .saludo { z-index: 1; position: absolute; left: 20px; top: 28px; right: 20px; color: var(--t-cabecera-texto, #fff); }
+.portada.con-foto .saludo { text-shadow: 0 1px 12px rgba(0,0,0,.35); color: #fff; }
+.portada .saludo h1 { margin: 0; font: italic 500 38px/1.05 'Fraunces', Georgia, serif; }
+.portada .saludo .caps { margin-top: 6px; opacity: .9; }
+.portada .botones { position: absolute; right: 16px; bottom: 40px; display: flex; gap: 8px; }
+.pildora {
+    height: 36px; padding: 0 12px; border-radius: 999px; border: 0; background: rgba(255,255,255,.9); color: #2B211E;
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; box-shadow: 0 6px 16px -8px rgba(43,33,30,.5);
+}
+.pildora .ico { color: #7E4321; }
+.pildora .muestra { width: 16px; height: 16px; border-radius: 50%; background: var(--t-fondo); box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #7E4321; }
+
+.contenido { padding: 0 16px; max-width: 760px; margin: -18px auto 0; position: relative; display: flex; flex-direction: column; gap: 18px; }
+.card { background: var(--t-tarjeta, #141416); border-radius: var(--radio); box-shadow: var(--t-sombra); color: var(--texto); }
+.cab-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cab-card .izq { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chipico { width: 36px; height: 36px; border-radius: 12px; background: var(--t-acento-velo); color: var(--t-acento-texto); display: grid; place-items: center; flex: none; }
+.titulo-card { font-size: 16px; font-weight: 800; }
+.sello { font-size: 11px; font-weight: 700; color: var(--t-acento-texto); background: var(--t-acento-velo); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+.sobre-fondo { color: var(--t-fondo-texto); }
+
+/* ------------------------------------------------------------ Nohe-IA */
+@property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+.borde-ia { background: conic-gradient(from var(--ang), #FF4D8D, #FF9A3C, #FFE14D, #3DDC97, #3EC6FF, #8B5CFF, #FF4D8D); animation: giro-ia 3.2s linear infinite; }
+@keyframes giro-ia { to { --ang: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .borde-ia { animation: none; } }
+.nohe { position: relative; border-radius: 999px; padding: 3px; display: block; text-decoration: none; }
+.nohe .borde-ia { position: absolute; inset: 0; border-radius: 999px; }
+.nohe .borde-ia.difusa { inset: -2px; filter: blur(12px); opacity: .6; }
+.nohe .boton {
+    position: relative; background: var(--t-tarjeta, #141416); border-radius: 999px; height: 68px; display: flex; align-items: center;
+    gap: 10px; padding: 0 8px 0 22px; text-align: center; box-shadow: 0 14px 28px -14px rgba(43,33,30,.55);
+}
+.nohe .txt { flex: 1; min-width: 0; }
+.nohe b { display: block; font-size: 18px; font-weight: 800; color: var(--texto); letter-spacing: -.01em; }
+.nohe small { display: block; font-size: 12.5px; font-weight: 600; color: var(--tenue); margin-top: 2px; }
+.nohe .circulo { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--t-sobre-acento); flex: none; }
+
+/* ------------------------------------------------------------ plan */
+.plan { padding: 18px 16px 20px; display: block; text-decoration: none; }
+.dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; margin-top: 16px; }
+.dias div { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.dias .l { font-size: 11px; font-weight: 700; color: var(--tenue); }
+.dias .hoy .l { color: var(--t-acento-texto); }
+.dias .c { width: 38px; height: 38px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.dias .hoy .c { box-shadow: 0 0 0 3px var(--t-tarjeta), 0 0 0 5px var(--t-acento); }
+
+/* ------------------------------------------------------------ estadísticas */
+.stats { padding: 18px; }
+.stats .cifra { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin-top: 10px; }
+.stats .cifra small { font-size: 15px; font-weight: 700; color: var(--tenue); }
+.stats .cifra span { font-size: 12px; font-weight: 600; color: var(--tenue); letter-spacing: 0; }
+.var { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
+.var.sube { color: #2F6B45; background: #E5F1E8; }
+.var.baja { color: #9A3B2E; background: #F6E3DF; }
+.barras { display: flex; align-items: flex-end; justify-content: center; gap: 14px; height: 110px; margin-top: 14px; border-bottom: 1px solid var(--borde); }
+.barras div { flex: 1; max-width: 56px; border-radius: 10px 10px 4px 4px; background: rgba(var(--t-acento-rgb), .28); min-height: 4px; }
+.barras div.max { background: var(--t-acento); }
+.rotulos { display: flex; justify-content: center; gap: 14px; margin-top: 8px; }
+.rotulos span { flex: 1; max-width: 56px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
+
+/* ------------------------------------------------------------ accesos */
+.accesos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.acceso { padding: 16px; text-align: left; display: flex; flex-direction: column; gap: 10px; text-decoration: none; position: relative; }
+.acceso.ancho { grid-column: span 2; flex-direction: row; align-items: center; gap: 14px; }
+.acceso .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--t-sobre-acento); flex: none; position: relative; }
+.acceso .ic b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-weight: 800; }
+.acceso h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--texto); }
+.acceso p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--tenue); }
+.acceso .mas { margin-left: auto; color: var(--t-acento-texto); }
+
+/* ------------------------------------------------------------ bitácora */
+.seccion { margin: 6px 4px 10px; }
+.bitacora { width: 100%; border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px; text-decoration: none;
+    background: var(--t-bit); color: var(--t-bit-texto); box-shadow: 0 14px 28px -16px rgba(43,33,30,.6); }
+.bitacora .chip { width: 48px; height: 48px; border-radius: 50%; background: var(--t-bit-chip); display: grid; place-items: center; flex: none; }
+.bitacora .chip.chico { width: 44px; height: 44px; }
+.bitacora b { display: block; font-size: 16px; font-weight: 800; }
+.bitacora small { display: block; font-size: 12px; margin-top: 3px; }
+
+/* ------------------------------------------------------------ novedades */
+.cab-nov { display: flex; align-items: baseline; justify-content: space-between; margin: 6px 4px 12px; }
+.cab-nov h2 { margin: 0; font: italic 500 26px 'Fraunces', Georgia, serif; color: var(--t-fondo-texto); }
+.nuevas { font-size: 11px; font-weight: 800; color: var(--t-sobre-acento); background: var(--t-acento); border-radius: 999px; padding: 3px 8px; margin-left: 10px; }
+.filtros { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 12px; padding: 0 16px; }
+.filtros::-webkit-scrollbar { display: none; }
+.filtros button { border: 1px solid var(--borde); background: var(--t-tarjeta); color: var(--texto); border-radius: 999px; padding: 0 14px; height: 34px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.filtros button.on { background: var(--t-barra); color: var(--t-barra-activo); border-color: var(--t-barra); }
+#noticias-inicio { margin-top: 0; }
+/* La primera noticia va destacada en el color acento. */
+#noticias-inicio .pub-noticia { border: 0; border-radius: 22px; box-shadow: var(--t-sombra); background: var(--t-tarjeta); }
+#noticias-inicio .pub-noticia:first-child:not(.hecha) {
+    background-color: var(--t-acento); color: var(--t-sobre-acento);
+    background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.08) 1px, transparent 1.4px);
+    background-size: 7px 7px, 11px 11px; --oro-claro: var(--t-sobre-acento); --t-tenue: var(--t-sobre-acento);
+}
+#noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-texto, #noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-meta { color: var(--t-sobre-acento); opacity: .9; }
+#noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-sello { background: var(--t-sobre-acento); color: var(--t-acento); }
+#noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-pregunta { background: var(--t-anillo); border-color: var(--t-anillo); }
+#noticias-inicio .pub-noticia:first-child:not(.hecha) .pd-boton { background: var(--t-sobre-acento); color: var(--t-acento); }
+#noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-recurso { color: var(--t-sobre-acento); border-color: var(--t-anillo); }
+.lista-act { padding: 4px 0; margin-top: 12px; }
+.lista-act:empty { display: none; }
+.act { display: flex; gap: 14px; padding: 14px 16px; color: var(--texto); text-decoration: none; }
+.act + .act { border-top: 1px solid var(--borde); }
+.act .ic { width: 44px; height: 44px; border-radius: 14px; background: var(--t-acento-velo); display: grid; place-items: center; flex: none; font-size: 20px; }
+.act .cuerpo { flex: 1; min-width: 0; }
+.act .tipo { font-size: 10px; color: var(--t-acento-texto); }
+.act .cuando { font-size: 11px; color: var(--tenue); }
+.act h4 { margin: 3px 0 0; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.act p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--tenue); }
+.act a.meet { display: inline-block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: var(--t-acento-texto); }
+.act .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--t-acento); margin-top: 6px; flex: none; }
+.vacio-nov { padding: 18px; font-size: 13px; line-height: 1.5; color: var(--tenue); text-align: center; }
+
+/* ------------------------------------------------------------ hoja «Personaliza tu inicio» */
+.hp-velo { position: fixed; inset: 0; background: rgba(43,33,30,.32); z-index: 2000; }
+.hp { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2001; max-height: 92vh; overflow-y: auto; background: #F6F1EA; color: #2B211E;
+    border-radius: 30px 30px 0 0; padding: 10px 20px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 40px -20px rgba(0,0,0,.5); font-family: 'Manrope', sans-serif; }
+@media (min-width: 760px) { .hp { left: 50%; transform: translateX(-50%); width: 480px; } }
+.hp .asa { width: 44px; height: 5px; border-radius: 3px; background: #D8C8B7; margin: 0 auto 12px; }
+.hp .cab { display: flex; align-items: center; justify-content: space-between; }
+.hp .cab h3 { margin: 0; font: italic 500 25px 'Fraunces', Georgia, serif; }
+.hp .x { width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; color: #2B211E; box-shadow: 0 4px 10px -6px rgba(43,33,30,.4); }
+.hp .tabs { display: flex; gap: 4px; background: #EADFD2; border-radius: 14px; padding: 4px; margin-top: 12px; }
+.hp .tabs button { flex: 1; height: 38px; border: 0; border-radius: 11px; font-size: 13px; font-weight: 700; background: transparent; color: #2B211E; }
+.hp .tabs button.on { background: #fff; }
+.hp .ayuda { font-size: 12.5px; color: #5B4538; margin-top: 10px; line-height: 1.45; }
+.hp .temas { display: flex; justify-content: space-between; margin-top: 12px; }
+.hp .temas div { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 60px; font-size: 11px; font-weight: 700; color: #5B4538; }
+.hp .temas button { width: 44px; height: 44px; border-radius: 50%; border: 0; box-shadow: 0 2px 6px rgba(43,33,30,.25); }
+.hp .temas button.on { box-shadow: 0 0 0 3px #F6F1EA, 0 0 0 5px #A8602F; }
+.hp .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.hp .campos label { display: flex; flex-direction: column; gap: 4px; }
+.hp .campos .caps { font-size: 10px; color: #5B4538; letter-spacing: .12em; }
+.hp .campo { height: 44px; border-radius: 14px; background: #fff; border: 1.5px solid transparent; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+.hp .campo.malo { border-color: #C0392B; }
+.hp .campo input[type=color] { width: 28px; height: 28px; border: 0; padding: 0; background: none; flex: none; }
+.hp .campo input[type=text] { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 600 13.5px ui-monospace, Menlo, monospace; color: #2B211E; text-transform: uppercase; }
+.hp .campo .aa { font-size: 10px; font-weight: 800; padding: 3px 6px; border-radius: 6px; flex: none; }
+.hp .fila-flor { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; height: 44px; padding: 0 14px; border-radius: 14px; background: #fff; font-size: 13px; font-weight: 700; }
+.hp .fila-flor input { width: 22px; height: 22px; accent-color: #A8602F; }
+.hp .previa { position: relative; height: 150px; border-radius: 20px; margin-top: 14px; overflow: hidden; background: #E8DCCD; }
+.hp .previa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hp .previa span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12.5px; font-weight: 700; color: #7A685C; }
+.hp .encuadre { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12px; font-weight: 700; color: #7A685C; }
+.hp .encuadre input { flex: 1; accent-color: #A8602F; }
+.hp .origenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.hp .origenes button { height: 80px; border-radius: 18px; border: 2px solid transparent; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 700; color: #2B211E; }
+.hp .origenes .ico { color: #A8602F; }
+.hp .acciones { display: flex; gap: 10px; margin-top: 20px; }
+.hp .acciones button { flex: 1; height: 52px; border-radius: 16px; font-size: 14px; font-weight: 700; }
+.hp .restablecer { border: 1px solid #D8C8B7; background: transparent; color: #2B211E; }
+.hp .guardar { flex: 1.6 !important; border: 0; background: #2B211E; color: #F6F1EA; font-weight: 800 !important; }
+.hp .nota { font-size: 11.5px; color: #7A685C; margin-top: 10px; line-height: 1.45; }
 
 .sugerencia-clave {
-    margin-bottom: 14px; background: rgba(251, 191, 36, .1);
-    border: 1px solid rgba(251, 191, 36, .35); border-radius: 14px; padding: 13px 15px;
-    font-size: 13px; line-height: 1.45; color: #fde68a;
+    background: var(--t-tarjeta); box-shadow: var(--t-sombra); border-radius: 18px; padding: 13px 15px;
+    font-size: 13px; line-height: 1.45; color: var(--texto);
 }
-.sugerencia-clave button {
-    background: none; border: 0; color: #fff; text-decoration: underline;
-    font-size: 13px; padding: 0; margin-top: 6px;
-}
-
+.sugerencia-clave button { background: none; border: 0; color: var(--t-acento-texto); text-decoration: underline; font-size: 13px; font-weight: 700; padding: 0; margin-top: 6px; }
 .aviso {
     position: fixed; left: 16px; right: 16px; bottom: 160px; z-index: 70;
-    background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 14px;
-    padding: 13px 15px; font-size: 14px; line-height: 1.4;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+    background: var(--t-tarjeta); color: var(--texto); border: 1px solid var(--borde); border-radius: 14px;
+    padding: 13px 15px; font-size: 14px; line-height: 1.4; box-shadow: 0 16px 40px rgba(0, 0, 0, .3);
 }
 .aviso.malo { border-color: rgba(239, 68, 68, .55); }
-.aviso.bueno { border-color: rgba(217, 180, 74, .6); }
 @media (min-width: 760px) { .aviso { left: 50%; transform: translateX(-50%); width: 460px; } }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 <link rel="stylesheet" href="css/publicaciones.css">
 </head>
 
 <body class="pd-inicio">
 
+<!-- PORTADA: la elige ella (localStorage pdz_portada); si no, su foto de perfil. -->
+<section class="portada" id="portada">
+    <img class="foto oculto" id="portada-foto" alt="">
+    <div class="saludo">
+        <h1 id="saludo">Hola</h1>
+        <div class="caps" id="fecha-hoy"></div>
+    </div>
+    <div class="botones">
+        <button class="pildora" id="btn-portada"><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></svg>Portada</button>
+        <button class="pildora" id="btn-colores"><span class="muestra"></span>Colores</button>
+    </div>
+</section>
+
 <main class="contenido">
     <div id="aviso-clave"></div>
 
-    <section class="pd-mosaicos">
-        <a class="pd-mosaico" href="plan.html">
-            <span class="ic"><img src="img/plan-de-trabajo.png" alt=""></span>
-            <h3>Plan de Trabajo</h3><p>Organiza tus shows</p></a>
-        <a class="pd-mosaico" href="convenios.html">
-            <span class="ic"><img src="img/convenios.png" alt=""></span>
-            <h3>Convenios</h3><p>Descuentos especiales Paradise</p></a>
-        <a class="pd-mosaico" href="sexshop.html">
-            <span class="ic"><img src="img/sexshop.png" alt=""></span>
-            <h3>SexShop</h3><p>Solicita nuestros productos</p></a>
-        <a class="pd-mosaico" href="capacitaciones.html">
-            <span class="ic"><img src="img/capacitaciones.png" alt=""></span>
-            <h3>Capacitaciones</h3><p>Tips de las mejores modelos</p></a>
-        <a class="pd-mosaico" href="bitacora.html">
-            <span class="ic"><img src="img/bloc-de-notas.png" alt=""></span>
-            <h3>Bitacora</h3><p>Revisa las observaciones de tu manager</p></a>
-        <a class="pd-mosaico" href="rank.html">
-            <span class="ic"><img src="img/rank.png" alt=""><span class="rank-num" id="rank-num"></span></span>
-            <h3>Rank</h3><p>Tu posición en la semana pasada</p></a>
-        <a class="pd-mosaico" href="psicologia.html">
-            <span class="ic"><img src="img/psicologia.png" alt=""></span>
+    <!-- NOHE-IA (sale solo si /api/nohe/estado la tiene activa) -->
+    <a class="nohe oculto" id="nohe" href="nohe.html">
+        <span class="borde-ia difusa" aria-hidden="true"></span>
+        <span class="borde-ia" aria-hidden="true"></span>
+        <span class="boton">
+            <span class="txt"><b>Pregúntale a Nohe-IA</b><small>¿Tengo dudas con mi pago?</small></span>
+            <span class="circulo tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M14 3h2"/><path d="M15 2v4"/><path d="M18.419 14A8 8 0 1 1 10 3.062"/><path d="M19 6v4"/><path d="m21 21-4.34-4.34"/><path d="M21 8h-4"/></svg></span>
+        </span>
+    </a>
+
+    <!-- PLAN DE TRABAJO de esta semana (/api/plan/semana) -->
+    <a class="card plan" href="plan.html">
+        <div class="cab-card">
+            <div class="izq"><span class="chipico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M12 2v4"/><path d="M16 2v4"/><rect width="16" height="18" x="4" y="4" rx="2"/><path d="M8 10h6"/><path d="M8 14h8"/><path d="M8 18h5"/></svg></span>
+            <span class="titulo-card">Plan de trabajo</span></div>
+            <span class="sello" id="plan-sello">Cargando…</span>
+        </div>
+        <div class="dias" id="plan-dias"></div>
+    </a>
+
+    <!-- ESTADÍSTICAS USD (/api/nomina/mio, guardadas 30 min) -->
+    <div class="card stats" id="stats">
+        <div class="cab-card">
+            <div class="izq"><span class="chipico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></span>
+            <span class="caps" style="color:var(--tenue)">Estadísticas USD</span></div>
+            <span class="var oculto" id="stats-var"></span>
+        </div>
+        <div class="cifra" id="stats-cifra">— <small>USD</small> <span>esta semana</span></div>
+        <div class="barras" id="stats-barras"></div>
+        <div class="rotulos" id="stats-rotulos"></div>
+        <div class="nota oculto" id="stats-nota"></div>
+    </div>
+
+    <!-- ACCESOS -->
+    <section class="accesos">
+        <a class="card acceso" href="convenios.html">
+            <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></span>
+            <h3>Convenios</h3><p>Disfruta los beneficios por ser Modelo Paradise</p></a>
+        <a class="card acceso" href="sexshop.html">
+            <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></span>
+            <h3>SexShop</h3><p>Entra a la tienda y pide lo que más te guste</p></a>
+        <a class="card acceso ancho" href="capacitaciones.html">
+            <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>
+            <span style="flex:1;min-width:0"><h3>Capacitaciones</h3><p>Revisa los tips y consejos de las mejores</p></span>
+            <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+        <a class="card acceso" href="rank.html">
+            <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/></svg><b id="rank-num"></b></span>
+            <h3>Rank</h3><p id="rank-txt">Tu posición en la semana pasada</p></a>
+        <a class="card acceso" href="psicologia.html">
+            <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
             <h3>Psicología</h3><p>Agéndate para recibir acompañamiento</p></a>
     </section>
 
-    <!-- 📰 Noticias ancladas (Admin › Monitoría › Publicaciones, js/publicaciones.js) -->
-    <section id="noticias-inicio" class="pub-noticias"></section>
-
-    <!-- Capacitaciones y reuniones generales del cronograma (js/barra_modelo.js) -->
-    <div id="actividades-inicio" class="tarjeta oculto" style="margin:14px 0 0">
-        <h2 style="margin:0 0 4px;font-size:16px;font-weight:500">🗓️ Capacitaciones y reuniones</h2>
-        <div style="font-size:12px;color:var(--tenue);margin-bottom:10px">Ir es opcional: sirven de refuerzo.</div>
-        <div id="lista-actividades"></div>
+    <!-- BITÁCORA -->
+    <div>
+        <div class="caps seccion sobre-fondo">Sigue tu proceso</div>
+        <a class="bitacora" href="bitacora.html">
+            <span class="chip"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></svg></span>
+            <span style="flex:1;min-width:0"><b>Bitácora</b><small>Revisa las observaciones y tareas pendientes</small></span>
+            <span class="chip chico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
+        </a>
     </div>
+
+    <!-- NOVEDADES: noticias ancladas (js/publicaciones.js) + capacitaciones y reuniones (js/barra_modelo.js) -->
+    <section>
+        <div class="cab-nov">
+            <div style="display:flex;align-items:baseline"><h2>Novedades</h2><span class="nuevas oculto" id="nov-nuevas"></span></div>
+        </div>
+        <div class="filtros" id="nov-filtros">
+            <button class="on" data-f="todas">Todas</button>
+            <button data-f="noticias">Noticias</button>
+            <button data-f="reuniones">Capacitaciones y reuniones</button>
+        </div>
+        <section id="noticias-inicio" class="pub-noticias"></section>
+        <div class="card lista-act" id="lista-actividades"></div>
+        <div class="card vacio-nov oculto" id="nov-vacio">Aquí verás las noticias del estudio y las próximas capacitaciones y reuniones.</div>
+    </section>
 </main>
 
 <!-- La barra vieja: escondida, js/barra_modelo.js pone la nueva. -->
@@ -142,6 +355,8 @@ button { font-family: inherit; cursor: pointer; }
 </nav>
 
 <div id="capas"></div>
+<input type="file" id="archivo-portada" accept="image/*" class="oculto">
+<input type="file" id="camara-portada" accept="image/*" capture="environment" class="oculto">
 
 <script src="js/config.js"></script>
 <script src="js/push.js"></script>

@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Nohe-IA · PARADISE</title>
 
@@ -27,22 +28,22 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --apagado:    #6f6c62;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
 
-    --violeta:    #c9982e;
-    --magenta:    #f3d98b;
-    --soft:       #f6ecc8;
-    --verde:      #f3d98b;
+    --violeta:    var(--t-acento, #c9982e);
+    --magenta:    var(--t-acento-texto, #f3d98b);
+    --soft:       var(--t-acento-texto, #f6ecc8);
+    --verde:      var(--t-acento-texto, #f3d98b);
     --rojo:       #ef4444;
     --ambar:      #fbbf24;
 
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 18px;
 }
 
@@ -61,7 +62,7 @@ button { font-family: inherit; cursor: pointer; }
 .barra { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; }
 .marca {
     width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
-    background: var(--degradado); font-size: 19px; box-shadow: 0 8px 20px rgba(217, 180, 74, .35); color: #1a1404; }
+    background: var(--degradado); font-size: 19px; box-shadow: 0 8px 20px rgba(var(--t-acento-rgb, 217, 180, 74), .35); color: var(--t-sobre-acento, #1a1404); }
 .barra .derecha { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .redondo {
     width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
@@ -75,7 +76,7 @@ button { font-family: inherit; cursor: pointer; }
 .navegacion {
     position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
     z-index: 30; background: var(--degradado); border-radius: 20px;
-    display: flex; padding: 10px 4px; box-shadow: 0 14px 34px rgba(217, 180, 74, .4); color: #1a1404; }
+    display: flex; padding: 10px 4px; box-shadow: 0 14px 34px rgba(var(--t-acento-rgb, 217, 180, 74), .4); color: var(--t-sobre-acento, #1a1404); }
 @media (min-width: 760px) { .navegacion { left: 50%; transform: translateX(-50%); width: 500px; } }
 .navegacion button {
     flex: 1; min-width: 0; background: none; border: 0; color: rgba(255, 255, 255, .78);
@@ -95,11 +96,13 @@ button { font-family: inherit; cursor: pointer; }
     box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
 }
 .aviso.malo { border-color: rgba(239, 68, 68, .55); }
-.aviso.bueno { border-color: rgba(243, 217, 139, .5); }
+.aviso.bueno { border-color: rgba(var(--t-acento-rgb, 243, 217, 139), .5); }
 @media (min-width: 760px) { .aviso { left: 50%; transform: translateX(-50%); width: 460px; } }
 
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 
 <body>

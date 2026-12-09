@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
 <meta name="theme-color" content="#050506">
 <title>Tus datos · PARADISE</title>
 
@@ -33,16 +34,16 @@
 
 <style>
 :root {
-    --fondo:      #0a0a0b;
-    --panel:      #141416;
-    --panel-alto: #1a1a1d;
-    --borde:      #34322b;
-    --texto:      #f4f1e8;
-    --tenue:      #a9a595;
-    --violeta:    #c9982e;
-    --verde:      #f3d98b;
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --violeta:    var(--t-acento, #c9982e);
+    --verde:      var(--t-acento-texto, #f3d98b);
     --rojo:       #ef4444;
-    --degradado: linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
     --radio: 18px;
 }
 * { box-sizing: border-box; }
@@ -59,7 +60,7 @@ button { cursor: pointer; }
 .barra { display: flex; align-items: center; gap: 12px; padding: 16px 18px 6px; max-width: 640px; margin: 0 auto; }
 .marca {
     width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
-    background: var(--degradado); font-size: 19px; font-weight: 700; color: #1a1404; }
+    background: var(--degradado); font-size: 19px; font-weight: 700; color: var(--t-sobre-acento, #1a1404); }
 .barra .enlace {
     margin-left: auto; background: var(--panel-alto); border: 1px solid var(--borde);
     color: var(--texto); border-radius: 12px; padding: 9px 14px; font-size: 13px; text-decoration: none;
@@ -89,7 +90,7 @@ h1 { margin: 10px 0 4px; font-size: 22px; letter-spacing: -.3px; }
 
 .principal {
     width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--degradado);
-    font-size: 15px; font-weight: 600; color: #1a1404; }
+    font-size: 15px; font-weight: 600; color: var(--t-sobre-acento, #1a1404); }
 .principal:disabled { opacity: .55; cursor: default; }
 
 .foto {
@@ -109,7 +110,7 @@ h1 { margin: 10px 0 4px; font-size: 22px; letter-spacing: -.3px; }
 }
 .foto .botones button:disabled { opacity: .5; }
 .barrita { height: 4px; border-radius: 4px; background: var(--borde); margin-top: 6px; overflow: hidden; }
-.barrita div { height: 100%; width: 0; background: var(--degradado); transition: width .2s; color: #1a1404; }
+.barrita div { height: 100%; width: 0; background: var(--degradado); transition: width .2s; color: var(--t-sobre-acento, #1a1404); }
 
 .avatar {
     width: 64px; height: 64px; border-radius: 50%; flex: none; display: grid; place-items: center;
@@ -140,6 +141,8 @@ h1 { margin: 10px 0 4px; font-size: 22px; letter-spacing: -.3px; }
 }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
 </head>
 <body>
 

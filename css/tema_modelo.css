@@ -1,0 +1,132 @@
+/* ===========================================================================
+ * PARADISE · Tema personalizable de la web de modelos (2026-12-09)
+ * ===========================================================================
+ * Va DESPUÉS de css/tema_dorado.css en cada página de la modelo, junto con
+ * js/tema.js en el <head>. Todo está bajo html.pdz-tema (la clase la pone
+ * js/tema.js): sin ese script la página se ve como antes.
+ *
+ * Los colores salen de las variables --t-* que calcula js/tema.js con los 8
+ * colores que eligió la modelo (Inicio › Colores). Los colores viejos de cada
+ * página ya apuntan a esas variables: var(--t-tarjeta, #141416).
+ * Aquí va lo que no es un color suelto: el fondo en degradado con la flor,
+ * la cabecera, la barra de abajo flotante, el menú ☰, las hojas y sombras.
+ */
+html.pdz-tema { background: var(--t-abajo); }
+html.pdz-tema body {
+    font-family: 'Manrope', 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--t-texto);
+}
+
+/* ------------------------------------------------ fondo y flor */
+html.pdz-tema body::before { background: var(--t-fondo); }
+html.pdz-tema body::after {
+    inset: auto; top: 22vh; right: -70px; width: 320px; height: 726px; max-height: 92vh;
+    background: var(--t-flor); opacity: .55; pointer-events: none;
+    -webkit-mask: url(../img/flor.png) right top / contain no-repeat;
+    mask: url(../img/flor.png) right top / contain no-repeat;
+}
+html.pdz-tema body.pd-inicio::after { opacity: .8; background: var(--t-flor); }
+html.pdz-tema body.pd-ingreso::after { background: var(--t-flor); }
+html.pdz-tema.pdz-sin-flor body::after { display: none; }
+
+/* Textura de puntos de las piezas en color acento. */
+html.pdz-tema .tex {
+    background-color: var(--t-acento);
+    background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.08) 1px, transparent 1.4px);
+    background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+}
+
+/* ---------------------------------- títulos de las páginas de adentro */
+/* Van sobre el degradado, no sobre una tarjeta: su letra sigue al fondo. */
+html.pdz-tema body > .barra, html.pdz-tema body > header, html.pdz-tema .pd-titulo, html.pdz-tema .bm-subtitulo {
+    --texto: var(--t-fondo-texto); --tenue: var(--t-fondo-tenue); --texto-tenue: var(--t-fondo-tenue);
+    color: var(--t-fondo-texto);
+}
+html.pdz-tema .pd-titulo h1 { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 500; font-size: 22px; }
+html.pdz-tema .pd-titulo p { color: var(--t-fondo-tenue); }
+html.pdz-tema .pd-titulo img { filter: var(--t-fondo-icono); }
+html.pdz-tema .barra .marca, html.pdz-tema header .marca {
+    background-color: var(--t-acento) !important; border: 0 !important;
+    background-image: radial-gradient(rgba(255,255,255,.09) 1px, transparent 1.4px), radial-gradient(rgba(0,0,0,.08) 1px, transparent 1.4px) !important;
+    background-size: 7px 7px, 11px 11px !important; box-shadow: var(--t-sombra) !important; color: var(--t-sobre-acento) !important;
+}
+html.pdz-tema .barra .marca img, html.pdz-tema header .marca img { filter: var(--t-acento-icono); }
+
+/* -------------------------------------------- tarjetas y mosaicos */
+html.pdz-tema .tarjeta, html.pdz-tema .pd-tarjeta, html.pdz-tema .pd-pronto, html.pdz-tema .card {
+    box-shadow: var(--t-sombra); border-color: var(--t-borde);
+}
+html.pdz-tema .pd-tarjeta, html.pdz-tema .pd-pronto { border-radius: 22px; }
+html.pdz-tema .pd-pronto { border-style: solid; background: var(--t-tarjeta); }
+html.pdz-tema .pd-pronto img, html.pdz-tema .pd-mosaico .ic img { filter: var(--t-icono); }
+html.pdz-tema .pd-mosaico { border-radius: 18px; box-shadow: var(--t-sombra); background: var(--t-tarjeta); }
+html.pdz-tema .pd-boton { color: var(--t-sobre-acento); }
+html.pdz-tema .pd-pestanas button.activo { color: var(--t-sobre-acento); }
+html.pdz-tema .pd-sello { color: var(--t-sobre-acento); }
+html.pdz-tema ::selection { color: var(--t-sobre-acento); }
+html.pdz-tema :focus-visible { outline-color: var(--t-acento); }
+
+/* ------------------------------------------------------- cabecera */
+html.pdz-tema .bm-arriba {
+    background: var(--t-cabecera); border-bottom: 0; color: var(--t-cabecera-texto);
+    font-family: 'Manrope', 'Ubuntu', sans-serif;
+    box-shadow: 0 8px 20px -16px rgba(43,33,30,.6);
+}
+html.pdz-tema .bm-ic > img { filter: var(--t-cabecera-icono); }
+html.pdz-tema .bm-quien { color: var(--t-cabecera-texto); }
+html.pdz-tema .bm-quien b { font-weight: 700; }
+html.pdz-tema .bm-quien span { color: var(--t-cabecera-tenue); font-weight: 600; }
+html.pdz-tema .bm-avatar { border-color: var(--t-tarjeta); background: var(--t-acento); color: var(--t-sobre-acento); font-family: 'Manrope', sans-serif; box-shadow: 0 4px 10px -4px rgba(43,33,30,.5); }
+html.pdz-tema .bm-volver { color: var(--t-fondo-texto); font-family: 'Manrope', sans-serif; font-weight: 700; }
+
+/* ---------------------------------------- barra de abajo flotante */
+html.pdz-tema .bm-nav {
+    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 8px 6px; border: 0; border-radius: 26px; background: var(--t-barra);
+    font-family: 'Manrope', 'Ubuntu', sans-serif; box-shadow: 0 18px 30px -12px rgba(43,33,30,.6);
+}
+@media (min-width: 760px) { html.pdz-tema .bm-nav { left: 50%; right: auto; border: 0; } }
+html.pdz-tema .bm-nav button { color: var(--t-barra-texto); font-family: inherit; font-weight: 600; font-size: 11px; }
+html.pdz-tema .bm-nav button img { filter: var(--t-barra-icono); height: 28px; opacity: .9; }
+html.pdz-tema .bm-nav button.activo { color: var(--t-barra-activo); font-weight: 800; }
+html.pdz-tema .bm-nav button.activo img { filter: var(--t-barra-icono); opacity: 1; }
+html.pdz-tema .bm-nav button.activo::after {
+    content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--t-acento); margin-top: 1px;
+}
+
+/* ---------------------------------------------- menú ☰ y hojas */
+html.pdz-tema .bm-velo { background: rgba(43,33,30,.38); }
+html.pdz-tema .bm-cajon {
+    background: var(--t-hoja); border-right: 0; color: var(--t-texto); font-family: 'Manrope', 'Ubuntu', sans-serif;
+    box-shadow: 20px 0 40px -20px rgba(0,0,0,.5);
+}
+html.pdz-tema .bm-cajon > img { filter: var(--t-icono); }
+html.pdz-tema .bm-cajon button { color: var(--t-texto); font-family: inherit; font-weight: 600; }
+html.pdz-tema .bm-cajon button img { filter: var(--t-icono); }
+html.pdz-tema .bm-cajon button:hover, html.pdz-tema .bm-cajon button.activo { background: var(--t-acento-velo); }
+html.pdz-tema .bm-cajon button.activo { color: var(--t-acento-texto); }
+html.pdz-tema .bm-hoja {
+    background: var(--t-hoja); color: var(--t-texto); border-top: 0; border-radius: 30px 30px 0 0;
+    font-family: 'Manrope', 'Ubuntu', sans-serif; box-shadow: 0 -20px 40px -20px rgba(0,0,0,.5);
+}
+html.pdz-tema .bm-cabecera h3 { font-family: 'Fraunces', Georgia, serif; font-style: italic; font-weight: 500; font-size: 22px; }
+html.pdz-tema .bm-opcion, html.pdz-tema .bm-campo input, html.pdz-tema .bm-campo textarea, html.pdz-tema .bm-campo select,
+html.pdz-tema .bm-escribir textarea { background: var(--t-tarjeta); }
+html.pdz-tema .bm-principal { color: var(--t-sobre-acento); }
+html.pdz-tema .bm-pestanas button.activa { color: var(--t-sobre-acento); }
+html.pdz-tema .bm-progreso div { background: var(--t-acento); }
+
+/* ------------------------------------------------- avisos de push */
+html.pdz-tema .pdz-push { color: var(--t-texto); }
+
+/* ------------------------------------------- noticias y publicaciones */
+html.pdz-tema .pub-texto { color: var(--t-texto); }
+html.pdz-tema .pub-noticia.hecha .pub-sello { background: var(--t-acento-velo); color: var(--t-acento-texto); }
+html.pdz-tema .pub-poster { background: var(--t-tarjeta-alto); }
+html.pdz-tema .pub-confirmada { color: #2F6B45; }
+html.pdz-tema.pdz-tema-oscuro .pub-confirmada { color: #9fdcb9; }
+
+/* Lupas y otros iconos blancos sueltos dentro de las tarjetas. */
+html.pdz-tema .bib-busca img, html.pdz-tema .buscador-caja img, html.pdz-tema img[src$="lupa.png"] { filter: var(--t-icono); }
+/* En las páginas de adentro la flor va más suave para que se lea el texto. */
+html.pdz-tema body:not(.pd-inicio)::after { opacity: .3; }
