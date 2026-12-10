@@ -16,6 +16,9 @@
     2. Personalidad, gustos e historia segura (lore)
     3. Preferencias, límites y estrategia comercial
     4. Restricciones negativas y manejo de perfiles
+    5. Preguntas difíciles (2ª ronda) + «Hoy en tu transmisión» arriba, que vence
+       solo al otro día; en el 3 también público/privado, juguetes y países.
+  Además la API le pasa a Mistral sus últimos mensajes reales de Stripchat.
   Se guarda por cédula en la API (/api/nohe-estilo, nohe_estilo.py →
   Nohe_Estilo_Modelos/{cédula}). Lo usan SOLO las sugerencias de Nohe-IA en
   Stripchat (extensión LModels → Mistral), no el chat de Nohe-IA de la web.
@@ -135,7 +138,7 @@ button { cursor: pointer; }
         tu forma de escribir, tus apodos, tus emojis, tus límites y hacia dónde quieres llevar al usuario.
         Llena lo que quieras; entre más completo, mejor te imita. Puedes cambiarlo cuando quieras.
     </div>
-    <div class="avance"><span id="avance-texto">0 de 4 bloques</span><span class="pista"><i id="avance-barra"></i></span></div>
+    <div class="avance"><span id="avance-texto">0 de 5 bloques</span><span class="pista"><i id="avance-barra"></i></span></div>
 
     <div id="bloques"></div>
 

@@ -14,7 +14,16 @@ if (!token) { window.location.href = PARADISE.URL_LOGIN; return; }
 
 const CLAVE_BORRADOR = 'pdz_bot_nohe_borrador';
 
+// 2ª ronda (Leonardo, 2026-12-10): bloque «Hoy» arriba (vence solo al otro día, no cuenta en el avance),
+// bloque 5 «Preguntas difíciles» y en el 3: público vs privado, juguetes, países/idiomas.
 const BLOQUES = [
+    { id: 'hoy', extra: true, titulo: 'Hoy en tu transmisión',
+      sub: 'Ropa, juguete conectado, show del día… Se borra sola mañana.',
+      campos: [
+        { id: 'texto', tipo: 'area', rot: '¿Qué hay hoy?',
+          ayuda: 'Nohe-IA lo usa solo hoy para conversar de lo que de verdad está pasando.',
+          ph: 'ej. lencería roja, Lush conectado, goal = baile sexy, hoy cumplo 1 año en Stripchat' },
+      ] },
     { id: 'voz', titulo: 'Voz, estilo de escritura y «huella digital»',
       sub: 'Para que no suene robótica y sea igual a como hablas en cámara.',
       campos: [
@@ -77,6 +86,15 @@ const BLOQUES = [
         { id: 'precios', tipo: 'area', rot: 'Precios o menú básico',
           ayuda: 'Lo que Nohe-IA puede mencionar, o si debe mandar al tip menu de tu perfil.',
           ph: 'ej. video personalizado 5 min = 300 tk; para lo demás, revisa mi tip menu 😘' },
+        { id: 'publico_privado', tipo: 'area', rot: '¿Qué haces en público y qué solo en privado?',
+          ayuda: 'Así Nohe-IA sabe cuándo decir «eso lo hacemos en privado».',
+          ph: 'ej. en público baile y lencería; topless y juguetes solo en privado o Exclusive' },
+        { id: 'juguetes', tipo: 'chips', rot: 'Juguetes que tienes',
+          opciones: ['Lovense Lush', 'Lovense Nora', 'Lovense Domi', 'Lovense Ferri', 'Handy', 'Dildo', 'Vibrador', 'Plug'] },
+        { id: 'juguetes_niveles', tipo: 'area', rot: '¿Qué hace cada nivel de tokens?',
+          ph: 'ej. 1–9 tk suave, 10–49 medio, 50–99 fuerte, 100+ ola 30 s' },
+        { id: 'paises', tipo: 'texto', rot: 'Países o idiomas de los que más te dan propina',
+          ph: 'ej. Estados Unidos y Alemania; latinos en español' },
       ] },
     { id: 'negativas', titulo: 'Lo que Nohe-IA NO debe hacer',
       sub: 'Prohibiciones y cómo tratar a cada tipo de usuario.',
@@ -93,7 +111,18 @@ const BLOQUES = [
           opciones: ['Muy suave', 'Coqueta', 'Atrevida', 'Muy atrevida'] },
         { id: 'picardia_nota', tipo: 'texto', rot: 'Algo más sobre eso', ph: 'ej. si pide más, que mande tip o vamos a privado' },
       ] },
+    { id: 'dificiles', titulo: 'Preguntas difíciles',
+      sub: 'Donde más clientes se pierden. Escribe cómo respondes tú.',
+      campos: [
+        { id: 'ob_real', tipo: 'area', rot: '«¿Eres real?» / «¿eres un bot?»' },
+        { id: 'ob_novio', tipo: 'area', rot: '«¿Tienes novio?»' },
+        { id: 'ob_contacto', tipo: 'area', rot: '«Dame tu WhatsApp / Instagram»' },
+        { id: 'ob_gratis', tipo: 'area', rot: '«Muéstrame gratis»' },
+        { id: 'ob_caro', tipo: 'area', rot: '«¿Por qué tan caro?»' },
+        { id: 'ob_vernos', tipo: 'area', rot: '«¿Nos vemos en persona?»' },
+      ] },
 ];
+const BLOQUES_AVANCE = BLOQUES.filter((b) => !b.extra);
 
 // Tabla de emojis (2026-12-10): los que más se usan en chats de cam, por grupos.
 const EMOJIS = [
@@ -128,9 +157,15 @@ function pintarElegidos(caja, lista) {
         : '<span>Aún no eliges ninguno.</span>';
 }
 
-let datos = { voz: {}, lore: {}, comercial: {}, negativas: {} };
+let datos = {};
+BLOQUES.forEach((b) => { datos[b.id] = {}; });
 let cambios = false;
 const $ = (id) => document.getElementById(id);
+
+function diaLocal() {
+    const d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
 
 function escapar(t) {
     return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -150,11 +185,11 @@ function pintarAvance() {
     let completos = 0;
     BLOQUES.forEach((b) => {
         const listo = lleno(b) >= 0.6;
-        if (listo) completos++;
+        if (listo && !b.extra) completos++;
         $('bloque-' + b.id).classList.toggle('listo', listo);
     });
-    $('avance-texto').textContent = completos + ' de 4 bloques';
-    $('avance-barra').style.width = (completos * 25) + '%';
+    $('avance-texto').textContent = completos + ' de ' + BLOQUES_AVANCE.length + ' bloques';
+    $('avance-barra').style.width = Math.round(completos * 100 / BLOQUES_AVANCE.length) + '%';
 }
 
 function htmlCampo(bloque, c) {
@@ -197,7 +232,7 @@ function htmlCampo(bloque, c) {
 function pintar() {
     $('bloques').innerHTML = BLOQUES.map((b, i) =>
         '<section class="bloque" id="bloque-' + b.id + '">' +
-        '<button type="button" class="cab" data-abrir="' + b.id + '"><span class="num">' + (i + 1) + '</span>' +
+        '<button type="button" class="cab" data-abrir="' + b.id + '"><span class="num">' + (b.extra ? '☀' : BLOQUES_AVANCE.indexOf(b) + 1) + '</span>' +
         '<span><b>' + escapar(b.titulo) + '</b><small>' + escapar(b.sub) + '</small></span>' +
         '<svg class="ico flecha" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>' +
         '<div class="cuerpo">' + b.campos.map((c) => htmlCampo(b, c)).join('') + '</div></section>').join('');
@@ -212,7 +247,7 @@ function pintar() {
 
 function guardarBorrador() {
     cambios = true;
-    try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(datos)); } catch (e) { /* sin espacio: da igual */ }
+    try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(Object.assign({ _dia: diaLocal() }, datos))); } catch (e) { /* sin espacio: da igual */ }
     pintarAvance();
     estado('');
 }
@@ -307,6 +342,7 @@ async function cargar() {
     } catch (error) {
         if (error.message !== 'sesion') estado('No se pudo traer lo que guardaste. Revisa tu conexión.', true);
     }
+    if (borrador && typeof borrador === 'object' && borrador._dia !== diaLocal()) delete borrador.hoy;
     if (borrador && typeof borrador === 'object') {
         // Lo que escribió y no alcanzó a guardar gana.
         BLOQUES.forEach((b) => { datos[b.id] = Object.assign({}, datos[b.id], borrador[b.id] || {}); });
@@ -314,7 +350,7 @@ async function cargar() {
         estado('Tienes cambios sin guardar.');
     }
     pintar();
-    const primero = BLOQUES.find((b) => lleno(b) < 0.6) || BLOQUES[0];
+    const primero = BLOQUES_AVANCE.find((b) => lleno(b) < 0.6) || BLOQUES_AVANCE[0];
     $('bloque-' + primero.id).classList.add('abierto');
 }
 
