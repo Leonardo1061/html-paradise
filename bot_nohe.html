@@ -94,6 +94,15 @@ button { cursor: pointer; }
     color: var(--texto); font-size: 13px; }
 .chips button.on { background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); border-color: transparent; font-weight: 600; }
 .chips + input { margin-top: 8px; }
+.emojis-elegidos { font-size: 13px; color: var(--tenue); margin-bottom: 8px; min-height: 20px; }
+.emojis-elegidos b { font-size: 20px; letter-spacing: 3px; color: var(--texto); font-weight: 400; }
+.emojis-tabla { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px;
+    max-height: 290px; overflow-y: auto; padding: 8px; border: 1px solid var(--borde); border-radius: 12px;
+    background: var(--t-tarjeta, #141416); }
+.emojis-grupo { grid-column: 1 / -1; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); margin-top: 4px; }
+.emojis-tabla button { height: 42px; border-radius: 10px; border: 1px solid transparent; background: none; font-size: 22px;
+    line-height: 1; padding: 0; }
+.emojis-tabla button.on { background: rgba(var(--t-acento-rgb, 217, 180, 74), .28); border-color: var(--t-acento, #d9b44a); }
 .subtitulo { margin: 20px 0 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
 
 .guardar { position: fixed; left: 0; right: 0; bottom: 92px; z-index: 30; display: flex; justify-content: center; pointer-events: none; padding: 0 18px; }

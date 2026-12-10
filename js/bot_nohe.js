@@ -2,7 +2,8 @@
  *
  * BLOQUES = [CONTRATO] con api nohe_estilo.py (CAMPOS): mismos nombres de bloque y campo.
  * tipo: 'texto' (una línea), 'area' (varias líneas), 'chips' (varias opciones + «otro»),
- *       'uno' (una sola opción).
+ *       'uno' (una sola opción), 'emojis' (tabla de emojis para tocar; se guarda como texto
+ *       «😈 🔥 💋», igual que antes, así la API no cambia: voz.emojis texto de hasta 120).
  * GET /api/nohe-estilo trae lo guardado; POST lo guarda. Mientras escribe, borrador en
  * localStorage `pdz_bot_nohe_borrador` (por modelo: está en CLAVES_MODELO de js/config.js).
  */
@@ -27,7 +28,8 @@ const BLOQUES = [
         { id: 'puntuacion', tipo: 'uno', rot: 'Puntuación y largo',
           opciones: ['Signos de puntuación correctos', 'Mensajes cortos divididos en varios', 'Casi sin signos'] },
         { id: 'risa', tipo: 'texto', rot: '¿Cómo te ríes por texto?', ph: 'ej. jajaja, jsjsjs, hahaha, lol, lmao' },
-        { id: 'emojis', tipo: 'texto', rot: 'Tus 5 a 8 emojis favoritos', ph: 'ej. 😈 🔥 💋 🥵 😏 💕' },
+        { id: 'emojis', tipo: 'emojis', rot: 'Tus emojis favoritos',
+          ayuda: 'Toca los que más usas (ideal entre 5 y 8; máximo 12). Tócalo otra vez para quitarlo.' },
         { id: 'frecuencia_emojis', tipo: 'uno', rot: '¿Cada cuánto usas emojis?',
           opciones: ['En casi todos los mensajes', 'A veces', 'Casi nunca'] },
         { id: 'muletillas', tipo: 'area', rot: 'Muletillas y jerga',
@@ -93,6 +95,39 @@ const BLOQUES = [
       ] },
 ];
 
+// Tabla de emojis (2026-12-10): los que más se usan en chats de cam, por grupos.
+const EMOJIS = [
+    ['Coqueta', '😈 😏 😘 😉 😜 😛 🤭 🙈 🫦 👅 💋 👄 😍 🥰 🤤 🥵 😳 🫣 😇 🤫'],
+    ['Corazones', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💕 💖 💗 💓 💞 💘 💝 ❤️‍🔥 💔'],
+    ['Risa y caras', '😂 🤣 😅 😆 😁 😊 🙂 🥹 😌 🤗 🤔 🙄 😒 😤 😭 🥺 😴 🤪 😎 🤩'],
+    ['Picante', '🔥 💦 🍑 🍒 🍆 🍌 🍓 🌶️ 💥 ✨ 💫 ⭐ 🌟 👀 👙 👠 🩱 🎀 🛁 🛏️'],
+    ['Gestos', '👋 👍 👌 🤞 🤙 🫶 🙏 👏 💪 🤘 ✌️ 🫰 💅 👑'],
+    ['Dinero y show', '💰 💸 💎 🎁 🎉 🥂 🍾 🎥 📸 📱 🎮 🎶 🎧 💃'],
+    ['Otros', '🦋 🌸 🌹 🌷 🌙 ☀️ 🌈 🍫 🍭 🍷 ☕ 🐱 🐶 🐰 👻 💤'],
+];
+const MAX_EMOJIS = 12;
+
+function separarEmojis(texto) {
+    const t = String(texto || '');
+    let partes;
+    if (window.Intl && Intl.Segmenter) {
+        partes = [...new Intl.Segmenter('es', { granularity: 'grapheme' }).segment(t)].map((x) => x.segment);
+    } else {
+        partes = t.split(/\s+/);
+    }
+    const vistos = [];
+    partes.map((x) => x.trim()).forEach((x) => { if (x && !vistos.includes(x)) vistos.push(x); });
+    return vistos;
+}
+
+function pintarElegidos(caja, lista) {
+    caja.querySelectorAll('.emojis-tabla button').forEach((b) => b.classList.toggle('on', lista.includes(b.dataset.e)));
+    const res = caja.querySelector('.emojis-elegidos');
+    res.innerHTML = lista.length
+        ? '<span>' + lista.length + ' elegidos:</span> <b>' + escapar(lista.join(' ')) + '</b>'
+        : '<span>Aún no eliges ninguno.</span>';
+}
+
 let datos = { voz: {}, lore: {}, comercial: {}, negativas: {} };
 let cambios = false;
 const $ = (id) => document.getElementById(id);
@@ -135,6 +170,14 @@ function htmlCampo(bloque, c) {
         const v = d[c.id] != null && d[c.id] !== '' ? d[c.id] : (c.defecto || '');
         h += '<input type="text" id="c-' + nombre + '" data-b="' + bloque.id + '" data-c="' + c.id + '" value="' +
             escapar(v) + '" placeholder="' + escapar(c.ph || '') + '" autocomplete="off">';
+    } else if (c.tipo === 'emojis') {
+        const lista = separarEmojis(d[c.id]);
+        h += '<div class="emojis" data-b="' + bloque.id + '" data-c="' + c.id + '">' +
+            '<div class="emojis-elegidos"></div><div class="emojis-tabla">' +
+            EMOJIS.map(([grupo, lista2]) => '<div class="emojis-grupo">' + escapar(grupo) + '</div>' +
+                lista2.split(' ').map((e) => '<button type="button" class="' + (lista.includes(e) ? 'on' : '') +
+                    '" data-e="' + escapar(e) + '" aria-label="' + escapar(e) + '">' + escapar(e) + '</button>').join('')).join('') +
+            '</div></div>';
     } else if (c.tipo === 'area') {
         h += '<textarea id="c-' + nombre + '" data-b="' + bloque.id + '" data-c="' + c.id + '" placeholder="' +
             escapar(c.ph || '') + '">' + escapar(d[c.id] || '') + '</textarea>';
@@ -162,6 +205,8 @@ function pintar() {
     document.querySelectorAll('#bloques input[data-c]').forEach((el) => {
         if (el.value) datos[el.dataset.b][el.dataset.c] = el.value;
     });
+    document.querySelectorAll('#bloques .emojis').forEach((caja) =>
+        pintarElegidos(caja, separarEmojis(datos[caja.dataset.b][caja.dataset.c])));
     pintarAvance();
 }
 
@@ -181,6 +226,20 @@ function estado(texto, error) {
 $('bloques').addEventListener('click', (ev) => {
     const cab = ev.target.closest('[data-abrir]');
     if (cab) { cab.parentElement.classList.toggle('abierto'); return; }
+    const emoji = ev.target.closest('.emojis-tabla button');
+    if (emoji) {
+        const caja = emoji.closest('.emojis');
+        const d = datos[caja.dataset.b];
+        let lista = separarEmojis(d[caja.dataset.c]);
+        const e = emoji.dataset.e;
+        if (lista.includes(e)) lista = lista.filter((x) => x !== e);
+        else if (lista.length >= MAX_EMOJIS) { estado('Máximo ' + MAX_EMOJIS + ' emojis: quita uno para poner otro.', true); return; }
+        else lista.push(e);
+        d[caja.dataset.c] = lista.join(' ');
+        pintarElegidos(caja, lista);
+        guardarBorrador();
+        return;
+    }
     const boton = ev.target.closest('.chips button');
     if (!boton) return;
     const caja = boton.parentElement;
