@@ -410,6 +410,57 @@ function pintarGlobo() {
     document.dispatchEvent(new CustomEvent('personal:actividades', { detail: campana.actividades }));
 }
 
+/* ⚡ POR APROBAR (Leonardo, 2026-12-10): al CEO, arriba de cada página y debajo de la
+ * cabecera, las solicitudes de las modelos que esperan su decisión: productos de la
+ * SexShop (o asignados por el personal) y préstamos. Un toque abre el ticket con la
+ * tarjeta de APROBAR / RECHAZAR; al decidirla sale de la franja (la API ya no la manda).
+ * No sale en el chat ni en Nohe-IA, que ocupan toda la pantalla. */
+const PAGINAS_SIN_FRANJA = ['chat', 'nohe'];
+const MAX_FILAS_FRANJA = 3;
+
+function pintarPorAprobar() {
+    const lista = campana.porAprobar || [];
+    let franja = document.getElementById('por-aprobar');
+    if (!lista.length || PAGINAS_SIN_FRANJA.indexOf(campana.pagina) >= 0) {
+        if (franja) franja.remove();
+        return;
+    }
+    const barra = document.getElementById('barra-personal');
+    if (!barra) return;
+    if (!franja) {
+        franja = document.createElement('section');
+        franja.id = 'por-aprobar';
+        franja.className = 'por-aprobar';
+        barra.insertAdjacentElement('afterend', franja);
+    }
+    const pesos = (n) => '$ ' + Number(n || 0).toLocaleString('es-CO');
+    const nProductos = lista.filter((f) => f.tipo === 'producto').length;
+    const nPrestamos = lista.length - nProductos;
+    const partes = [];
+    if (nProductos) partes.push('🛍 ' + nProductos + (nProductos === 1 ? ' producto' : ' productos'));
+    if (nPrestamos) partes.push('💵 ' + nPrestamos + (nPrestamos === 1 ? ' préstamo' : ' préstamos'));
+    const abierta = franja.dataset.todas === '1';
+    const visibles = abierta ? lista : lista.slice(0, MAX_FILAS_FRANJA);
+    franja.innerHTML =
+        '<div class="pa-cabeza"><b>⚡ Por aprobar</b><span>' + escapar(partes.join(' · ')) + '</span></div>' +
+        visibles.map((f, i) =>
+            '<button class="pa-fila" data-i="' + i + '"><span class="pa-icono">' + (f.tipo === 'prestamo' ? '💵' : '🛍') +
+            '</span><span class="pa-texto"><b>' + escapar(f.titulo) + '</b><small>' + escapar(f.modelo) +
+            (f.tipo === 'producto' ? ' · ' + pesos(f.valor) : '') +
+            (f.cuotas ? ' · ' + f.cuotas + ' cuota(s)' : '') + (f.por ? ' · lo asignó ' + escapar(f.por) : '') +
+            (f.cuando ? ' · ' + escapar(f.cuando) : '') + '</small></span><span class="pa-ir">›</span></button>').join('') +
+        (lista.length > MAX_FILAS_FRANJA
+            ? '<button class="pa-mas">' + (abierta ? 'Ver menos' : 'Ver las ' + lista.length) + '</button>' : '');
+    franja.querySelectorAll('.pa-fila').forEach((b) => {
+        b.onclick = () => {
+            const f = visibles[Number(b.dataset.i)];
+            abrirConversacion({ id: f.ticket_id, titulo: (f.tipo === 'prestamo' ? '💵 ' : '🛍 ') + f.titulo });
+        };
+    });
+    const mas = franja.querySelector('.pa-mas');
+    if (mas) mas.onclick = () => { franja.dataset.todas = abierta ? '' : '1'; pintarPorAprobar(); };
+}
+
 /* ¿Esta actividad enciende el globo? Nueva, a 15 min o corrida. */
 function actividadSuena(a) { return a.nuevo || a.pronto || !!a.movida; }
 
@@ -446,6 +497,8 @@ async function revisarTareas(forzar) {
         campana.faltas = datos.faltas_sin_ver || 0;
         const productosAntes = campana.productos || 0;
         campana.productos = datos.productos_pendientes || 0;
+        campana.porAprobar = datos.por_aprobar || [];
+        pintarPorAprobar();
         if (campana.productos > productosAntes && campana.conocidas) {
             pitar();
             avisar('🛍 Hay un producto por aprobar. Está en la 🔔 campana.');
@@ -984,6 +1037,7 @@ function abrirConversacion(t, alSalir) {
                 const r = await pedir('/api/personal/productos/' + encodeURIComponent(p.id) + '/' + accion, 'POST', cuerpoPedido);
                 avisar(r.mensaje, 'bueno');
                 if (typeof campana !== 'undefined' && campana.productos) { campana.productos -= 1; pintarGlobo(); }
+                revisarTareas(true);
             } catch (error) {
                 avisar(error.message, 'malo');
                 caja.querySelectorAll('button').forEach((b) => { b.disabled = false; });
@@ -1037,6 +1091,7 @@ function abrirConversacion(t, alSalir) {
             try {
                 const r = await pedir('/api/personal/prestamos/' + encodeURIComponent(p.id) + '/' + accion, 'POST', cuerpoPedido);
                 avisar(r.mensaje, 'bueno');
+                revisarTareas(true);
             } catch (error) {
                 avisar(error.message, 'malo');
                 caja.querySelectorAll('button').forEach((b) => { b.disabled = false; });
@@ -2638,6 +2693,7 @@ function pintarAvatar(yo) {
 }
 
 function pintarBarras(actual, yo) {
+    campana.pagina = actual;
     // ---- la cabecera fija: ☰, iniciales, logo con nombre y rol, campana y tuerca
     let barra = document.getElementById('barra-personal');
     if (!barra) {

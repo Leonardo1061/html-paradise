@@ -671,3 +671,28 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
                 font-weight: 600; font-size: 12px; cursor: pointer; text-decoration: underline; display: block; margin-left: auto; }
 .tarea > .enlace-plazo { margin: -2px 0 4px auto; }
 .tabla-resumen .enlace-plazo { margin: 0 auto; font-size: 13px; }
+
+/* ⚡ POR APROBAR (2026-12-10): la franja del CEO debajo de la cabecera (js/personal.js pintarPorAprobar). */
+.por-aprobar {
+    max-width: 980px; margin: 10px auto 0; padding: 10px 12px; width: calc(100% - 24px);
+    background: linear-gradient(180deg, rgba(217, 180, 74, .14), rgba(217, 180, 74, .05));
+    border: 1px solid var(--oro); border-radius: var(--radio); display: flex; flex-direction: column; gap: 6px;
+}
+.por-aprobar .pa-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 2px 2px; }
+.por-aprobar .pa-cabeza b { color: var(--oro-claro); font-size: 15px; }
+.por-aprobar .pa-cabeza span { color: var(--tenue); font-size: 13px; text-align: right; }
+.por-aprobar .pa-fila {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; cursor: pointer;
+    background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 8px 10px; color: var(--texto);
+    font: inherit;
+}
+.por-aprobar .pa-fila:hover { border-color: var(--oro); }
+.por-aprobar .pa-icono { font-size: 20px; flex: none; }
+.por-aprobar .pa-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.por-aprobar .pa-texto b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.por-aprobar .pa-texto small { color: var(--tenue); font-size: 12px; }
+.por-aprobar .pa-ir { color: var(--oro); font-size: 22px; flex: none; }
+.por-aprobar .pa-mas {
+    align-self: center; background: none; border: 0; color: var(--oro-claro); font: inherit; font-size: 13px;
+    padding: 2px 8px; cursor: pointer; text-decoration: underline;
+}
