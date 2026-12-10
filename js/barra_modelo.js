@@ -16,6 +16,13 @@
  * (`abrirMenu`). Lo que sigue describe lo de antes, que sigue valiendo
  * salvo donde este párrafo dice otra cosa.
  *
+ * 2026-12-10 (Leonardo): el ☰ se cambió por una casita de INICIO que siempre
+ * está en la cabecera y lleva a panel.html; el menú lateral se quitó (todo lo
+ * que tenía ya está en el Inicio, en la foto = Mis datos, en la tuerca y en
+ * la burbuja del chat). Nohe-IA salió de la barra de abajo: ahora va en una
+ * píldora «Nohe-IA» pegada a la burbuja de Soporte (ver `montarBurbuja`).
+ * La cabecera fija va en degradado (--t-cabecera de js/tema.js).
+ *
  * BOTÓN CHAT (Leonardo, 2026-11-22): la burbuja es ahora el botón CHAT con
  * img/chat-soporte.png (2026-11-23: auriculares con globo de chat rosa-azul,
  * fondo transparente, sin texto; antes el círculo dorado «CHAT»), sale también en el INICIO (ya no hay chat en la página) y se
@@ -121,6 +128,8 @@ const estado = {
     hoja: null,                      // la hoja abierta: {tipo, pintar, cerrar}
     globo: null,                     // el globo de la campana inyectada (si la hay)
     burbuja: null,                   // la 💬 flotante (no en chat.html)
+    nohe: null,                      // la píldora «Nohe-IA» al lado de la burbuja
+    pegarNohe: null,
     chatSinLeer: 0,
 };
 
@@ -545,6 +554,11 @@ body.bm-con-burbuja { padding-bottom: calc(165px + env(safe-area-inset-bottom)) 
 }
 .bm-ic > img { display: block; width: 32px; height: 32px; object-fit: contain; }
 .bm-ic.bm-menu > img { width: 30px; height: 30px; }
+.bm-ic.bm-casa { color: var(--t-cabecera-texto, var(--t-acento, #d9b44a)); }
+.bm-ic.bm-casa > svg { display: block; width: 30px; height: 30px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bm-ic.bm-casa.activo::after { content: ""; position: absolute; left: 50%; bottom: -3px; width: 5px; height: 5px;
+    margin-left: -2.5px; border-radius: 50%; background: currentColor; }
 .bm-ic .bm-globo, .bm-ic .globo, .bm-ic .punto-campana {
     top: -1px !important; right: -3px !important; border: 0 !important; background: #e3262b !important;
     font-size: 11px !important; min-width: 18px; height: 18px;
@@ -586,9 +600,6 @@ body.bm-con-burbuja { padding-bottom: calc(165px + env(safe-area-inset-bottom)) 
 .bm-nav button.activo { color: var(--t-acento-texto, #f3d98b); }
 .bm-nav button.activo img { filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(.95); }
 body.guardando .bm-nav { display: none; }
-.bm-nav.bm-nav-nohe { grid-template-columns: repeat(6, 1fr); }
-@media (min-width: 760px) { .bm-nav.bm-nav-nohe { width: 600px; } }
-.bm-nav.bm-nav-nohe button { font-size: 11.5px; }
 /* El menú ☰ */
 .bm-cajon {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 2001; width: min(78vw, 320px);
@@ -616,6 +627,23 @@ body.guardando .bm-nav { display: none; }
     transition: left .18s ease, top .18s ease, transform .12s; }
 .bm-burbuja.arrastrando { cursor: grabbing; transition: none; transform: scale(1.06); }
 .bm-burbuja .bm-globo { top: -3px; right: -3px; }
+/* La píldora «Nohe-IA» pegada a la burbuja (2026-12-10), del lado de adentro. */
+.bm-nohe {
+    position: fixed; z-index: 34; left: 0; top: 0; height: 38px; padding: 0 14px 0 11px; border-radius: 999px;
+    display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;
+    border: 2px solid transparent; color: var(--t-texto, #f4f1e8);
+    font: 800 13.5px 'Manrope', 'Ubuntu', -apple-system, 'Segoe UI', sans-serif; letter-spacing: -.01em;
+    background: linear-gradient(var(--t-tarjeta, #141416), var(--t-tarjeta, #141416)) padding-box,
+                conic-gradient(from var(--bm-giro, 0deg), #ff6b9d, #ffb86b, #f9f871, #6bffb8, #6bc5ff, #b36bff, #ff6b9d) border-box;
+    box-shadow: 0 8px 18px -8px rgba(0,0,0,.55); animation: bm-giro 4s linear infinite;
+    transition: left .18s ease, top .18s ease, opacity .15s;
+}
+.bm-nohe svg { width: 17px; height: 17px; fill: none; stroke: var(--t-acento-texto, #d9b44a); stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.bm-nohe.escondida { opacity: 0; pointer-events: none; }
+@property --bm-giro { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes bm-giro { to { --bm-giro: 360deg; } }
+body.guardando .bm-nohe, body:has(#vista-chat:not(.oculto)) .bm-nohe { display: none; }
 /* Donde ya hay una caja de chat abajo o manda la barra de guardar, estorba. */
 body.guardando .bm-burbuja, body:has(#vista-chat:not(.oculto)) .bm-burbuja { display: none; }
 .bm-velo { position: fixed; inset: 0; background: rgba(0,0,0,.66); backdrop-filter: blur(3px); z-index: 2000; }
@@ -1994,7 +2022,8 @@ const CLAVE_BURBUJA = 'pdz_burbuja_chat';
 /* Se arrastra con el dedo o el mouse por toda la pantalla (sin taparse con la
    cabecera ni con la barra de abajo); al soltarlo se pega al borde más
    cercano y guarda el sitio. Un toque sin arrastrar abre el chat. */
-function arrastrable(b, abrir) {
+function arrastrable(b, abrir, alMover) {
+    alMover = alMover || (() => {});
     let sitio = { lado: 'der', altura: 0.7 };
     try { sitio = Object.assign(sitio, JSON.parse(localStorage.getItem(CLAVE_BURBUJA) || '{}')); } catch (e) { /* el de siempre */ }
     const topeArriba = () => (document.querySelector('.bm-arriba') ? document.querySelector('.bm-arriba').offsetHeight : 0) + 10;
@@ -2004,6 +2033,7 @@ function arrastrable(b, abrir) {
     function colocar() {
         b.style.left = xDe(sitio.lado) + 'px';
         b.style.top = limitar(sitio.altura * window.innerHeight) + 'px';
+        alMover(false);
     }
     colocar();
     window.addEventListener('resize', colocar);
@@ -2021,6 +2051,7 @@ function arrastrable(b, abrir) {
         if (!toque.movio) return;
         b.style.left = Math.max(0, Math.min(window.innerWidth - LADO_BURBUJA, e.clientX - toque.dx)) + 'px';
         b.style.top = limitar(e.clientY - toque.dy) + 'px';
+        alMover(true);
     });
     b.addEventListener('pointerup', () => {
         if (!toque) return;
@@ -2048,7 +2079,29 @@ function montarBurbuja() {
     b.setAttribute('aria-label', 'Abrir el chat con Soporte');
     b.innerHTML = '<span class="bm-globo bm-oculto"></span>';
     document.body.appendChild(b);
-    arrastrable(b, () => { window.location.href = 'chat.html'; });
+    // NOHE-IA (2026-12-10, Leonardo): se chatea con ella desde la burbuja de
+    // Soporte. Al lado de la burbuja sale la píldora «Nohe-IA» (solo si
+    // /api/nohe/estado la tiene activa) y va con ella al arrastrarla.
+    const nohe = document.createElement('button');
+    nohe.className = 'bm-nohe bm-oculto';
+    nohe.setAttribute('aria-label', 'Chatear con Nohe-IA');
+    nohe.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>Nohe-IA';
+    nohe.onclick = () => { window.location.href = 'nohe.html'; };
+    document.body.appendChild(nohe);
+    estado.nohe = nohe;
+    const pegarNohe = (moviendo) => {
+        nohe.classList.toggle('escondida', !!moviendo);
+        if (moviendo) return;
+        const caja = b.getBoundingClientRect();
+        const ancho = nohe.offsetWidth || 100;
+        const izquierda = caja.left + caja.width / 2 < window.innerWidth / 2;
+        nohe.style.left = (izquierda ? caja.right + 4 : caja.left - ancho - 4) + 'px';
+        nohe.style.top = (caja.top + caja.height / 2 - 19) + 'px';
+    };
+    estado.pegarNohe = () => setTimeout(() => pegarNohe(false), 200);
+    arrastrable(b, () => { window.location.href = 'chat.html'; }, (moviendo) => {
+        if (moviendo) pegarNohe(true); else setTimeout(() => pegarNohe(false), 200);
+    });
     document.body.classList.add('bm-con-burbuja');
     estado.burbuja = b;
     pintarBurbuja();
@@ -2113,6 +2166,8 @@ async function buscarActualizacion() {
     window.location.reload();
 }
 
+/* El menú lateral ya no se abre desde la cabecera (2026-12-10). Se deja por
+   si alguna página vieja lo llama. */
 function abrirMenu() {
     cerrarHoja();
     const capa = document.createElement('div');
@@ -2144,12 +2199,14 @@ function montarCabecera() {
     const arriba = document.createElement('div');
     arriba.className = 'bm-arriba';
 
+    // INICIO (2026-12-10): siempre aquí, en lugar del ☰ y su menú.
     const menu = document.createElement('button');
-    menu.className = 'bm-ic bm-menu';
-    menu.title = 'Menú';
-    menu.setAttribute('aria-label', 'Menú');
-    menu.innerHTML = icono('menu');
-    menu.onclick = abrirMenu;
+    menu.className = 'bm-ic bm-casa' + (EN_INICIO ? ' activo' : '');
+    menu.title = 'Inicio';
+    menu.setAttribute('aria-label', 'Inicio');
+    menu.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>' +
+        '<path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+    menu.onclick = () => ir('panel.html');
 
     const avatar = document.createElement('button');
     avatar.className = 'bm-avatar';
@@ -2213,7 +2270,8 @@ function montarCabecera() {
 // =======================================================================
 // LA BARRA DE ABAJO (rediseño 2026-11-15)
 // =======================================================================
-// Nohe-IA · Fotografía · Room · Contenido · CEO · Pagos, con los iconos del diseño.
+// Fotografía · Room · Contenido · CEO · Pagos, con los iconos del diseño.
+// (Nohe-IA estuvo aquí de 2026-12-06 a 2026-12-10; ahora va junto a la burbuja.)
 // La barra vieja de cada página (.navegacion) se queda escondida.
 // NOHE-IA (2026-12-06, Leonardo: «en los iconos principales, de primero»): sale solo
 // si /api/nohe/estado dice activo para ella (piloto). Se recuerda en localStorage
@@ -2224,7 +2282,7 @@ function noheRecordado() {
     try { return localStorage.getItem(CLAVE_NOHE) === '1'; } catch (e) { return false; }
 }
 
-function pintarNav(nav, conNohe) {
+function pintarNav(nav) {
     const botones = [
         ['fotografia', 'fotografia', 'Fotografía', () => ir('fotografia.html')],
         ['turnos', 'room', 'Room', () => ir('turnos.html')],
@@ -2232,9 +2290,7 @@ function pintarNav(nav, conNohe) {
         ['', 'ticket-ceo', 'CEO', () => abrirNuevo()],
         ['pagos', 'pagos', 'Pagos', () => ir('pagos.html')],
     ];
-    if (conNohe) botones.unshift(['nohe', 'nohe', 'Nohe-IA', () => ir('nohe.html')]);
     nav.innerHTML = '';
-    nav.classList.toggle('bm-nav-nohe', !!conNohe);
     botones.forEach(([pagina, ic, texto, accion]) => {
         const b = document.createElement('button');
         b.innerHTML = icono(ic) + texto;
@@ -2244,19 +2300,27 @@ function pintarNav(nav, conNohe) {
     });
 }
 
+/* Muestra u oculta la píldora Nohe-IA de la burbuja. */
+function pintarNohe(activo) {
+    if (!estado.nohe) return;
+    estado.nohe.classList.toggle('bm-oculto', !activo);
+    if (activo && estado.pegarNohe) estado.pegarNohe();
+}
+
 function montarNav() {
     const nav = document.createElement('nav');
     nav.className = 'bm-nav';
     let conNohe = noheRecordado();
-    pintarNav(nav, conNohe);
+    pintarNav(nav);
     document.body.appendChild(nav);
+    pintarNohe(conNohe);
     if (!token()) return;
     fetch(API + '/api/nohe/estado', { headers: { 'Authorization': 'Bearer ' + token() }, cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : { activo: false }))
         .then((est) => {
             const activo = !!(est && est.activo);
             try { localStorage.setItem(CLAVE_NOHE, activo ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
-            if (activo !== conNohe) { conNohe = activo; pintarNav(nav, conNohe); }
+            if (activo !== conNohe) { conNohe = activo; pintarNohe(conNohe); }
             document.dispatchEvent(new CustomEvent('paradise:nohe', { detail: activo }));
         })
         .catch(() => { /* sin red: se queda como estaba */ });
@@ -2277,8 +2341,8 @@ function boton_redondo(nombre, titulo) {
 function montar() {
     estilos();
     montarCabecera();
-    montarNav();
     montarBurbuja();
+    montarNav();
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarHoja(); });
 
     revisar(true).then(() => {

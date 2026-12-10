@@ -53,6 +53,17 @@
     // Los iconos PNG de la web son blancos: sobre un fondo claro se oscurecen.
     const filtro = (h) => (claro(h) ? 'brightness(0) opacity(.82)' : 'none');
 
+    // Acerca `a` hacia `b` lo más que se pueda (hasta t) sin cambiar si es claro u oscuro.
+    function hacia(a, b, t) {
+        for (; t > 0.01; t -= 0.05) { const x = lerp(a, b, t); if (claro(x) === claro(a)) return x; }
+        return a;
+    }
+    function cabecera(c) {
+        const ini = hacia(c.arriba, lerp(c.acento, OSCURO, claro(c.arriba) ? 0 : 0.3), 0.85);
+        const fin = hacia(c.arriba, claro(c.arriba) ? '#FFFFFF' : c.abajo, 0.7);
+        return 'linear-gradient(100deg,' + alfa(ini, 0.96) + ' 0%,' + alfa(c.arriba, 0.92) + ' 50%,' + alfa(fin, 0.92) + ' 100%)';
+    }
+
     // ------------------------------------------------------ guardar/leer
     function leer() {
         try {
@@ -106,7 +117,10 @@
             '--t-barra': c.barra, '--t-barra-texto': claro(c.barra) ? 'rgba(43,33,30,.72)' : 'rgba(255,255,255,.74)',
             '--t-barra-activo': claro(c.barra) ? OSCURO : '#FFFFFF', '--t-barra-icono': filtro(c.barra),
 
-            '--t-cabecera': alfa(c.arriba, 0.86), '--t-cabecera-texto': tinta(c.arriba),
+            // Cabecera fija en degradado (2026-12-10, Leonardo: «queda muy plano»):
+            // del tono del acento al Fondo arriba y luego hacia el Fondo abajo,
+            // sin cruzar el umbral claro/oscuro para que la letra se siga leyendo.
+            '--t-cabecera': cabecera(c), '--t-cabecera-texto': tinta(c.arriba),
             '--t-cabecera-tenue': suave(c.arriba), '--t-cabecera-icono': filtro(c.arriba),
 
             '--t-flor': c.flor,
