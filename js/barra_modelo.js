@@ -2229,18 +2229,8 @@ function montarCabecera() {
     document.body.insertBefore(arriba, document.body.firstChild);
     document.body.classList.add('bm-con-arriba');
 
-    // En las páginas de adentro, «‹ Inicio» al lado del título de la página.
-    // En Rank no (2026-12-10, Leonardo): la casita de arriba ya lleva al Inicio.
-    if (!EN_INICIO && !BM_EN_DATOS && PAGINA !== 'rank') {
-        const titulo = document.querySelector('body > .barra, body > header');
-        if (titulo) {
-            const volver = document.createElement('button');
-            volver.className = 'bm-volver';
-            volver.textContent = '‹ Inicio';
-            volver.onclick = () => ir('panel.html');
-            titulo.insertBefore(volver, titulo.firstChild);
-        }
-    }
+    // «‹ Inicio» junto al título de cada página: quitado en todas (2026-12-10,
+    // Leonardo). Solo queda la casita fija de la cabecera.
 }
 
 // =======================================================================
