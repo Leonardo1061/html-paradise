@@ -1,0 +1,264 @@
+/* BOT NOHE-IA (Leonardo, 2026-12-10): el formulario de bot_nohe.html.
+ *
+ * BLOQUES = [CONTRATO] con api nohe_estilo.py (CAMPOS): mismos nombres de bloque y campo.
+ * tipo: 'texto' (una línea), 'area' (varias líneas), 'chips' (varias opciones + «otro»),
+ *       'uno' (una sola opción).
+ * GET /api/nohe-estilo trae lo guardado; POST lo guarda. Mientras escribe, borrador en
+ * localStorage `pdz_bot_nohe_borrador` (por modelo: está en CLAVES_MODELO de js/config.js).
+ */
+(function () {
+'use strict';
+const token = localStorage.getItem('token_sesion');
+if (!token) { window.location.href = PARADISE.URL_LOGIN; return; }
+
+const CLAVE_BORRADOR = 'pdz_bot_nohe_borrador';
+
+const BLOQUES = [
+    { id: 'voz', titulo: 'Voz, estilo de escritura y «huella digital»',
+      sub: 'Para que no suene robótica y sea igual a como hablas en cámara.',
+      campos: [
+        { id: 'arquetipos', tipo: 'chips', rot: 'Tu vibra o arquetipo principal', ayuda: 'Puedes marcar varias.',
+          opciones: ['Dulce / GFE', 'Dominante / sarcástica', 'Juguetona / brat', 'Misteriosa', 'Tierna / tímida',
+                     'Sensual / elegante', 'Divertida / loca'], otro: 'arquetipo_otro', otroPh: 'Otra (escríbela)' },
+        { id: 'apodos_usa', tipo: 'texto', rot: '¿Cómo llamas a tus usuarios?', ph: 'ej. babe, amor, daddy, cielo, rey' },
+        { id: 'apodos_odia', tipo: 'texto', rot: 'Apodos que detestas usar', ph: 'ej. papi, bebé' },
+        { id: 'mayusculas', tipo: 'uno', rot: '¿Cómo escribes?',
+          opciones: ['Todo en minúsculas', 'Con mayúsculas normales', 'A veces EN MAYÚSCULAS para enfatizar'] },
+        { id: 'puntuacion', tipo: 'uno', rot: 'Puntuación y largo',
+          opciones: ['Signos de puntuación correctos', 'Mensajes cortos divididos en varios', 'Casi sin signos'] },
+        { id: 'risa', tipo: 'texto', rot: '¿Cómo te ríes por texto?', ph: 'ej. jajaja, jsjsjs, hahaha, lol, lmao' },
+        { id: 'emojis', tipo: 'texto', rot: 'Tus 5 a 8 emojis favoritos', ph: 'ej. 😈 🔥 💋 🥵 😏 💕' },
+        { id: 'frecuencia_emojis', tipo: 'uno', rot: '¿Cada cuánto usas emojis?',
+          opciones: ['En casi todos los mensajes', 'A veces', 'Casi nunca'] },
+        { id: 'muletillas', tipo: 'area', rot: 'Muletillas y jerga',
+          ayuda: 'Expresiones tuyas, modismos de tu región o palabras que repites mucho en cámara.',
+          ph: 'ej. «uy no», «parce», «qué rico», «mmm»' },
+        { id: 'ingles', tipo: 'uno', rot: 'Tu nivel REAL de inglés en cámara',
+          ayuda: 'Muy importante: si Nohe-IA escribe un inglés perfecto y tú hablas básico, los usuarios notan que es un bot.',
+          opciones: ['No hablo inglés', 'Básico (A1–A2)', 'Spanglish', 'Intermedio', 'Avanzado / fluido'] },
+        { id: 'ingles_nota', tipo: 'texto', rot: 'Algo más sobre tu inglés', ph: 'ej. uso traductor, digo «yes baby» y «thank you so much»' },
+        { sub: 'Escribe con tus propias palabras cómo responderías' },
+        { id: 'ej_saludo', tipo: 'area', rot: '1. Saludar a un usuario nuevo que acaba de seguirte' },
+        { id: 'ej_cumplido', tipo: 'area', rot: '2. Responder a un cumplido sobre tu cuerpo' },
+        { id: 'ej_rechazo', tipo: 'area', rot: '3. Rechazar algo que no haces sin perder al cliente' },
+        { id: 'ej_privado', tipo: 'area', rot: '4. Invitar a alguien a un show privado o exclusivo' },
+        { id: 'ej_despedida', tipo: 'area', rot: '5. Despedirte al terminar el día' },
+      ] },
+    { id: 'lore', titulo: 'Personalidad, gustos e historia segura',
+      sub: 'Para conversar natural y crear conexión sin inventar cosas que contradigan lo que dices en vivo.',
+      campos: [
+        { id: 'intereses', tipo: 'area', rot: 'Intereses y hobbies reales',
+          ph: 'Música, series, videojuegos, deportes, comida favorita, mascotas, rutinas…' },
+        { id: 'rasgos', tipo: 'area', rot: 'Rasgos de tu imagen',
+          ph: 'Tatuajes, piercings, color de pelo, acento, estilo de ropa, detalles por los que te elogian…' },
+        { id: 'puede_decir', tipo: 'area', rot: 'Lo que SÍ puede contar de tu personaje',
+          ph: 'ej. edad artística 23, soy de Sudamérica, estudio diseño, me encanta bailar' },
+        { id: 'nunca_revelar', tipo: 'area', rot: 'Lo que NUNCA puede revelar ni inventar',
+          ph: 'ej. nombre real, ciudad exacta, redes personales, si tengo hijos' },
+        { id: 'temas', tipo: 'area', rot: 'Temas favoritos de charla', ayuda: 'De qué te encanta hablar cuando la sala está tranquila.' },
+      ] },
+    { id: 'comercial', titulo: 'Preferencias, límites y estrategia comercial',
+      sub: 'Hacia dónde debe llevar Nohe-IA la conversación.',
+      campos: [
+        { id: 'especialidades', tipo: 'chips', rot: 'Fetiches, roles y especialidades que disfrutas',
+          opciones: ['Roleplay', 'Pies', 'Cosplay', 'JOI', 'Dominación suave', 'Baile', 'GFE', 'Lencería', 'Juguetes / Lovense'],
+          otro: 'especialidad_otra', otroPh: 'Otras (escríbelas)' },
+        { id: 'limites', tipo: 'area', rot: 'Límites estrictos', ayuda: 'Prácticas, temas o peticiones que nunca aceptas.' },
+        { id: 'actitud_rechazo', tipo: 'uno', rot: '¿Cómo quieres rechazarlos?',
+          opciones: ['Desvío coqueto', 'Broma sarcástica', 'Corte seco y directo'] },
+        { id: 'objetivos', tipo: 'chips', rot: '¿A qué debe empujar Nohe-IA?', ayuda: 'Tu objetivo principal en el chat. Puedes marcar varios.',
+          opciones: ['Que entre a mi próximo live', 'Llevarlo a privado', 'Reservar un Exclusive en Streamate',
+                     'Comprar videos o fotos personalizadas', 'Unirse a mi Fan Club', 'Enviar tip para subir el tono'],
+          otro: 'objetivo_otro', otroPh: 'Otro (escríbelo)' },
+        { id: 'horario', tipo: 'texto', rot: 'Tu horario habitual', ph: 'ej. lunes a viernes de 2 p. m. a 8 p. m.' },
+        { id: 'zona', tipo: 'texto', rot: 'Zona horaria', ph: 'Colombia (UTC−5)', defecto: 'Colombia (UTC−5)' },
+        { id: 'precios', tipo: 'area', rot: 'Precios o menú básico',
+          ayuda: 'Lo que Nohe-IA puede mencionar, o si debe mandar al tip menu de tu perfil.',
+          ph: 'ej. video personalizado 5 min = 300 tk; para lo demás, revisa mi tip menu 😘' },
+      ] },
+    { id: 'negativas', titulo: 'Lo que Nohe-IA NO debe hacer',
+      sub: 'Prohibiciones y cómo tratar a cada tipo de usuario.',
+      campos: [
+        { id: 'frases_prohibidas', tipo: 'area', rot: 'Frases que jamás dirías',
+          ph: 'ej. «espero que estés teniendo un excelente día», «será un placer»' },
+        { id: 'largo', tipo: 'uno', rot: 'Largo máximo de cada mensaje',
+          opciones: ['1 línea', '2 líneas', '3 líneas'] },
+        { id: 'trato_vip', tipo: 'area', rot: 'Trato a VIP y habituales', ph: 'ej. más cálida y cercana, recordarle lo que me contó' },
+        { id: 'trato_gratis', tipo: 'area', rot: 'Trato a usuarios gratis o que no dan propina',
+          ph: 'ej. coqueta pero breve, sin sexting largo sin propina' },
+        { id: 'picardia', tipo: 'uno', rot: 'Picardía permitida en texto gratis',
+          ayuda: 'Hasta dónde sube el tono antes de frenar y pedir propina o llevarlo a privado.',
+          opciones: ['Muy suave', 'Coqueta', 'Atrevida', 'Muy atrevida'] },
+        { id: 'picardia_nota', tipo: 'texto', rot: 'Algo más sobre eso', ph: 'ej. si pide más, que mande tip o vamos a privado' },
+      ] },
+];
+
+let datos = { voz: {}, lore: {}, comercial: {}, negativas: {} };
+let cambios = false;
+const $ = (id) => document.getElementById(id);
+
+function escapar(t) {
+    return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function lleno(bloque) {
+    const d = datos[bloque.id] || {};
+    const campos = bloque.campos.filter((c) => c.id);
+    const con = campos.filter((c) => {
+        const v = d[c.id];
+        return Array.isArray(v) ? v.length : String(v || '').trim();
+    }).length;
+    return con / campos.length;
+}
+
+function pintarAvance() {
+    let completos = 0;
+    BLOQUES.forEach((b) => {
+        const listo = lleno(b) >= 0.6;
+        if (listo) completos++;
+        $('bloque-' + b.id).classList.toggle('listo', listo);
+    });
+    $('avance-texto').textContent = completos + ' de 4 bloques';
+    $('avance-barra').style.width = (completos * 25) + '%';
+}
+
+function htmlCampo(bloque, c) {
+    if (c.sub) return '<div class="subtitulo">' + escapar(c.sub) + '</div>';
+    const d = datos[bloque.id] || {};
+    const nombre = bloque.id + '.' + c.id;
+    let h = '<div class="campo">';
+    h += (c.tipo === 'chips' || c.tipo === 'uno')
+        ? '<span class="rot">' + escapar(c.rot) + '</span>'
+        : '<label for="c-' + nombre + '">' + escapar(c.rot) + '</label>';
+    if (c.ayuda) h += '<p class="ayuda">' + escapar(c.ayuda) + '</p>';
+    if (c.tipo === 'texto') {
+        const v = d[c.id] != null && d[c.id] !== '' ? d[c.id] : (c.defecto || '');
+        h += '<input type="text" id="c-' + nombre + '" data-b="' + bloque.id + '" data-c="' + c.id + '" value="' +
+            escapar(v) + '" placeholder="' + escapar(c.ph || '') + '" autocomplete="off">';
+    } else if (c.tipo === 'area') {
+        h += '<textarea id="c-' + nombre + '" data-b="' + bloque.id + '" data-c="' + c.id + '" placeholder="' +
+            escapar(c.ph || '') + '">' + escapar(d[c.id] || '') + '</textarea>';
+    } else {
+        const marcadas = c.tipo === 'chips' ? (Array.isArray(d[c.id]) ? d[c.id] : []) : [d[c.id] || ''];
+        h += '<div class="chips" data-b="' + bloque.id + '" data-c="' + c.id + '" data-tipo="' + c.tipo + '">' +
+            c.opciones.map((o) => '<button type="button" class="' + (marcadas.includes(o) ? 'on' : '') + '" data-v="' +
+                escapar(o) + '">' + escapar(o) + '</button>').join('') + '</div>';
+        if (c.otro) {
+            h += '<input type="text" data-b="' + bloque.id + '" data-c="' + c.otro + '" value="' + escapar(d[c.otro] || '') +
+                '" placeholder="' + escapar(c.otroPh || 'Otro') + '" autocomplete="off">';
+        }
+    }
+    return h + '</div>';
+}
+
+function pintar() {
+    $('bloques').innerHTML = BLOQUES.map((b, i) =>
+        '<section class="bloque" id="bloque-' + b.id + '">' +
+        '<button type="button" class="cab" data-abrir="' + b.id + '"><span class="num">' + (i + 1) + '</span>' +
+        '<span><b>' + escapar(b.titulo) + '</b><small>' + escapar(b.sub) + '</small></span>' +
+        '<svg class="ico flecha" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>' +
+        '<div class="cuerpo">' + b.campos.map((c) => htmlCampo(b, c)).join('') + '</div></section>').join('');
+    // Los campos con valor por defecto cuentan como escritos.
+    document.querySelectorAll('#bloques input[data-c]').forEach((el) => {
+        if (el.value) datos[el.dataset.b][el.dataset.c] = el.value;
+    });
+    pintarAvance();
+}
+
+function guardarBorrador() {
+    cambios = true;
+    try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(datos)); } catch (e) { /* sin espacio: da igual */ }
+    pintarAvance();
+    estado('');
+}
+
+function estado(texto, error) {
+    const e = $('estado');
+    e.textContent = texto || '';
+    e.classList.toggle('error', !!error);
+}
+
+$('bloques').addEventListener('click', (ev) => {
+    const cab = ev.target.closest('[data-abrir]');
+    if (cab) { cab.parentElement.classList.toggle('abierto'); return; }
+    const boton = ev.target.closest('.chips button');
+    if (!boton) return;
+    const caja = boton.parentElement;
+    const d = datos[caja.dataset.b];
+    if (caja.dataset.tipo === 'uno') {
+        const ya = boton.classList.contains('on');
+        caja.querySelectorAll('button').forEach((b) => b.classList.remove('on'));
+        if (!ya) boton.classList.add('on');
+        d[caja.dataset.c] = ya ? '' : boton.dataset.v;
+    } else {
+        boton.classList.toggle('on');
+        d[caja.dataset.c] = [...caja.querySelectorAll('button.on')].map((b) => b.dataset.v);
+    }
+    guardarBorrador();
+});
+
+$('bloques').addEventListener('input', (ev) => {
+    const el = ev.target;
+    if (!el.dataset || !el.dataset.c) return;
+    datos[el.dataset.b][el.dataset.c] = el.value;
+    guardarBorrador();
+});
+
+async function pedir(metodo, cuerpo) {
+    const r = await fetch(PARADISE.API_URL + '/api/nohe-estilo', {
+        method: metodo, cache: 'no-store',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    if (r.status === 401) { PARADISE.olvidar('token_sesion'); window.location.href = PARADISE.URL_LOGIN; throw new Error('sesion'); }
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* nada */ }
+    if (!r.ok) throw new Error(j.detail || 'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.');
+    return j;
+}
+
+$('btn-guardar').addEventListener('click', async () => {
+    const boton = $('btn-guardar');
+    boton.disabled = true;
+    boton.textContent = 'Guardando…';
+    try {
+        const r = await pedir('POST', datos);
+        cambios = false;
+        try { localStorage.removeItem(CLAVE_BORRADOR); } catch (e) { /* nada */ }
+        estado(r.mensaje || 'Guardado.');
+        boton.textContent = 'Guardado ✓';
+        setTimeout(() => { boton.textContent = 'Guardar'; }, 2500);
+    } catch (error) {
+        estado(error.message, true);
+        boton.textContent = 'Guardar';
+    } finally {
+        boton.disabled = false;
+    }
+});
+
+window.addEventListener('beforeunload', (ev) => {
+    if (cambios) { ev.preventDefault(); ev.returnValue = ''; }
+});
+
+async function cargar() {
+    let borrador = null;
+    try { borrador = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null'); } catch (e) { borrador = null; }
+    try {
+        const r = await pedir('GET');
+        BLOQUES.forEach((b) => { datos[b.id] = Object.assign({}, r[b.id] || {}); });
+    } catch (error) {
+        if (error.message !== 'sesion') estado('No se pudo traer lo que guardaste. Revisa tu conexión.', true);
+    }
+    if (borrador && typeof borrador === 'object') {
+        // Lo que escribió y no alcanzó a guardar gana.
+        BLOQUES.forEach((b) => { datos[b.id] = Object.assign({}, datos[b.id], borrador[b.id] || {}); });
+        cambios = true;
+        estado('Tienes cambios sin guardar.');
+    }
+    pintar();
+    const primero = BLOQUES.find((b) => lleno(b) < 0.6) || BLOQUES[0];
+    $('bloque-' + primero.id).classList.add('abierto');
+}
+
+pintar();
+cargar();
+})();

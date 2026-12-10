@@ -143,7 +143,7 @@
      * y el tema además viven en la API (personalizacion.py): esto es la copia. */
     var CLAVES_MODELO = ['pdz_foto_perfil', 'pdz_foto_dia', 'pdz_portada', 'pdz_tema',
         'pdz_stats_usd_2', 'pdz_nohe_activo', 'pdz_aviso_clave_cerrado', 'chat_visto_hasta',
-        'avisos_vistos', 'nohe_aviso_visto', 'pdz_pers_sync'];
+        'avisos_vistos', 'nohe_aviso_visto', 'pdz_pers_sync', 'pdz_bot_nohe_borrador'];
     var CLAVE_DUENA = 'pdz_duena';
 
     function duenaActual() {

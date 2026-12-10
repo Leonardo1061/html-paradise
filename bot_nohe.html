@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
+<meta name="theme-color" content="#050506">
+<title>Bot Nohe-IA · PARADISE</title>
+
+<!--
+  BOT NOHE-IA (Leonardo, 2026-12-10)
+  ==================================
+  Tarjeta «Bot Nohe-IA · Enséñale a Nohelia sobre tu estilo, gustos y
+  preferencias» del Inicio (debajo de Rank). La modelo llena 4 bloques:
+    1. Voz, estilo de escritura y huella digital (+ 5 ejemplos reales)
+    2. Personalidad, gustos e historia segura (lore)
+    3. Preferencias, límites y estrategia comercial
+    4. Restricciones negativas y manejo de perfiles
+  Se guarda por cédula en la API (/api/nohe-estilo, nohe_estilo.py →
+  Nohe_Estilo_Modelos/{cédula}). Lo usan SOLO las sugerencias de Nohe-IA en
+  Stripchat (extensión LModels → Mistral), no el chat de Nohe-IA de la web.
+  Lo que escribe sin guardar queda como borrador en el teléfono
+  (localStorage `pdz_bot_nohe_borrador`, en CLAVES_MODELO de js/config.js).
+  Campos: js/bot_nohe.js (BLOQUES) = api nohe_estilo.py (CAMPOS).
+-->
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --mid:        var(--t-acento, #d9b44a);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
+    --radio: 16px;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 170px;
+}
+button, input, textarea { font-family: inherit; }
+button { cursor: pointer; }
+.oculto { display: none !important; }
+.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.barra { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; max-width: 760px; margin: 0 auto; }
+.barra .marca { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none;
+    background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); }
+.contenido { padding: 6px 18px 0; max-width: 760px; margin: 0 auto; }
+
+.intro { background: var(--t-tarjeta-velo, rgba(20,20,22,.93)); border: 1px solid var(--borde); border-radius: var(--radio);
+    padding: 14px 16px; font-size: 13.5px; line-height: 1.5; color: var(--tenue); }
+.intro b { color: var(--texto); font-weight: 600; }
+.avance { display: flex; align-items: center; gap: 10px; margin: 12px 2px 4px; font-size: 12.5px; color: var(--tenue); }
+.avance .pista { flex: 1; height: 6px; border-radius: 6px; background: rgba(var(--t-acento-rgb, 217, 180, 74), .18); overflow: hidden; }
+.avance .pista i { display: block; height: 100%; width: 0; background: var(--t-acento, #d9b44a); border-radius: 6px; transition: width .3s; }
+
+.bloque { margin-top: 12px; background: var(--t-tarjeta-velo, rgba(20,20,22,.93)); border: 1px solid var(--borde);
+    border-radius: var(--radio); overflow: hidden; }
+.bloque > button.cab { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0;
+    background: none; color: var(--texto); text-align: left; }
+.cab .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; font-size: 13px;
+    background: rgba(var(--t-acento-rgb, 217, 180, 74), .18); color: var(--texto); }
+.bloque.listo .cab .num { background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); }
+.cab b { display: block; font-size: 14.5px; font-weight: 600; }
+.cab small { display: block; font-size: 12px; color: var(--tenue); margin-top: 2px; line-height: 1.35; }
+.cab .flecha { margin-left: auto; transition: transform .2s; color: var(--tenue); }
+.bloque.abierto .cab .flecha { transform: rotate(90deg); }
+.cuerpo { display: none; padding: 2px 16px 16px; }
+.bloque.abierto .cuerpo { display: block; }
+
+.campo { margin-top: 14px; }
+.campo > label, .campo > .rot { display: block; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+.campo .ayuda { font-size: 12px; color: var(--tenue); margin: 0 0 7px; line-height: 1.4; }
+.campo input[type=text], .campo textarea {
+    width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--borde);
+    background: var(--t-tarjeta, #141416); color: var(--texto); font-size: 15px; outline: none; }
+.campo textarea { min-height: 74px; resize: vertical; line-height: 1.4; }
+.campo input:focus, .campo textarea:focus { border-color: var(--t-acento, #d9b44a); }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chips button { padding: 8px 13px; border-radius: 999px; border: 1px solid var(--borde); background: var(--t-tarjeta, #141416);
+    color: var(--texto); font-size: 13px; }
+.chips button.on { background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); border-color: transparent; font-weight: 600; }
+.chips + input { margin-top: 8px; }
+.subtitulo { margin: 20px 0 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+
+.guardar { position: fixed; left: 0; right: 0; bottom: 92px; z-index: 30; display: flex; justify-content: center; pointer-events: none; padding: 0 18px; }
+.guardar button { pointer-events: auto; width: 100%; max-width: 420px; padding: 14px 20px; border: 0; border-radius: 999px;
+    background: var(--degradado); color: var(--t-sobre-acento, #1a1405); font-size: 15px; font-weight: 700;
+    box-shadow: 0 10px 24px rgba(0,0,0,.28); }
+.guardar button:disabled { opacity: .6; }
+.estado { text-align: center; font-size: 12.5px; color: var(--tenue); margin: 14px 0 0; min-height: 18px; }
+.estado.error { color: #e5484d; }
+.privado { font-size: 11.5px; color: var(--tenue); text-align: center; margin: 14px 6px 0; line-height: 1.5; }
+</style>
+<link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
+</head>
+
+<body>
+
+<div class="barra">
+    <div class="marca"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></div>
+    <div>
+        <div style="font-size:15px;font-weight:600">Bot Nohe-IA</div>
+        <div style="font-size:11px;color:var(--tenue)">Enséñale a Nohelia sobre tu estilo, gustos y preferencias</div>
+    </div>
+</div>
+
+<main class="contenido">
+    <div class="intro">
+        Con esto Nohe-IA te sugiere respuestas en tus chats de <b>Stripchat</b> que suenan <b>como tú</b>:
+        tu forma de escribir, tus apodos, tus emojis, tus límites y hacia dónde quieres llevar al usuario.
+        Llena lo que quieras; entre más completo, mejor te imita. Puedes cambiarlo cuando quieras.
+    </div>
+    <div class="avance"><span id="avance-texto">0 de 4 bloques</span><span class="pista"><i id="avance-barra"></i></span></div>
+
+    <div id="bloques"></div>
+
+    <p class="estado" id="estado"></p>
+    <p class="privado">Solo Nohe-IA usa esta información para sugerirte respuestas. Nunca la muestra a los usuarios
+        y nunca envía mensajes por ti: tú eliges qué enviar.</p>
+</main>
+
+<div class="guardar"><button id="btn-guardar" type="button">Guardar</button></div>
+
+<!-- La barra vieja: escondida, js/barra_modelo.js pone la nueva. -->
+<nav class="navegacion"></nav>
+<div id="capas"></div>
+
+<script src="js/config.js"></script>
+<script src="js/push.js"></script>
+<script src="js/adjuntos.js"></script>
+<script src="js/barra_modelo.js"></script>
+<script src="js/bot_nohe.js"></script>
+</body>
+</html>
