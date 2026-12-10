@@ -289,6 +289,7 @@ function pintarDia() {
                 (resumen.pendientes ? ' · faltan ' + resumen.texto_pendientes : ' · todo hecho')
              : 'Sin shows programados todavía') +
         '</div></div>' +
+        botonEmpezarTurno(dia) +
         '</div>');
 
     const bloques = dia.bloques || [];
@@ -401,6 +402,17 @@ function tarjetaEnVivo(bloque) {
         '</div>';
 }
 
+/* «▶ Empezar» junto al título del turno (Leonardo, 2026-12-10): con el plan ya
+ * cuadrado —a mano o por Nohe-IA— arranca el siguiente show pendiente, igual que
+ * «▶ Empezar este show» de la tarjeta (usa el mismo data-empezar). Si ya hay un
+ * show corriendo o no queda nada pendiente, no sale. */
+function botonEmpezarTurno(dia) {
+    const actual = (dia.bloques || []).find((b) => b.id === dia.id_actual);
+    if (!actual || actual.en_curso || !dia.resumen.pendientes) return '';
+    return '<div class="derecha"><button class="boton-principal" data-empezar="' + actual.id +
+           '" title="Empieza tu siguiente show: ' + escapar(actual.nombre_show) + '">▶ Empezar</button></div>';
+}
+
 /* --- enganchar los clics del día ------------------------------------- */
 function conectarDia(dia) {
     const caja = $('dia');
@@ -427,7 +439,12 @@ function conectarDia(dia) {
             prepararSonido();
             activarAvisos();
             accion('/api/plan/empezar', { dia: dia.dia, id: boton.dataset.empezar },
-                   'Empieza la cuenta atrás. Te aviso cuando se acabe.');
+                   'Empieza la cuenta atrás. Te aviso cuando se acabe.')
+                .then(() => {
+                    // Desde el botón del título, baja a la tarjeta del show que arrancó.
+                    const tarjeta = caja.querySelector('.envivo');
+                    if (tarjeta) tarjeta.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
         };
     });
     caja.querySelectorAll('[data-detener]').forEach((boton) => {
