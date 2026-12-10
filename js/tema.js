@@ -112,6 +112,11 @@
             '--t-anillo': alfa(tinta(ac) === '#FFFFFF' ? '#FFFFFF' : OSCURO, 0.2),
 
             '--t-bit': 'linear-gradient(90deg,' + c.bitIni + ' 0%,' + c.bitFin + ' 100%)',
+            // Bitácora en movimiento (2026-12-10, Leonardo): los mismos dos colores
+            // repetidos en una tira 3 veces más ancha que la tarjeta; el CSS la
+            // desliza despacio de lado a lado (panel.html, .bitacora).
+            '--t-bit-mov': 'linear-gradient(110deg,' + c.bitIni + ' 0%,' + c.bitFin + ' 25%,' +
+                           mezcla(c.bitIni, c.bitFin) + ' 50%,' + c.bitFin + ' 75%,' + c.bitIni + ' 100%)',
             '--t-bit-texto': tinta(bitMid), '--t-bit-chip': claro(bitMid) ? 'rgba(43,33,30,.12)' : 'rgba(255,255,255,.28)',
 
             '--t-barra': c.barra, '--t-barra-texto': claro(c.barra) ? 'rgba(43,33,30,.72)' : 'rgba(255,255,255,.74)',

@@ -160,7 +160,19 @@ button { font-family: inherit; cursor: pointer; }
 /* ------------------------------------------------------------ bitácora */
 .seccion { margin: 6px 4px 10px; }
 .bitacora { width: 100%; border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px; text-decoration: none;
-    background: var(--t-bit); color: var(--t-bit-texto); box-shadow: 0 14px 28px -16px rgba(43,33,30,.6); }
+    background: var(--t-bit); color: var(--t-bit-texto); box-shadow: 0 14px 28px -16px rgba(43,33,30,.6);
+    position: relative; overflow: hidden; isolation: isolate; }
+/* Fondo en movimiento (2026-12-10, Leonardo): los colores de la Bitácora del tema
+   se deslizan despacio de lado a lado, y un brillo suave cruza la tarjeta. */
+.bitacora::before { content: ""; position: absolute; inset: 0; z-index: -2;
+    background: var(--t-bit-mov, var(--t-bit)); background-size: 300% 100%;
+    animation: bit-deriva 14s ease-in-out infinite alternate; }
+.bitacora::after { content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
+    background: radial-gradient(40% 70% at 50% 50%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
+    animation: bit-brillo 9s ease-in-out infinite alternate; }
+@keyframes bit-deriva { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes bit-brillo { from { transform: translateX(-45%); opacity: .5; } to { transform: translateX(45%); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bitacora::before, .bitacora::after { animation: none; } }
 .bitacora .chip { width: 48px; height: 48px; border-radius: 50%; background: var(--t-bit-chip); display: grid; place-items: center; flex: none; }
 .bitacora .chip.chico { width: 44px; height: 44px; }
 .bitacora b { display: block; font-size: 16px; font-weight: 800; }
