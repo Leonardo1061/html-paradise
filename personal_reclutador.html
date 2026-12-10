@@ -15,7 +15,10 @@
   `es_reclutador`. Todo sale de /api/reclutador/… (api/reclutadores.py).
 
     Inicio        3 mosaicos: Refiere Modelos, Revisa tus Procesos, Estadísticas
-    Abajo         CEO (tickets al CEO, solo texto) y Pagos
+    Abajo         Nohe-IA, CEO (tickets al CEO, solo texto) y Pagos
+    Nohe-IA       (2026-12-10) el chat de js/nohe.js contra /api/reclutador/nohe: la
+                  versión de las MODELOS (no la administrativa) y solo ve SUS referidas.
+                  El botón sale solo si /api/reclutador/nohe/estado dice activo.
     Tuerca        Cambiar contraseña y Cerrar sesión
 
   Sin chat de Soporte (decisión de Leonardo): solo tickets al CEO.
@@ -33,8 +36,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/personal.css">
+<link rel="stylesheet" href="css/chat.css">
 <link rel="stylesheet" href="css/tema_dorado.css">
 <style>
+.rc-nohe .chat-barra .chat-enviar { background: var(--degradado); color: var(--sobre-oro); }
 .rc-aviso-clave {
     margin: 4px 0 14px; padding: 11px 13px; border-radius: 12px; font-size: 13px; line-height: 1.45;
     background: rgba(251, 191, 36, .12); border: 1px solid rgba(251, 191, 36, .45); color: #fde68a; cursor: pointer;
@@ -90,6 +95,7 @@
 <div id="capas"></div>
 
 <script src="js/config.js"></script>
+<script src="js/nohe.js"></script>
 <script>
 (function () {
     'use strict';
@@ -187,6 +193,7 @@
             nav.dataset.botones = 3;
             nav.innerHTML =
                 '<button data-ir=""><img src="img/logo.png" alt="" style="object-fit:contain">Inicio</button>' +
+                '<button data-ir="nohe" class="oculto"><img src="img/nohelia.png" alt="">Nohe-IA</button>' +
                 '<button data-ir="ceo"><img src="img/ticket-ceo.png" alt="">CEO</button>' +
                 '<button data-ir="pagos"><img src="img/pagos.png" alt="">Pagos</button>';
             nav.querySelectorAll('button').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
@@ -227,7 +234,44 @@
         window.scrollTo(0, 0);
         document.body.classList.toggle('pd-inicio', !ruta);
         ({ referir: vistaReferir, procesos: vistaProcesos, estadisticas: vistaEstadisticas,
-           ceo: vistaCeo, pagos: vistaPagos }[ruta] || vistaInicio)();
+           ceo: vistaCeo, pagos: vistaPagos, nohe: vistaNohe }[ruta] || vistaInicio)();
+    }
+
+    // ------------------------------------------------------------ Nohe-IA (2026-12-10)
+    const NOHE_BASE = '/api/reclutador/nohe';
+    const NOHE_ATAJOS = [
+        ['📋', 'Mis referidas', '¿En qué va cada modelo que referí?'],
+        ['💵', 'Mi bono', '¿Cuánto llevan mis modelos esta semana y qué % de bono me toca por cada una?'],
+        ['💳', 'Mis pagos', '¿Cuánto me han pagado como reclutador?'],
+        ['❓', 'Cómo funciona', '¿Cómo funciona el estudio para una modelo nueva? Quiero explicárselo a una aspirante.'],
+    ];
+
+    async function mostrarBotonNohe() {
+        const est = await NoheLIA.disponible(NOHE_BASE, CLAVE_TOKEN);
+        const boton = document.querySelector('#nav-rc [data-ir="nohe"]');
+        if (!boton) return;
+        boton.classList.toggle('oculto', !(est && est.activo));
+        $('nav-rc').dataset.botones = (est && est.activo) ? 4 : 3;
+    }
+
+    function vistaNohe() {
+        vista.innerHTML = encabezado('Nohe-IA') + '<div class="rc-nohe" id="rc-nohe"></div>';
+        conVolver();
+        NoheLIA.montar($('rc-nohe'), {
+            base: NOHE_BASE,
+            clave: CLAVE_TOKEN,
+            atajos: NOHE_ATAJOS,
+            avisar: avisar,
+            alSalir: () => { olvidarSesion(); setTimeout(aLogin, 1500); },
+            textos: {
+                sub: 'Responde al momento · solo ve tus referidas',
+                aviso: '<b>Nohe-IA es una inteligencia artificial.</b> Te ayuda con tus referidas, tu bono ' +
+                       'y cómo funciona el estudio para las modelos. Puede equivocarse: lo oficial es lo que ' +
+                       'sale en Pagos. Solo ve las modelos que tú referiste.',
+                vacio: 'Hola, soy <b>Nohe-IA</b> ✨<br>Pregúntame en qué van tus referidas, cuánto llevan ' +
+                       'esta semana o cómo funciona el estudio para una modelo.',
+            },
+        }).activar();
     }
 
     // ------------------------------------------------------------ inicio
@@ -458,6 +502,7 @@
         if (!guardada.es_reclutador) { window.location.href = 'personal_panel.html'; return; }
         pintarBarras(guardada);
         mostrar();
+        mostrarBotonNohe();
         try {
             const yo = await pedir('/yo');
             guardarFicha(yo);

@@ -25,7 +25,9 @@
  * PERSONAL (2026-12-06, personal_nohe.html): la misma pantalla con
  *     NoheLIA.montar(el, { base: '/api/personal/nohe', clave: 'token_personal',
  *                          atajos: [...], textos: {...} })
- * Sin irASoporte no sale «Hablar con mi monitor». Con atajoOro {texto, alTocar}
+ * Sin irASoporte no sale «Hablar con mi monitor».
+ * RECLUTADOR (2026-12-10, personal_reclutador.html #nohe): base '/api/reclutador/nohe',
+ * clave 'token_personal'; versión de las modelos y solo SUS referidas. Con atajoOro {texto, alTocar}
  * sale primero una píldora dorada (el CEO: «DAR CONTEXTO A NOHE»). El CEO, además, tiene
  * «➕ Contexto» (js/nohe_contexto.js).
  */
@@ -126,8 +128,10 @@ async function pedir(ruta, metodo, cuerpo) {
     return datos;
 }
 
-/* ¿Está activa para ella? Sin red o con error: no se muestra. */
-async function disponible(base) {
+/* ¿Está activa para ella? Sin red o con error: no se muestra.
+   `clave` = dónde está el token si no es el de la modelo (reclutador, 2026-12-10). */
+async function disponible(base, clave) {
+    if (clave) CLAVE_TOKEN = clave;
     try { return await pedir((base || '/api/nohe') + '/estado'); } catch (error) { return { activo: false }; }
 }
 
