@@ -39,6 +39,12 @@
  * monitor en el escritorio. La vuelta de 4 s trae las que cambiaron
  * (`reacciones` en `/api/chat/nuevos`). Las direcciones del texto son enlaces.
  *
+ * RESPONDER (2026-12-10, js/reacciones.js): «↩ Responder» en la barra de la
+ * presión larga, la flechita al pasar el ratón o deslizar el mensaje a la
+ * derecha. Sale «Respondiendo a…» encima de la caja (✕ cancela) y el mensaje
+ * nuevo va con `responde_a`; la cita se pinta encima del texto y tocarla
+ * lleva al original.
+ *
  * LO QUE SE ADJUNTA (js/adjuntos.js, el mismo menú del chat del personal)
  * ------------------------------------------------------------------------
  * La barra va al estilo WhatsApp: 😊 emojis, «Mensaje», 📎 y 📷 dentro de la
@@ -267,6 +273,7 @@ function montar(raiz, opciones) {
         subida: null,
         medios: {},                     // id de mensaje -> URL ya descargada
         fotos: {},                      // id de mensaje -> data URL
+        respondiendo: null,             // la cita del mensaje que va a contestar
     };
 
     raiz.innerHTML =
@@ -275,6 +282,7 @@ function montar(raiz, opciones) {
         '<div class="chat-lista"><div class="chat-vacio">Cargando…</div></div>' +
         '<div class="chat-pie">' +
         '  <div class="chat-previa"></div>' +
+        '  <div class="chat-respondiendo oculto"></div>' +
         '  <div class="chat-barra estilo-wa">' +
         '    <div class="chat-pildora">' +
         '      <button class="chat-emoji" title="Emojis">' + ICONO.emoji + '</button>' +
@@ -320,6 +328,7 @@ function montar(raiz, opciones) {
     }
 
     function elegirCanal(id) {
+        if (id !== estado.canal) cancelarRespuesta();
         estado.canal = id;
         estado.sinLeer[id] = 0;
         pintarCanales();
@@ -403,6 +412,7 @@ function montar(raiz, opciones) {
     function burbuja(m) {
         const fila = document.createElement('div');
         fila.className = 'chat-msg ' + (m.de_modelo ? 'mio' : 'suyo') + (m.enviando ? ' enviando' : '');
+        fila.dataset.id = m.id || '';
         const globo = document.createElement('div');
         globo.className = 'chat-burbuja';
         if (!m.de_modelo && m.autor) {
@@ -410,6 +420,10 @@ function montar(raiz, opciones) {
             autor.className = 'chat-autor';
             autor.textContent = m.autor;
             globo.appendChild(autor);
+        }
+        if (m.responde_a) {
+            globo.appendChild(R.cita(m.responde_a, autorCita(m.responde_a),
+                                     (id) => R.irA(lista, id, avisar)));
         }
         if (m.imagen) globo.appendChild(foto(m));
         if (m.adjunto) globo.appendChild(medio(m));
@@ -432,10 +446,33 @@ function montar(raiz, opciones) {
             R.gestos(globo, () => ({
                 mia: (m.reacciones || {})[MI_CLAVE] || '',
                 alElegir: (emoji) => reaccionar(m, emoji),
+                alResponder: () => responder(m),
                 texto: m.texto || '', avisar: avisar,
             }));
+            R.gestoResponder(fila, globo, () => responder(m));
         }
         return fila;
+    }
+
+    // ---------------------------------------------------------- responder
+    function autorCita(c) {
+        return c.de_modelo ? 'Tú' : (c.autor || 'Monitor');
+    }
+
+    function responder(m) {
+        estado.respondiendo = R.citaDe(m, m.de_modelo ? 'Tú' : (m.autor || 'Monitor'));
+        pintarRespuesta();
+        caja.focus();
+    }
+
+    function cancelarRespuesta() {
+        estado.respondiendo = null;
+        pintarRespuesta();
+    }
+
+    function pintarRespuesta() {
+        const c = estado.respondiendo;
+        R.previaRespuesta(el('.chat-respondiendo'), c, c ? autorCita(c) : '', cancelarRespuesta);
     }
 
     /* Pone, cambia o quita ("") su reacción. Se pinta con lo que guardó la API. */
@@ -580,14 +617,17 @@ function montar(raiz, opciones) {
         caja.value = '';
         ajustarAltura();
         quitarPrevia();
-        const m = provisional({ texto: texto, imagen: !!imagen, fotoLocal: imagen });
+        const cita = estado.respondiendo;
+        cancelarRespuesta();
+        const m = provisional({ texto: texto, imagen: !!imagen, fotoLocal: imagen, responde_a: cita });
         try {
             const datos = await pedir('/api/chat/enviar', 'POST',
-                { canal: m.canal_id, texto: texto, imagen: imagen });
+                { canal: m.canal_id, texto: texto, imagen: imagen, responde_a: cita ? cita.id : '' });
             confirmado(m, datos.mensaje);
         } catch (error) {
             quitarProvisional(m);
             if (!caja.value) caja.value = texto;
+            if (cita && !estado.respondiendo) { estado.respondiendo = cita; pintarRespuesta(); }
             actualizarBotones();
             avisar(error.message, 'malo');
         }
@@ -599,8 +639,10 @@ function montar(raiz, opciones) {
         ajustarAltura();
         actualizarBotones();
         const urlLocal = URL.createObjectURL(archivo);
+        const cita = estado.respondiendo;
+        cancelarRespuesta();
         const m = provisional({
-            texto: texto, medioLocal: urlLocal,
+            texto: texto, medioLocal: urlLocal, responde_a: cita,
             adjunto: { tipo: tipo, bytes: archivo.size, segundos: segundos || 0,
                        titulo: tipo === 'pdf' ? (archivo.name || '').replace(/\.pdf$/i, '') : '' },
         });
@@ -608,6 +650,7 @@ function montar(raiz, opciones) {
         formulario.append('canal', m.canal_id);
         formulario.append('texto', texto);
         if (segundos) formulario.append('segundos', String(segundos));
+        if (cita) formulario.append('responde_a', cita.id);
         formulario.append('archivo', archivo, nombre || archivo.name || (tipo + '.bin'));
 
         const previa = el('.chat-previa');
@@ -682,6 +725,7 @@ function montar(raiz, opciones) {
         alElegirArchivo(archivo);
     });
     caja.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && estado.respondiendo) { cancelarRespuesta(); return; }
         // En el ordenador Enter envía y Mayús+Enter salta de línea. En el
         // teléfono el teclado no tiene Mayús: allí se envía con ➤.
         if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) {

@@ -134,6 +134,7 @@ function montar(raiz) {
         subida: null,
         fotos: {},
         medios: {},
+        respondiendo: null,          // la cita del mensaje que va a contestar (2026-12-10)
     };
 
     raiz.innerHTML =
@@ -158,6 +159,7 @@ function montar(raiz) {
         '  <div class="chat-lista"></div>' +
         '  <div class="chat-pie">' +
         '    <div class="chat-previa"></div>' +
+        '    <div class="chat-respondiendo oculto"></div>' +
         '    <div class="fila-canal"><span>Responder en:</span><select class="sel-canal"></select></div>' +
         '    <div class="chat-barra">' +
         '      <button class="chat-clip" title="Adjuntar">📎</button>' +
@@ -390,6 +392,7 @@ function montar(raiz) {
         nota.cancelar();
         estado.abierta = null;
         quitarPrevia();
+        cancelarRespuesta();
         mostrar('lista');
         pintarLista();
         pintarEquipo();
@@ -400,6 +403,7 @@ function montar(raiz) {
         if (guardarHistorial) history.pushState({ cedula: cedula }, '', '?cedula=' + encodeURIComponent(cedula));
         estado.desdeLista = !!guardarHistorial;
         quitarPrevia();
+        cancelarRespuesta();
         const conocida = estado.conversaciones[cedula];
         estado.abierta = { cedula: cedula, nombre: conocida ? conocida.nombre : '', mensajes: [], canales: [] };
         el('.quien-conv .nombre').textContent = conocida ? conocida.nombre : 'Cargando…';
@@ -441,6 +445,7 @@ function montar(raiz) {
         if (guardarHistorial) history.pushState({ persona: nombre }, '', '?persona=' + encodeURIComponent(nombre));
         estado.desdeLista = !!guardarHistorial;
         quitarPrevia();
+        cancelarRespuesta();
         const persona = personaDel(nombre);
         const conv = { privado: true, persona: nombre, nombre: nombre, mensajes: [], cursor: '',
                        ts: persona ? persona.ts : '' };
@@ -479,6 +484,7 @@ function montar(raiz) {
         if (guardarHistorial) history.pushState({ grupo: true }, '', '?grupo=1');
         estado.desdeLista = !!guardarHistorial;
         quitarPrevia();
+        cancelarRespuesta();
         const g = estado.grupo || {};
         const conv = { privado: true, grupo: true, persona: '', nombre: 'Todo el personal', mensajes: [],
                        cursor: '', ts: g.ts || '', mas: false, vistos: g.vistos || {} };
@@ -633,6 +639,7 @@ function montar(raiz) {
         const grupo = !!(estado.abierta && estado.abierta.grupo);
         const izquierda = privado ? !m.mio : m.de_modelo;
         fila.className = 'chat-msg ' + (izquierda ? 'suyo' : 'mio') + (m.enviando ? ' enviando' : '');
+        fila.dataset.id = m.id || '';
         const globo = document.createElement('div');
         globo.className = 'chat-burbuja';
         const cabeza = grupo ? (m.mio ? '' : m.de) : privado ? '' : m.de_modelo ? (m.canal !== 'Soporte' ? 'Para ' + m.canal : '')
@@ -642,6 +649,10 @@ function montar(raiz) {
             autor.className = 'chat-autor';
             autor.textContent = cabeza;
             globo.appendChild(autor);
+        }
+        if (m.responde_a) {
+            globo.appendChild(R.cita(m.responde_a, autorCita(m.responde_a),
+                                     (id) => R.irA(el('.vista-conv .chat-lista'), id, P.avisar)));
         }
         if (m.imagen) globo.appendChild(foto(m));
         if (m.adjunto) globo.appendChild(medio(m));
@@ -657,8 +668,10 @@ function montar(raiz) {
             R.gestos(globo, () => ({
                 mia: (m.reacciones || {})[miClave()] || '',
                 alElegir: conModelo ? (emoji) => reaccionar(m, emoji) : null,
+                alResponder: puedeEscribir() ? () => responder(m) : null,
                 texto: m.texto || '', avisar: P.avisar,
             }));
+            if (puedeEscribir()) R.gestoResponder(fila, globo, () => responder(m));
         }
         const meta = document.createElement('div');
         meta.className = 'chat-meta';
@@ -674,6 +687,55 @@ function montar(raiz) {
         }
         fila.appendChild(meta);
         return fila;
+    }
+
+    // ---------------------------------------------------------- responder
+    function yo() {
+        return String((P.ficha() || {}).monitor || '').trim();
+    }
+
+    function puedeEscribir() {
+        return !!estado.abierta && !el('.chat-barra').classList.contains('oculto');
+    }
+
+    /* Quién escribió el citado, como lo ve él: «Tú» si fue él. */
+    function autorCita(c) {
+        if (c.de_modelo) return c.autor || (estado.abierta && estado.abierta.nombre) || 'Modelo';
+        return c.autor && c.autor === yo() ? 'Tú' : (c.autor || 'Monitor');
+    }
+
+    function responder(m) {
+        const conv = estado.abierta;
+        if (!conv) return;
+        const autor = conv.privado ? (m.mio ? yo() : (m.de || conv.nombre))
+            : m.de_modelo ? conv.nombre : (m.mio ? yo() : (m.autor || 'Monitor'));
+        estado.respondiendo = R.citaDe(m, autor);
+        if (!conv.privado && m.canal_id && conv.canales.some((c) => c.id === m.canal_id)) {
+            el('.sel-canal').value = m.canal_id;        // se contesta por el canal del mensaje
+        }
+        pintarRespuesta();
+        caja.focus();
+    }
+
+    function cancelarRespuesta() {
+        estado.respondiendo = null;
+        pintarRespuesta();
+    }
+
+    function pintarRespuesta() {
+        const c = estado.respondiendo;
+        R.previaRespuesta(el('.chat-respondiendo'), c, c ? autorCita(c) : '', cancelarRespuesta);
+    }
+
+    /* Saca la cita para el envío: se quita de la barra y va en el mensaje. */
+    function tomarRespuesta() {
+        const c = estado.respondiendo;
+        cancelarRespuesta();
+        return c;
+    }
+
+    function devolverRespuesta(c) {
+        if (c && !estado.respondiendo) { estado.respondiendo = c; pintarRespuesta(); }
     }
 
     function miClave() {
@@ -915,7 +977,9 @@ function montar(raiz) {
         ajustarAltura();
         const canal = conv.privado ? '' : el('.sel-canal').value;
         const urlLocal = URL.createObjectURL(archivo);
+        const cita = tomarRespuesta();
         const provisional = {
+            responde_a: cita,
             id: 'local-' + Date.now(), cedula: conv.cedula, de: '', de_modelo: false, mio: true, autor: '',
             canal_id: canal, canal: conv.privado ? '' : (conv.canales.find((c) => c.id === canal) || {}).nombre || 'Soporte',
             texto: texto, imagen: false, medioLocal: urlLocal, enviando: true, ts: '', hora: '', fecha: '',
@@ -929,6 +993,7 @@ function montar(raiz) {
         if (canal) formulario.append('canal', canal);
         formulario.append('texto', texto);
         if (segundos) formulario.append('segundos', String(segundos));
+        if (cita) formulario.append('responde_a', cita.id);
         formulario.append('archivo', archivo, nombre || archivo.name || (tipo + '.bin'));
         const ruta = conv.privado ? rutaDe(conv) + '/adjunto'
             : '/api/personal/chat/' + encodeURIComponent(conv.cedula) + '/adjunto';
@@ -963,18 +1028,21 @@ function montar(raiz) {
         caja.value = '';
         ajustarAltura();
         actualizarBotones();
+        const cita = tomarRespuesta();
         const provisional = {
             id: 'local-' + Date.now(), de: '', mio: true, texto: texto, imagen: false,
-            enviando: true, ts: '', hora: '', fecha: '',
+            enviando: true, ts: '', hora: '', fecha: '', responde_a: cita,
         };
         conv.mensajes.push(provisional);
         pintarConversacion(true);
         try {
-            const datos = await P.pedir(rutaDe(conv) + '/enviar', 'POST', { texto: texto });
+            const datos = await P.pedir(rutaDe(conv) + '/enviar', 'POST',
+                                        { texto: texto, responde_a: cita ? cita.id : '' });
             confirmar(conv, provisional, datos.mensaje);
         } catch (error) {
             descartar(conv, provisional);
             if (!caja.value) caja.value = texto;
+            devolverRespuesta(cita);
             actualizarBotones();
             P.avisar(error.message, 'malo');
         }
@@ -991,7 +1059,9 @@ function montar(raiz) {
         caja.value = '';
         ajustarAltura();
         quitarPrevia();
+        const cita = tomarRespuesta();
         const provisional = {
+            responde_a: cita,
             id: 'local-' + Date.now(), cedula: conv.cedula, de_modelo: false, mio: true, autor: '',
             canal_id: canal, canal: (conv.canales.find((c) => c.id === canal) || {}).nombre || 'Soporte',
             texto: texto, imagen: !!imagen, fotoLocal: imagen, enviando: true, ts: '', hora: '', fecha: '',
@@ -1000,11 +1070,13 @@ function montar(raiz) {
         pintarConversacion(true);
         try {
             const datos = await P.pedir('/api/personal/chat/' + encodeURIComponent(conv.cedula) + '/enviar', 'POST',
-                                        { canal: canal, texto: texto, imagen: imagen });
+                                        { canal: canal, texto: texto, imagen: imagen,
+                                          responde_a: cita ? cita.id : '' });
             confirmar(conv, provisional, datos.mensaje);
         } catch (error) {
             descartar(conv, provisional);
             if (!caja.value) caja.value = texto;
+            devolverRespuesta(cita);
             actualizarBotones();
             P.avisar(error.message, 'malo');
         }
@@ -1071,6 +1143,7 @@ function montar(raiz) {
         alElegirArchivo(archivo);
     });
     caja.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && estado.respondiendo) { cancelarRespuesta(); return; }
         if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); enviar(); }
     });
     el('.chat-enviar').onclick = enviar;
