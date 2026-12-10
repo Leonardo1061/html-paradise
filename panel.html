@@ -116,8 +116,11 @@ button { font-family: inherit; cursor: pointer; }
     gap: 10px; padding: 0 8px 0 22px; text-align: center; box-shadow: 0 14px 28px -14px rgba(43,33,30,.55);
 }
 .nohe .txt { flex: 1; min-width: 0; }
-.nohe b { display: block; font-size: 18px; font-weight: 800; color: var(--texto); letter-spacing: -.01em; }
-.nohe small { display: block; font-size: 12.5px; font-weight: 600; color: var(--tenue); margin-top: 2px; }
+.nohe b { display: block; font-size: 17px; font-weight: 800; color: var(--texto); letter-spacing: -.01em; }
+.nohe small { display: block; font-size: 12.5px; font-weight: 600; color: var(--tenue); margin-top: 2px;
+    line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    transition: opacity .35s, transform .35s; }
+.nohe small.saliendo { opacity: 0; transform: translateY(4px); }
 .nohe .circulo { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--t-sobre-acento); flex: none; }
 
 /* ------------------------------------------------------------ plan */
@@ -289,7 +292,7 @@ button { font-family: inherit; cursor: pointer; }
         <span class="borde-ia difusa" aria-hidden="true"></span>
         <span class="borde-ia" aria-hidden="true"></span>
         <span class="boton">
-            <span class="txt"><b>Pregúntale a Nohe-IA</b><small>¿Tengo dudas con mi pago?</small></span>
+            <span class="txt"><b>Pregúntale a Nohe-IA</b><small id="nohe-pregunta">¿Puedo dar mi información personal en Stripchat?</small></span>
             <span class="circulo tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M14 3h2"/><path d="M15 2v4"/><path d="M18.419 14A8 8 0 1 1 10 3.062"/><path d="M19 6v4"/><path d="m21 21-4.34-4.34"/><path d="M21 8h-4"/></svg></span>
         </span>
     </a>

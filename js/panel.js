@@ -530,6 +530,27 @@ function pintarNohe(activo) { $('nohe').classList.toggle('oculto', !activo); }
 try { pintarNohe(localStorage.getItem('pdz_nohe_activo') === '1'); } catch (e) { pintarNohe(false); }
 document.addEventListener('paradise:nohe', (e) => pintarNohe(!!e.detail));
 
+// Las preguntas de ejemplo de Nohe-IA cambian cada 5 segundos (Leonardo, 2026-12-10).
+const PREGUNTAS_NOHE = [
+    '¿Puedo dar mi información personal en Stripchat?',
+    '¿Cuánto me van a pagar la próxima nómina?',
+    '¿Qué no puedo hacer en Stripchat?',
+    '¿Cuánto tengo ahorrado hasta la fecha?',
+    'Cuádrame un plan de trabajo con acciones suaves',
+];
+(function rotarPreguntas() {
+    const caja = $('nohe-pregunta');
+    let i = 0;
+    const quieto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setInterval(() => {
+        if (document.hidden) return;
+        i = (i + 1) % PREGUNTAS_NOHE.length;
+        if (quieto) { caja.textContent = PREGUNTAS_NOHE[i]; return; }
+        caja.classList.add('saliendo');
+        setTimeout(() => { caja.textContent = PREGUNTAS_NOHE[i]; caja.classList.remove('saliendo'); }, 350);
+    }, 5000);
+})();
+
 $('btn-portada').onclick = () => abrirPersonalizar('portada');
 $('btn-colores').onclick = () => abrirPersonalizar('colores');
 pintarSaludo();
