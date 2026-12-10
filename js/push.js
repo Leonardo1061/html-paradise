@@ -44,6 +44,22 @@ const CLAVE_TARJETA = 'avisos_tarjeta_cerrada';
 const DIAS_SIN_INSISTIR = 3;
 let registro = null;
 
+/* «🔕 Desactivar notificaciones» de Ajustes (Leonardo, 2026-12-10): si la
+   persona las apaga, esta marca impide que prepararAvisos las vuelva a
+   encender solas al abrir otra página. Una por público (modelo / personal). */
+function claveApagadas(ruta) {
+    return 'avisos_apagados_' + (String(ruta || '').indexOf('/personal/') >= 0 ? 'personal' : 'modelo');
+}
+function apagadas(ruta) {
+    try { return localStorage.getItem(claveApagadas(ruta)) === '1'; } catch (e) { return false; }
+}
+function marcarApagadas(ruta, si) {
+    try {
+        if (si) localStorage.setItem(claveApagadas(ruta), '1');
+        else localStorage.removeItem(claveApagadas(ruta));
+    } catch (e) { /* da igual */ }
+}
+
 function soportado() {
     return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
@@ -110,6 +126,7 @@ async function activar(token, ruta) {
     let permiso = Notification.permission;
     if (permiso === 'default') permiso = await Notification.requestPermission();
     if (permiso !== 'granted') return false;
+    marcarApagadas(ruta, false);             // las pidió: deja de estar apagadas
 
     try {
         const respuesta = await fetch(API + '/api/push/clave', { cache: 'no-store' });
@@ -138,6 +155,7 @@ async function activar(token, ruta) {
 
 /* Para el botón de ajustes: deja de recibir avisos en ESTE teléfono. */
 async function desactivar(token, ruta) {
+    marcarApagadas(ruta || RUTAS_MODELO.borrar, true);
     try {
         const trabajador = await registrarTrabajador();
         if (!trabajador) return;
@@ -183,8 +201,9 @@ async function salir(personal) {
     await Promise.race([trabajo, new Promise((r) => setTimeout(r, 2000))]);
 }
 
-async function estaActivo() {
+async function estaActivo(ruta) {
     if (!soportado() || Notification.permission !== 'granted') return false;
+    if (apagadas(ruta)) return false;
     const trabajador = await registrarTrabajador();
     if (!trabajador) return false;
     return !!(await trabajador.pushManager.getSubscription());
@@ -249,6 +268,7 @@ function pintarTarjeta(texto, boton, alTocar) {
 async function prepararAvisos() {
     const quien = sesion();
     if (!quien) return;
+    if (apagadas(quien.rutas.suscribir)) return;      // las apagó en Ajustes
 
     if (!soportado()) {
         if (esIphone() && !instalada() && !tarjetaCerradaHacePoco()) {
@@ -289,6 +309,6 @@ if (soportado()) registrarTrabajador();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prepararAvisos);
 else prepararAvisos();
 
-return { soportado, activar, desactivar, salir, estaActivo, registrarTrabajador,
+return { soportado, activar, desactivar, salir, estaActivo, registrarTrabajador, apagadas,
          RUTAS_MODELO, RUTAS_PERSONAL };
 })();

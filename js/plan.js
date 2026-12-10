@@ -573,6 +573,8 @@ function prepararSonido() {
  * solo una vez: si ya está suscrita, no se le vuelve a preguntar nada. */
 async function activarAvisos() {
     if (!window.PARADISE_PUSH) return;
+    // Si las desactivó en Ajustes, se respeta: solo suena con la página abierta.
+    if (PARADISE_PUSH.apagadas && PARADISE_PUSH.apagadas()) return;
     try {
         const ya = await PARADISE_PUSH.estaActivo();
         const listo = await PARADISE_PUSH.activar(estado.token);

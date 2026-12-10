@@ -834,6 +834,8 @@ function abrirTuerca() {
             '<span>Actualiza tus datos<small>Nombre, correo, celular, foto y cédula</small></span></button>' +
         '<button class="bm-opcion" data-op="clave"><span class="icono">🔑</span>' +
             '<span>Cambiar contraseña<small>La misma del programa de escritorio</small></span></button>' +
+        '<button class="bm-opcion" data-op="avisos"><span class="icono">🔔</span>' +
+            '<span>Activar/Desactivar notificaciones<small>Elige si quieres que te lleguen los avisos a este teléfono</small></span></button>' +
         '<button class="bm-opcion" data-op="prueba"><span class="icono">📳</span>' +
             '<span>Enviar alerta de prueba<small>Para comprobar que los avisos llegan a este teléfono</small></span></button>' +
         '<button class="bm-opcion" data-op="actualizar"><span class="icono">⬇️</span>' +
@@ -843,6 +845,7 @@ function abrirTuerca() {
     hoja.cuerpo.querySelector('[data-op="datos"]').onclick = () => { window.location.href = 'datos.html'; };
     hoja.cuerpo.querySelector('[data-op="clave"]').onclick = cambiarClave;
     hoja.cuerpo.querySelector('[data-op="prueba"]').onclick = alertaDePrueba;
+    hoja.cuerpo.querySelector('[data-op="avisos"]').onclick = elegirNotificaciones;
     hoja.cuerpo.querySelector('[data-op="salir"]').onclick = salir;
 }
 
@@ -875,11 +878,66 @@ function cambiarClave() {
     $('.c-actual').focus();
 }
 
+/* 🔔 Activar/Desactivar notificaciones (Leonardo, 2026-12-10): le vuelve a
+   preguntar a la modelo si quiere los avisos en este teléfono. Activar pide el
+   permiso del navegador (si nunca lo dio) y suscribe; desactivar borra la
+   suscripción en la API y deja marcado que no se vuelvan a encender solas.
+   Si el navegador las tiene BLOQUEADAS, una web no puede volver a preguntar:
+   se explica cómo desbloquearlas. */
+async function elegirNotificaciones() {
+    const P = window.PARADISE_PUSH;
+    const hoja = abrirHoja('avisos', '🔔 Notificaciones');
+    if (!P || !P.soportado()) {
+        hoja.cuerpo.innerHTML = '<p class="bm-nota" style="font-size:14px">Este navegador no admite avisos. ' +
+            'En iPhone, instala la web: toca Compartir y luego «Agregar a inicio», y ábrela desde ese ícono.</p>';
+        return;
+    }
+    hoja.cuerpo.innerHTML = '<p class="bm-nota" style="font-size:14px">Revisando…</p>';
+    let activas = false;
+    try { activas = await P.estaActivo(); } catch (e) { activas = false; }
+    const bloqueadas = Notification.permission === 'denied';
+    hoja.cuerpo.innerHTML =
+        '<p style="font-size:14.5px;line-height:1.5;margin:0 0 14px">' +
+            (activas ? 'Las notificaciones están <b>activadas</b> en este teléfono: te llegan los mensajes del chat ' +
+                       'y los avisos de tu plan aunque tengas la pantalla bloqueada.'
+                     : 'Las notificaciones están <b>desactivadas</b> en este teléfono.') +
+            ' ¿Quieres recibirlas?</p>' +
+        '<div class="bm-fila">' +
+            '<button class="bm-principal a-si" style="flex:1">🔔 Sí, activarlas</button>' +
+            '<button class="bm-secundario a-no" style="flex:1">🔕 No, desactivarlas</button>' +
+        '</div>' +
+        (bloqueadas ? '<p class="bm-nota">El navegador tiene bloqueadas las notificaciones de esta web. Para ' +
+                      'activarlas, toca el candado junto a la dirección (o Ajustes del navegador › Sitios › ' +
+                      'Notificaciones), permítelas y vuelve aquí.</p>' : '');
+    const $ = (sel) => hoja.cuerpo.querySelector(sel);
+    $('.a-si').onclick = async () => {
+        $('.a-si').disabled = true; $('.a-no').disabled = true;
+        $('.a-si').textContent = 'Activando…';
+        const listo = await P.activar(token());
+        hoja.cerrar();
+        if (listo) avisar('Listo: las notificaciones quedaron activadas en este teléfono.', 'bueno');
+        else avisar(Notification.permission === 'denied'
+            ? 'El navegador tiene bloqueadas las notificaciones. Permítelas en el candado junto a la dirección.'
+            : 'No se pudieron activar. Inténtalo otra vez en un momento.', 'malo');
+    };
+    $('.a-no').onclick = async () => {
+        $('.a-si').disabled = true; $('.a-no').disabled = true;
+        await P.desactivar(token());
+        hoja.cerrar();
+        avisar('Notificaciones desactivadas. Puedes volver a activarlas aquí cuando quieras.', 'bueno');
+    };
+}
+
 async function alertaDePrueba() {
     cerrarHoja();
     const P = window.PARADISE_PUSH;
     if (!P || !P.soportado()) {
         avisar('Este navegador no admite avisos. En iPhone, instala la web en la pantalla de inicio.', 'malo');
+        return;
+    }
+    if (P.apagadas && P.apagadas()) {
+        avisar('Tienes las notificaciones desactivadas. Actívalas en Ajustes › Activar/Desactivar ' +
+               'notificaciones y vuelve a probar.', 'malo');
         return;
     }
     try {
