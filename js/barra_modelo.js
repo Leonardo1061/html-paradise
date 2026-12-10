@@ -619,7 +619,7 @@ body.guardando .bm-nav { display: none; }
 .bm-cajon hr { border: 0; border-top: 1px solid var(--t-borde, #34322b); margin: 8px 0; width: 100%; }
 .bm-burbuja {
     position: fixed; z-index: 34; left: 0; top: 0;
-    width: 64px; height: 64px; border-radius: 50%; border: 0; display: flex; flex-direction: column;
+    width: 77px; height: 77px; border-radius: 50%; border: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 1px;
     background: url('img/chat-soporte.png') center / contain no-repeat transparent;
     filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .55)); cursor: grab; padding: 0;
@@ -629,6 +629,7 @@ body.guardando .bm-nav { display: none; }
 .bm-burbuja .bm-globo { top: -3px; right: -3px; }
 /* Pestañas «Soporte | Nohe-IA» arriba del chat (2026-12-10). */
 .bm-pestanas-chat {
+    position: sticky; top: calc(var(--bm-arriba, 0px) + 8px); z-index: 32;
     display: flex; gap: 4px; margin: 2px 18px 10px; padding: 4px; border-radius: 999px;
     background: var(--t-tarjeta, #141416); box-shadow: var(--t-sombra, none); border: 1px solid var(--t-borde, #34322b);
     font-family: 'Manrope', 'Ubuntu', -apple-system, 'Segoe UI', sans-serif;
@@ -2014,7 +2015,7 @@ function pintarBurbuja() {
     b.title = n ? 'Chat: ' + n + (n === 1 ? ' mensaje nuevo' : ' mensajes nuevos') : 'Chat';
 }
 
-const LADO_BURBUJA = 64;           // 91 hasta 2026-12-10 (Leonardo: 30 % más pequeña)
+const LADO_BURBUJA = 77;           // 91 hasta 2026-12-10; luego 64 (−30 %) y 77 (+20 %), Leonardo
 const MARGEN_BURBUJA = 12;
 const CLAVE_BURBUJA = 'pdz_burbuja_chat';
 
