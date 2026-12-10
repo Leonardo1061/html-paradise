@@ -118,16 +118,28 @@ async function cargar() {
     PUBLICACIONES.noticias($('noticias-inicio')).then(revisarNovedades);
 }
 
-// El puesto de la semana pasada dentro del laurel (api: /api/rank, rank_semanal.py).
-// Si aún se calcula o no tuvo producción, el laurel queda vacío.
+// El Rank de la semana pasada (api: /api/rank, rank_semanal.py). Leonardo
+// (2026-12-10): ya no hay mosaico; si quedó en el top 9 sale una insignia en la
+// portada (medalla de oro, plata o bronce; del 4 al 9 el laurel azul con el
+// número) que abre rank.html. Fuera del top 9 no sale nada.
+function medallaRank(puesto, alto) {
+    const img = puesto <= 3 ? 'img/rank-' + puesto + '.png' : 'img/rank-otros.png';
+    const ancho = puesto <= 3 ? Math.round(alto * 0.67) : alto;
+    return '<span class="medalla" style="width:' + ancho + 'px;height:' + alto + 'px;font-size:' + Math.round(alto * 0.36) + 'px">' +
+        '<img src="' + img + '" alt="Puesto ' + puesto + '">' + (puesto > 3 ? '<b>' + puesto + '</b>' : '') + '</span>';
+}
+
 async function pintarRank() {
     try {
         const rank = await pedir('/api/rank');
-        if (rank.listo && rank.mi_puesto) {
-            $('rank-num').textContent = rank.mi_puesto;
-            $('rank-txt').textContent = 'Quedaste de ' + rank.mi_puesto + ' la semana pasada';
-        }
-    } catch (error) { /* el laurel vacío no estorba */ }
+        const puesto = rank.listo ? Number(rank.mi_puesto || 0) : 0;
+        const insignia = $('insignia-rank');
+        if (puesto >= 1 && puesto <= 9) {
+            insignia.innerHTML = medallaRank(puesto, 64) + '<i>Rank</i>';
+            insignia.setAttribute('aria-label', 'Rank: quedaste de ' + puesto + ' la semana pasada');
+            insignia.classList.remove('oculto');
+        } else insignia.classList.add('oculto');
+    } catch (error) { /* sin insignia no pasa nada */ }
 }
 
 // =======================================================================

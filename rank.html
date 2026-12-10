@@ -10,7 +10,11 @@
 <!--
   RANK SEMANAL (2026-11-21)
   =========================
-  Todas las modelos de mayor a menor por lo producido la semana pasada
+  2026-12-10 (Leonardo): solo el TOP 9, cada puesto con su insignia (medallas
+  img/rank-1..3.png, del 4 al 9 el laurel azul img/rank-otros.png con el número).
+  Se llega tocando la insignia de la portada del Inicio (o desde el menú ☰).
+
+  Antes: todas las modelos de mayor a menor por lo producido la semana pasada
   (domingo a sábado), con el total de la nómina. Solo puesto y primer nombre
   + inicial del apellido («Andres L.», lo recorta la api): NUNCA dólares
   (Leonardo). La api es /api/rank
@@ -78,6 +82,12 @@ button { font-family: inherit; cursor: pointer; }
 .yo { background: rgba(var(--t-acento-rgb, 217, 180, 74), .13); }
 .tu { margin-left: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; padding: 2px 7px; border-radius: 5px;
       background: var(--degradado); color: var(--t-sobre-acento, #1a1404); }
+.medalla { position: relative; display: block; flex: none; margin: 0 auto; filter: drop-shadow(0 3px 6px rgba(43,33,30,.3)); }
+.medalla img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.medalla b { position: absolute; left: 0; right: 0; top: 47%; transform: translateY(-50%); text-align: center;
+    font: 500 1em/1 'Manrope', sans-serif; color: #5AAAD8; }
+.fila .medalla { margin: 0; }
+.fila.yo { background: var(--t-acento-velo, rgba(217, 180, 74, .12)); }
 .nota { font-size: 11.5px; color: var(--tenue); text-align: center; margin: 12px 6px 0; line-height: 1.5; }
 </style>
 <link rel="stylesheet" href="css/tema_dorado.css">
@@ -91,7 +101,7 @@ button { font-family: inherit; cursor: pointer; }
     <div class="marca"><img src="img/rank.png" alt=""></div>
     <div>
         <div style="font-size:15px;font-weight:600">Rank</div>
-        <div style="font-size:11px;color:var(--tenue)" id="rank-semana">Tu posición en la semana pasada</div>
+        <div style="font-size:11px;color:var(--tenue)" id="rank-semana">Top 9 de la semana pasada</div>
     </div>
 </div>
 
@@ -139,29 +149,38 @@ function aviso(texto) {
         escapar(texto) + '</p></div>';
 }
 
-function pintar(rank) {
-    document.getElementById('rank-semana').textContent = semanaTexto(rank.semana);
-    if (!rank.lista.length) { aviso('Todavía no hay producción registrada de la semana pasada.'); return; }
-    let arriba;
-    if (rank.mi_puesto) {
-        const frase = rank.mi_puesto === 1 ? '¡Fuiste la número 1! Sigue así.'
-            : rank.mi_puesto <= 3 ? '¡Estás en el podio!' : '¡A por el podio esta semana!';
-        arriba = '<div class="laurel"><img src="img/rank.png" alt=""><b>' + rank.mi_puesto + '</b></div>' +
-            '<h2>Quedaste en el puesto ' + rank.mi_puesto + '</h2>' +
-            '<p>de ' + rank.total + ' modelos. ' + frase + '</p>';
-    } else {
-        arriba = '<div class="laurel"><img src="img/rank.png" alt=""></div>' +
-            '<h2>La semana pasada no tuviste producción registrada</h2>' +
-            '<p>Esta semana puedes entrar al Rank.</p>';
-    }
-    const filas = rank.lista.map((m) =>
-        '<div class="fila' + (m.puesto <= 3 ? ' p' + m.puesto : '') + (m.yo ? ' yo' : '') + '">' +
-        '<span class="pos">' + m.puesto + '</span><span class="nom">' + escapar(m.nombre) +
-        (m.yo ? '<span class="tu">TÚ</span>' : '') + '</span></div>').join('');
-    caja.innerHTML = '<div class="mia">' + arriba + '</div><div class="lista">' + filas + '</div>' +
-        '<p class="nota">Se ordena por lo producido en todas tus páginas. Solo se ven nombres y puestos.</p>';
+const TOPE = 9;
+
+// La insignia del puesto: medalla para el podio, laurel azul con el número del 4 al 9.
+function medalla(puesto, alto) {
+    const img = puesto <= 3 ? 'img/rank-' + puesto + '.png' : 'img/rank-otros.png';
+    const ancho = puesto <= 3 ? Math.round(alto * 0.67) : alto;
+    return '<span class="medalla" style="width:' + ancho + 'px;height:' + alto + 'px;font-size:' + Math.round(alto * 0.36) + 'px">' +
+        '<img src="' + img + '" alt="Puesto ' + puesto + '">' + (puesto > 3 ? '<b>' + puesto + '</b>' : '') + '</span>';
 }
 
+function pintar(rank) {
+    document.getElementById('rank-semana').textContent = semanaTexto(rank.semana);
+    const top = rank.lista.filter((m) => m.puesto >= 1 && m.puesto <= TOPE);
+    if (!top.length) { aviso('Todavía no hay producción registrada de la semana pasada.'); return; }
+    const puesto = Number(rank.mi_puesto || 0);
+    let arriba;
+    if (puesto >= 1 && puesto <= TOPE) {
+        const frase = puesto === 1 ? '¡Fuiste la número 1! Sigue así.'
+            : puesto <= 3 ? '¡Estás en el podio!' : '¡Estás en el top 9! A por el podio esta semana.';
+        arriba = medalla(puesto, 96) + '<h2>Quedaste en el puesto ' + puesto + '</h2><p>' + frase + '</p>';
+    } else {
+        arriba = '<div class="laurel"><img src="img/rank.png" alt=""></div>' +
+            '<h2>Este es el top 9 de la semana pasada</h2>' +
+            '<p>Esta semana puedes entrar tú. ¡A por ello!</p>';
+    }
+    const filas = top.map((m) =>
+        '<div class="fila' + (m.yo ? ' yo' : '') + '">' + medalla(m.puesto, 40) +
+        '<span class="nom">' + escapar(m.nombre) +
+        (m.yo ? '<span class="tu">TÚ</span>' : '') + '</span></div>').join('');
+    caja.innerHTML = '<div class="mia">' + arriba + '</div><div class="lista">' + filas + '</div>' +
+        '<p class="nota">Top 9 por lo producido en todas las páginas la semana pasada. Solo se ven nombres y puestos.</p>';
+}
 let intentos = 0;
 async function cargar() {
     try {
