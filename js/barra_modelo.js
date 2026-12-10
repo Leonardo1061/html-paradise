@@ -2103,7 +2103,11 @@ function ir(pagina) {
 }
 
 /* La foto de perfil sale de /api/datos (la misma de «Actualiza tus datos»).
-   Se guarda en el teléfono y se vuelve a pedir una vez al día. */
+   Se guarda en el teléfono y se vuelve a pedir cada 15 minutos como mucho
+   (antes una vez al día: tras cambiarla en otro teléfono, la de arriba
+   seguía vieja hasta el otro día). pdz_foto_dia = cuándo se pidió (ms). */
+const CADA_FOTO = 15 * 60 * 1000;
+
 function pintarFoto(avatar) {
     let foto = '';
     try { foto = localStorage.getItem('pdz_foto_perfil') || ''; } catch (e) { foto = ''; }
@@ -2115,20 +2119,27 @@ function pintarFoto(avatar) {
     }
 }
 
-async function cargarFoto(avatar) {
-    const hoy = new Date().toISOString().slice(0, 10);
-    let dia = '';
-    try { dia = localStorage.getItem('pdz_foto_dia') || ''; } catch (e) { dia = ''; }
-    if (dia === hoy) return;
+/* Guarda la foto en el teléfono y repinta la cabecera (y la portada del Inicio). */
+function ponerFoto(foto) {
+    let antes = '';
+    try {
+        antes = localStorage.getItem('pdz_foto_perfil') || '';
+        localStorage.setItem('pdz_foto_dia', String(Date.now()));
+        if (foto) localStorage.setItem('pdz_foto_perfil', foto);
+        else localStorage.removeItem('pdz_foto_perfil');
+    } catch (e) { /* teléfono sin espacio: se queda la inicial */ }
+    document.querySelectorAll('.bm-avatar').forEach(pintarFoto);
+    if (antes !== (foto || '')) document.dispatchEvent(new CustomEvent('paradise:foto'));
+}
+
+async function cargarFoto() {
+    let dia = 0;
+    try { dia = Number(localStorage.getItem('pdz_foto_dia') || 0) || 0; } catch (e) { dia = 0; }
+    if (Date.now() - dia < CADA_FOTO) return;
     try {
         const ficha = await pedir('/api/datos');
-        try {
-            localStorage.setItem('pdz_foto_dia', hoy);
-            if (ficha.foto_perfil) localStorage.setItem('pdz_foto_perfil', ficha.foto_perfil);
-            else localStorage.removeItem('pdz_foto_perfil');
-        } catch (e) { /* teléfono sin espacio: se queda la inicial */ }
-        pintarFoto(avatar);
-    } catch (error) { /* sin red: mañana se intenta otra vez */ }
+        ponerFoto(ficha.foto_perfil || '');
+    } catch (error) { /* sin red: la próxima vez */ }
 }
 
 async function buscarActualizacion() {
@@ -2190,7 +2201,7 @@ function montarCabecera() {
     avatar.title = 'Mis datos';
     avatar.onclick = () => ir('datos.html');
     pintarFoto(avatar);
-    cargarFoto(avatar);
+    cargarFoto();
 
     const quien = document.createElement('button');
     quien.className = 'bm-quien';
@@ -2349,11 +2360,78 @@ function montar() {
     document.addEventListener('visibilitychange', () => revisar());
 }
 
-if (token()) montar();
+// =======================================================================
+// 🎨 PORTADA Y COLORES EN SU CUENTA (2026-12-10, api personalizacion.py)
+// =======================================================================
+// Lo que elige en «Portada» y «Colores» se guarda en la API por cédula, así lo
+// ve igual en cualquier teléfono. El teléfono guarda una copia (pdz_tema,
+// pdz_portada) para pintar al instante y sin red. Se pregunta a la API en el
+// Inicio y, en las demás páginas, cada 10 minutos como mucho. La foto de la
+// portada solo se baja cuando cambió (v).
+const CLAVE_SYNC_PERS = 'pdz_pers_sync';
+const CADA_SYNC_PERS = 10 * 60 * 1000;
+
+function mismoTema(a, b) {
+    if (!a || !b || !a.col || !b.col) return false;
+    return (a.flor !== false) === (b.flor !== false) &&
+        Object.keys(b.col).every((k) => String(a.col[k] || '').toUpperCase() === String(b.col[k] || '').toUpperCase());
+}
+
+async function sincronizarPersonalizacion() {
+    let ultima = 0;
+    try { ultima = Number(localStorage.getItem(CLAVE_SYNC_PERS) || 0); } catch (e) { ultima = 0; }
+    if (!EN_INICIO && Date.now() - ultima < CADA_SYNC_PERS) return;
+    let servidor;
+    try { servidor = await pedir('/api/personalizacion'); } catch (e) { return; }   // sin red: la copia
+    try { localStorage.setItem(CLAVE_SYNC_PERS, String(Date.now())); } catch (e) { /* nada */ }
+    const T = window.PdzTema;
+
+    // Colores
+    let temaLocal = null;
+    try { temaLocal = localStorage.getItem('pdz_tema'); } catch (e) { temaLocal = null; }
+    if (servidor.tema && T) {
+        if (!mismoTema(T.leer(), servidor.tema)) {
+            T.guardar(servidor.tema);
+            document.dispatchEvent(new CustomEvent('paradise:personalizacion', { detail: 'tema' }));
+        }
+    } else if (temaLocal && T) {
+        // Lo eligió antes de que se guardara en la cuenta: se sube.
+        const t = T.leer();
+        pedir('/api/personalizacion/tema', 'POST', { tema: t.tema, col: t.col, flor: t.flor }).catch(() => {});
+    }
+
+    // Portada
+    let local = null;
+    try { local = JSON.parse(localStorage.getItem('pdz_portada') || 'null'); } catch (e) { local = null; }
+    const meta = servidor.portada;
+    if (meta) {
+        if (!local || Number(local.v || 0) !== meta.v) {
+            try {
+                const r = await pedir('/api/personalizacion/portada');
+                if (r.portada) {
+                    localStorage.setItem('pdz_portada', JSON.stringify(r.portada));
+                    document.dispatchEvent(new CustomEvent('paradise:personalizacion', { detail: 'portada' }));
+                }
+            } catch (e) { /* sin red o sin espacio: la próxima vez */ }
+        }
+    } else if (local && (local.img || local.sin_foto || local.y != null) && localStorage.getItem('pdz_duena')) {
+        // Solo si entró con esta versión (pdz_duena): antes, en un teléfono
+        // compartido, la portada guardada podía ser la de otra modelo.
+        try {
+            const r = await pedir('/api/personalizacion/portada', 'POST',
+                { img: local.img || '', y: local.y == null ? 30 : local.y, sin_foto: !!local.sin_foto });
+            if (r.portada) localStorage.setItem('pdz_portada', JSON.stringify(r.portada));
+        } catch (e) { /* la próxima vez */ }
+    }
+}
+
+if (token()) { montar(); sincronizarPersonalizacion(); }
 
 return {
     abrirCampana: abrirCampana, abrirNuevo: abrirNuevo, abrirTuerca: abrirTuerca,
     abrirSubir: abrirSubir, abrirMenu: abrirMenu, pedir: pedir,
+    /* datos.html: la foto nueva sale arriba al instante. */
+    ponerFoto: ponerFoto,
     cambiarClave: cambiarClave, salir: salir, revisar: revisar,
     /* La página pone algo arriba de la lista de tickets (panel: la lista de espera). */
     ponerExtra: (funcion) => { estado.extra = funcion; },

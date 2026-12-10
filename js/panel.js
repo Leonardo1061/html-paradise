@@ -208,6 +208,30 @@ const IC_GALERIA = '<path d="M2 13h8"/><path d="M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0
 const IC_CAMARA = '<path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/>';
 const IC_PERFIL = '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/>';
 
+/* Lo guarda también en su cuenta (api personalizacion.py), para verlo igual
+   en cualquier teléfono. Solo sube lo que cambió. */
+async function subirPersonalizacion(temaAntes, temaNuevo, portadaAntes, portadaNueva) {
+    const tareas = [];
+    if (JSON.stringify(temaAntes) !== JSON.stringify(temaNuevo) || !localStorage.getItem('pdz_tema')) {
+        tareas.push(pedir('/api/personalizacion/tema', 'POST',
+            { tema: temaNuevo.tema, col: temaNuevo.col, flor: temaNuevo.flor }));
+    }
+    const p = portadaNueva || {};
+    const cambio = ['img', 'y', 'sin_foto'].some((k) => (portadaAntes || {})[k] !== p[k]);
+    if (cambio) {
+        tareas.push(pedir('/api/personalizacion/portada', 'POST',
+            { img: p.img || '', y: p.y == null ? 30 : p.y, sin_foto: !!p.sin_foto })
+            .then((r) => {
+                if (r && r.portada) {
+                    const guardada = Object.assign({}, p, { v: r.portada.v });
+                    try { localStorage.setItem(CLAVE_PORTADA, JSON.stringify(guardada)); } catch (e) { /* nada */ }
+                }
+            }));
+    }
+    try { await Promise.all(tareas); }
+    catch (e) { avisar('Quedó en este teléfono, pero no se pudo guardar en tu cuenta. Inténtalo más tarde.', 'malo'); }
+}
+
 function abrirPersonalizar(pestana) {
     const inicial = T.leer();
     const borrador = { tema: inicial.tema, col: Object.assign({}, inicial.col), flor: inicial.flor };
@@ -223,7 +247,7 @@ function abrirPersonalizar(pestana) {
         '<div class="tabs"><button data-t="portada">Portada</button><button data-t="colores">Colores</button></div>' +
         '<div class="cuerpo"></div>' +
         '<div class="acciones"><button class="restablecer">Restablecer</button><button class="guardar">Guardar</button></div>' +
-        '<div class="nota">Se guarda en este teléfono. En otro teléfono o computador verás los colores de fábrica.</div></div>';
+        '<div class="nota">Se guarda en tu cuenta: lo verás igual en cualquier teléfono.</div></div>';
     document.body.appendChild(capa);
     const cuerpo = capa.querySelector('.cuerpo');
 
@@ -245,6 +269,7 @@ function abrirPersonalizar(pestana) {
         document.removeEventListener('keydown', tecla);
         pintarPortada(); pintarPlan(true); pintarEstadisticas(true);
         avisar('Listo: guardamos tu inicio.', 'bueno');
+        subirPersonalizacion(inicial, borrador, portadaInicial, portada);
     };
     capa.querySelector('.restablecer').onclick = () => {
         borrador.tema = 'cobre'; borrador.col = Object.assign({}, T.PRESETS.cobre); borrador.flor = true;
@@ -551,6 +576,12 @@ const PREGUNTAS_NOHE = [
     }, 5000);
 })();
 
+// Cuando llega de la API (otro teléfono la cambió), se repinta.
+// La foto de perfil nueva también: es la portada si no eligió otra.
+document.addEventListener('paradise:foto', pintarPortada);
+document.addEventListener('paradise:personalizacion', () => {
+    pintarPortada(); pintarPlan(true); pintarEstadisticas(true);
+});
 $('btn-portada').onclick = () => abrirPersonalizar('portada');
 $('btn-colores').onclick = () => abrirPersonalizar('colores');
 pintarSaludo();
