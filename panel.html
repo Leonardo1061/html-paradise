@@ -12,8 +12,8 @@
   ======================================================================
   Portada que ella elige (botón «Portada») y colores de TODA la web (botón
   «Colores», js/tema.js + css/tema_modelo.css). Luego: Nohe-IA con borde de
-  colores que gira, Plan de trabajo de la semana (círculos), Estadísticas USD
-  (de /api/nomina/mio, guardadas 30 min en el teléfono), accesos (Convenios,
+  colores que gira, Plan de trabajo de la semana (círculos), Estadísticas
+  (/api/nomina/hoy como la app de Modelos + /api/nomina/mio, guardadas 30 min), accesos (Convenios,
   SexShop, Capacitaciones, Rank, Psicología), Bitácora y Novedades (noticias
   ancladas + capacitaciones y reuniones). js/panel.js lo pinta todo.
 
@@ -295,11 +295,11 @@ button { font-family: inherit; cursor: pointer; }
         <div class="dias" id="plan-dias"></div>
     </a>
 
-    <!-- ESTADÍSTICAS USD (/api/nomina/mio, guardadas 30 min) -->
+    <!-- ESTADÍSTICAS (/api/nomina/hoy = lo de la app de Modelos + /api/nomina/mio, guardadas 30 min) -->
     <div class="card stats" id="stats">
         <div class="cab-card">
             <div class="izq"><span class="chipico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></span>
-            <span class="caps" style="color:var(--tenue)">Estadísticas USD</span></div>
+            <span class="caps" style="color:var(--tenue)">Estadísticas</span></div>
             <span class="var oculto" id="stats-var"></span>
         </div>
         <div class="cifra" id="stats-cifra">— <small>USD</small> <span>esta semana</span></div>

@@ -371,15 +371,47 @@ async function pintarPlan(soloColores) {
 }
 
 // =======================================================================
-// ESTADÍSTICAS USD (/api/nomina/mio): esta semana vs la anterior, por página.
-// La consulta es pesada: se guarda 30 minutos en el teléfono.
+// ESTADÍSTICAS: esta semana vs la anterior, por página (Leonardo 2026-12-10:
+// «los datos de la aplicación de modelos, sobre todo Streamate»).
+//   /api/nomina/hoy  lo mismo que ve la app de Modelos: usd_semana (total con
+//                    Streamate leído por la extensión) y las filas de Streamate
+//                    con semana_usd y semana_anterior_usd.
+//   /api/nomina/mio  Stripchat, Chaturbate, LiveJasmin… por API, semana en curso y anterior.
+// Las dos consultas son pesadas: se guardan 30 minutos en el teléfono.
 // =======================================================================
-const CLAVE_STATS = 'pdz_stats_usd';
+const CLAVE_STATS = 'pdz_stats_usd_2';
 const DURA_STATS = 30 * 60 * 1000;
 let statsDatos = null;
 
 function usd(n) {
     return Number(n || 0).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+async function traerEstadisticas() {
+    const [mio, hoy] = await Promise.all([
+        pedir('/api/nomina/mio').catch(() => null),
+        pedir('/api/nomina/hoy').catch(() => null),
+    ]);
+    if (!mio && !hoy) throw new Error('sin datos');
+    return { mio: mio || {}, hoy: hoy || {} };
+}
+
+/* Una fila por página: {pagina, act, prev}. Streamate sale de la app (extensión). */
+function paginasEstadisticas(d) {
+    const filas = [];
+    const sem = (f, i) => ((f.semanas || [])[i]) || {};
+    ((d.mio && d.mio.paginas) || []).forEach((f) => {
+        filas.push({ pagina: f.pagina || f.nick || '', act: sem(f, 0).ok ? Number(sem(f, 0).usd || 0) : null,
+                     prev: sem(f, 1).ok ? Number(sem(f, 1).usd || 0) : null });
+    });
+    ((d.hoy && d.hoy.paginas) || []).forEach((f) => {
+        if (f.fuente !== 'extension' || !('semana_usd' in f)) return;   // Streamate
+        const ya = filas.find((x) => x.pagina === f.pagina);
+        const fila = { pagina: f.pagina || 'Streamate', act: f.semana_usd == null ? null : Number(f.semana_usd),
+                       prev: f.semana_anterior_usd == null ? null : Number(f.semana_anterior_usd) };
+        if (ya) Object.assign(ya, fila); else filas.push(fila);
+    });
+    return filas;
 }
 
 async function pintarEstadisticas(soloColores) {
@@ -391,7 +423,7 @@ async function pintarEstadisticas(soloColores) {
             statsDatos = guardado.datos;
         } else {
             try {
-                statsDatos = await pedir('/api/nomina/mio');
+                statsDatos = await traerEstadisticas();
                 try { localStorage.setItem(CLAVE_STATS, JSON.stringify({ quien: quien, cuando: Date.now(), datos: statsDatos })); } catch (e) { /* sin espacio */ }
             } catch (e) {
                 if (guardado && guardado.quien === quien) statsDatos = guardado.datos;
@@ -399,30 +431,35 @@ async function pintarEstadisticas(soloColores) {
             }
         }
     }
-    const paginas = (statsDatos && statsDatos.paginas) || [];
-    const sem = (f, i) => ((f.semanas || [])[i]) || {};
-    const total = paginas.reduce((n, f) => n + (sem(f, 0).ok ? Number(sem(f, 0).usd || 0) : 0), 0);
-    const antes = paginas.reduce((n, f) => n + (sem(f, 1).ok ? Number(sem(f, 1).usd || 0) : 0), 0);
+    const filas = paginasEstadisticas(statsDatos);
+    const suma = (k) => filas.reduce((n, f) => n + (f[k] || 0), 0);
+    // El total es el de la app (Meta de la semana); si no llegó, la suma de las páginas.
+    const total = statsDatos.hoy && statsDatos.hoy.usd_semana != null ? Number(statsDatos.hoy.usd_semana) : suma('act');
     $('stats-cifra').innerHTML = escapar(usd(total)) + ' <small>USD</small> <span>esta semana</span>';
+    // El % solo con las páginas que tienen las dos semanas: así no sube o baja por una página sin lectura.
+    const comparables = filas.filter((f) => f.act != null && f.prev != null);
+    const antes = comparables.reduce((n, f) => n + f.prev, 0);
+    const ahora = comparables.reduce((n, f) => n + f.act, 0);
     const variacion = $('stats-var');
     if (antes > 0) {
-        const pct = Math.round(((total - antes) / antes) * 100);
+        const pct = Math.round(((ahora - antes) / antes) * 100);
         variacion.textContent = (pct >= 0 ? '▲ ' : '▼ ') + Math.abs(pct) + ' %';
         variacion.className = 'var ' + (pct >= 0 ? 'sube' : 'baja');
         variacion.title = 'Frente a la semana pasada (' + usd(antes) + ' USD)';
     } else variacion.className = 'var oculto';
     const nota = $('stats-nota');
-    if (!paginas.length) {
+    const conValor = filas.filter((f) => f.act != null || f.prev != null);
+    if (!conValor.length) {
         $('stats-barras').innerHTML = ''; $('stats-rotulos').innerHTML = '';
         nota.textContent = 'Todavía no hay producido para mostrar.'; nota.classList.remove('oculto');
         return;
     }
     nota.classList.add('oculto');
-    const valores = paginas.map((f) => (sem(f, 0).ok ? Number(sem(f, 0).usd || 0) : 0));
+    const valores = conValor.map((f) => f.act || 0);
     const mayor = Math.max.apply(null, valores.concat([1]));
     $('stats-barras').innerHTML = valores.map((v) =>
         '<div class="' + (v === mayor && v > 0 ? 'max' : '') + '" style="height:' + Math.max(4, Math.round((v / mayor) * 100)) + '%" title="' + usd(v) + ' USD"></div>').join('');
-    $('stats-rotulos').innerHTML = paginas.map((f) => '<span>' + escapar(f.pagina || f.nick || '') + '</span>').join('');
+    $('stats-rotulos').innerHTML = conValor.map((f) => '<span>' + escapar(f.pagina) + '</span>').join('');
 }
 
 // =======================================================================
