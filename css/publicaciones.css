@@ -10,7 +10,8 @@
     overflow: hidden;
 }
 .pub-noticia.hecha { border-color: var(--t-borde, #34322b); }
-.pub-poster { display: block; width: 100%; height: auto; max-height: 420px; object-fit: contain; background: var(--t-tarjeta-alto, #0d0d0e); }
+/* La foto se ve entera y la tarjeta toma su proporción: sin bandas a los lados ni recorte (2026-12-10). */
+.pub-poster { display: block; width: 100%; height: auto; }
 .pub-cuerpo { padding: 14px 16px 16px; }
 .pub-sello {
     display: inline-block; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700;
