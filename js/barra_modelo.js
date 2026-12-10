@@ -2230,7 +2230,8 @@ function montarCabecera() {
     document.body.classList.add('bm-con-arriba');
 
     // En las páginas de adentro, «‹ Inicio» al lado del título de la página.
-    if (!EN_INICIO && !BM_EN_DATOS) {
+    // En Rank no (2026-12-10, Leonardo): la casita de arriba ya lleva al Inicio.
+    if (!EN_INICIO && !BM_EN_DATOS && PAGINA !== 'rank') {
         const titulo = document.querySelector('body > .barra, body > header');
         if (titulo) {
             const volver = document.createElement('button');
