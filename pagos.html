@@ -107,6 +107,8 @@ table.pagos tr:last-child td { border-bottom: 0; }
     display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
 }
 .estado.pendiente { background: rgba(251, 191, 36, .16); color: var(--ambar); }
+.hoja .estado.pendiente { color: #8A5A12; background: #FBEBD3; }
+.hoja .estado.pagado { color: #2F6B45; background: #E5F1E8; }
 .estado.pagado { background: rgba(var(--t-acento-rgb, 243, 217, 139), .16); color: var(--verde); }
 .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
 .boton {
@@ -126,11 +128,13 @@ table.pagos tr:last-child td { border-bottom: 0; }
     padding: calc(14px + env(safe-area-inset-top)) 10px 40px;
 }
 .hoja {
-    background: #fff; color: var(--t-tarjeta-alto, #1d1d22); border-radius: 16px; width: 100%; max-width: 980px;
+    background: #fff; color: #2B211E; border-radius: 16px;
+    /* El recibo es una hoja de papel blanca con cualquier tema (2026-12-09): sus letras no siguen el tema. */
+    --texto: #2B211E; --tenue: #5B4538; --apagado: #7A685C; --borde: #ddd; width: 100%; max-width: 980px;
     padding: 18px; font-size: 13px;
 }
 .hoja-arriba { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 10px; }
-.hoja-arriba .boton { background: var(--t-texto, #eef0f4); color: var(--t-tarjeta-alto, #1d1d22); border-color: #d5d8e0; }
+.hoja-arriba .boton { background: #eef0f4; color: #2B211E; border-color: #d5d8e0; }
 .hoja-arriba .boton.principal { background: var(--degradado); border: 0; color: var(--t-sobre-acento, #1a1404); }
 .recibo { display: grid; grid-template-columns: 64% 36%; gap: 14px; }
 .recibo h2 { margin: 0 0 4px; font-size: 19px; }
@@ -140,7 +144,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
 .recibo h3 { font-size: 13px; margin: 14px 0 4px; }
 .recibo h4 { font-size: 13px; font-weight: 500; margin: 8px 0 2px; }
 .tabla { width: 100%; border-collapse: collapse; margin-top: 4px; }
-.tabla th { background: var(--t-texto, #eef0f4); border-bottom: 1px solid #999; padding: 5px 4px; text-align: left; font-weight: 600; }
+.tabla th { background: #F3ECE4; color: #2B211E; border-bottom: 1px solid #999; padding: 5px 4px; text-align: left; font-weight: 600; }
 .tabla td { border-bottom: 1px solid #ddd; padding: 5px 4px; }
 .tabla .der { text-align: right; white-space: nowrap; }
 .tabla tr.total td { font-weight: 700; }
@@ -148,7 +152,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
 .totales { border: 1px solid #bbb; border-collapse: collapse; width: 100%; }
 .totales td { padding: 7px 6px; border-bottom: 1px solid #ddd; }
 .totales td:last-child { text-align: right; white-space: nowrap; }
-.totales .cabeza { background: var(--t-texto, #eef0f4); }
+.totales .cabeza { background: #F3ECE4; color: #2B211E; }
 .totales .fuerte td { font-size: 16px; font-weight: 700; }
 .totales .sangria td:first-child { padding-left: 18px; color: #555; }
 .banco { color: #555; margin-top: 8px; }

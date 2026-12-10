@@ -130,3 +130,41 @@ html.pdz-tema.pdz-tema-oscuro .pub-confirmada { color: #9fdcb9; }
 html.pdz-tema .bib-busca img, html.pdz-tema .buscador-caja img, html.pdz-tema img[src$="lupa.png"] { filter: var(--t-icono); }
 /* En las páginas de adentro la flor va más suave para que se lea el texto. */
 html.pdz-tema body:not(.pd-inicio)::after { opacity: .3; }
+
+/* ------------------------------------------------------------------------
+ * Letras que eran claras a propósito (pensadas para el fondo negro).
+ * Con tarjetas claras se oscurecen; los colores con significado conservan
+ * su tono (verde = bien, ámbar = espera, rojo = error), en versión oscura.
+ * (2026-12-10, Leonardo: «que se pueda leer con cualquier tema»)
+ * ---------------------------------------------------------------------- */
+html.pdz-tema .bt-nota .texto, html.pdz-tema .conv-hoja p { color: var(--t-texto); }
+html.pdz-tema .pub-post p, html.pdz-tema .titulo-grilla span { color: var(--t-tenue) !important; }
+html.pdz-tema .show-card .bo .ver { color: var(--t-texto); border-color: var(--t-borde); }
+html.pdz-tema .pendiente b { color: var(--t-texto); }
+/* Sobre el color acento (día elegido, mi bloque): la letra del acento. */
+html.pdz-tema .dia.activo .nombre, html.pdz-tema .dia.activo .libres,
+html.pdz-tema .dia.activo .numero { color: var(--t-sobre-acento); }
+html.pdz-tema .dia.activo .punto, html.pdz-tema .dia.activo.lleno::after { background: var(--t-sobre-acento); }
+html.pdz-tema .bloque.mia .estado { color: var(--t-acento-texto); }
+html.pdz-tema .bloque .asunto { color: var(--t-tenue); }
+
+html.pdz-tema:not(.pdz-tema-oscuro) .chapa.programada { color: #5B3FA8; }
+html.pdz-tema:not(.pdz-tema-oscuro) .chapa.asistio,
+html.pdz-tema:not(.pdz-tema-oscuro) .estado-disponible,
+html.pdz-tema:not(.pdz-tema-oscuro) .etiqueta-oficial,
+html.pdz-tema:not(.pdz-tema-oscuro) .nota-descanso-listo,
+html.pdz-tema:not(.pdz-tema-oscuro) .pub-confirmada { color: #2F6B45; }
+html.pdz-tema:not(.pdz-tema-oscuro) .chapa.no-asistio,
+html.pdz-tema:not(.pdz-tema-oscuro) .bm-motivo,
+html.pdz-tema:not(.pdz-tema-oscuro) .btn-modal-rojo,
+html.pdz-tema:not(.pdz-tema-oscuro) .aviso.malo,
+html.pdz-tema:not(.pdz-tema-oscuro) .error,
+html.pdz-tema:not(.pdz-tema-oscuro) .boton-peligro { color: #9A2B22; }
+html.pdz-tema:not(.pdz-tema-oscuro) .chip.monitor,
+html.pdz-tema:not(.pdz-tema-oscuro) .estado-salida,
+html.pdz-tema:not(.pdz-tema-oscuro) .nota-espera,
+html.pdz-tema:not(.pdz-tema-oscuro) .bm-pildora,
+html.pdz-tema:not(.pdz-tema-oscuro) .bm-no-salgas,
+html.pdz-tema:not(.pdz-tema-oscuro) .estado.pendiente { color: #8A5A12; }
+html.pdz-tema:not(.pdz-tema-oscuro) .chip.mia { color: #8E3B8F; }
+html.pdz-tema #btn-guardar.bloqueado { color: var(--t-tenue); }
