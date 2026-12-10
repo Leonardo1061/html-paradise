@@ -901,6 +901,8 @@ async function alertaDePrueba() {
 async function salir() {
     // La sesión no caduca: solo esto la cierra (y deja de avisar aquí).
     if (window.PARADISE_PUSH) { try { await PARADISE_PUSH.salir(false); } catch (e) { /* da igual */ } }
+    // Su foto, portada y colores se guardan aparte: la siguiente no los ve.
+    if (PARADISE.apartarModelo) PARADISE.apartarModelo();
     ['token_sesion', 'modelo_actual', 'jornada_actual', 'password_por_defecto', 'datos_pendientes']
         .forEach((clave) => PARADISE.olvidar(clave));
     window.location.href = PARADISE.URL_LOGIN;

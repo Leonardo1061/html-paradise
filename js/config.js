@@ -133,6 +133,69 @@
         }
     } catch (error) { /* da igual */ }
 
+    /* ------------------------------------- LO DE CADA MODELO, POR MODELO
+     * (2026-12-10) En un teléfono compartido, al cerrar sesión y entrar otra
+     * modelo se quedaban la foto, la portada, los colores y las estadísticas
+     * de la anterior. Estas claves son de la modelo que entró: al SALIR se
+     * guardan aparte con su cédula («pdz_perfil_<cédula>») y se quitan; al
+     * ENTRAR se devuelven las suyas, si este teléfono ya las tenía. Así cada
+     * una ve su foto, su portada y su tema, y nadie ve los de otra. */
+    var CLAVES_MODELO = ['pdz_foto_perfil', 'pdz_foto_dia', 'pdz_portada', 'pdz_tema',
+        'pdz_stats_usd_2', 'pdz_nohe_activo', 'pdz_aviso_clave_cerrado', 'chat_visto_hasta',
+        'avisos_vistos', 'nohe_aviso_visto'];
+    var CLAVE_DUENA = 'pdz_duena';
+
+    function duenaActual() {
+        try {
+            var d = localStorage.getItem(CLAVE_DUENA);
+            if (d) return d;
+            // Sesiones de antes de este cambio: no hay cédula, se usa el nombre.
+            var n = (localStorage.getItem('modelo_actual') || '').trim();
+            return n ? 'n:' + n : '';
+        } catch (e) { return ''; }
+    }
+
+    function apartar(duena) {
+        var copia = {};
+        CLAVES_MODELO.forEach(function (k) {
+            try { var v = localStorage.getItem(k); if (v !== null) copia[k] = v; } catch (e) { /* nada */ }
+        });
+        CLAVES_MODELO.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+        try { localStorage.removeItem(CLAVE_DUENA); } catch (e) { /* nada */ }
+        if (!duena || !Object.keys(copia).length) return;
+        var clave = 'pdz_perfil_' + duena;
+        try { localStorage.setItem(clave, JSON.stringify(copia)); return; } catch (e) { /* sin espacio */ }
+        // Sin espacio: sin la portada (lo más pesado); la foto vuelve sola de la API.
+        delete copia.pdz_portada; delete copia.pdz_foto_perfil; delete copia.pdz_foto_dia;
+        try { localStorage.setItem(clave, JSON.stringify(copia)); } catch (e) { /* se pierde, da igual */ }
+    }
+
+    /* Al salir: guarda aparte lo de la modelo que estaba y deja el teléfono limpio. */
+    window.PARADISE.apartarModelo = function () { apartar(duenaActual()); };
+
+    /* Al entrar: si es otra modelo, aparta lo de la anterior y trae lo suyo. */
+    window.PARADISE.entrarModelo = function (cedula, nombre) {
+        var id = String(cedula || '').replace(/\D/g, '') || String(cedula || '').trim();
+        if (!id) return;
+        var porNombre = nombre ? 'n:' + String(nombre).trim() : '';
+        var antes = duenaActual();
+        if (antes !== id && antes !== porNombre) {
+            apartar(antes);
+            [id, porNombre].some(function (d) {
+                if (!d) return false;
+                var guardado = null;
+                try { guardado = JSON.parse(localStorage.getItem('pdz_perfil_' + d) || 'null'); } catch (e) { guardado = null; }
+                if (!guardado) return false;
+                Object.keys(guardado).forEach(function (k) {
+                    if (CLAVES_MODELO.indexOf(k) >= 0) { try { localStorage.setItem(k, guardado[k]); } catch (e) { /* nada */ } }
+                });
+                try { localStorage.removeItem('pdz_perfil_' + d); } catch (e) { /* nada */ }
+                return true;
+            });
+        }
+        try { localStorage.setItem(CLAVE_DUENA, id); } catch (e) { /* nada */ }
+    };
+
     /* Borra estas claves de localStorage Y de la copia. Para salir. */
     window.PARADISE.olvidar = function () {
         for (var i = 0; i < arguments.length; i++) {
