@@ -16,7 +16,7 @@ const RONDAS_POR_PAGINA = 12;
 const MAX_ADJUNTOS = 4;
 const cuerpo = document.getElementById('cuerpo');
 
-const estado = { pestana: 'faltas', personas: [], tipos: [], turno: 0 };
+const estado = { pestana: 'faltas', personas: [], tipos: [], tipoPlazo: '', turno: 0 };
 
 function hoy() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
@@ -52,7 +52,7 @@ async function pintarFaltas() {
         '<select id="f-persona" aria-label="Persona">' + opcionesPersonas(filtrosFaltas.persona, true) + '</select>' +
         '<select id="f-mes" aria-label="Mes"><option value="">Todos los meses</option>' + mesesAtras().map((m) =>
             '<option value="' + m.valor + '"' + (m.valor === filtrosFaltas.mes ? ' selected' : '') + '>' + esc(m.texto) + '</option>').join('') + '</select>' +
-        '<select id="f-tipo" aria-label="Tipo"><option value="">Todos los tipos</option>' + estado.tipos.map((t) =>
+        '<select id="f-tipo" aria-label="Tipo"><option value="">Todos los tipos</option>' + estado.tipos.concat(estado.tipoPlazo ? [estado.tipoPlazo] : []).map((t) =>
             '<option' + (t === filtrosFaltas.tipo ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' +
         '</div><div id="lista-faltas"><div class="cargando"><span class="girando">◌</span> Cargando…</div></div>';
     document.getElementById('nueva-falta').onclick = abrirNuevaFalta;
@@ -88,7 +88,12 @@ function tarjetaFalta(f) {
         (f.version ? '<div class="version-falta"><b>Su versión:</b> ' + esc(f.version) + '</div>' : '') +
         (f.anulada ? '<div class="version-falta"><b>Motivo:</b> ' + esc(f.motivo_anulacion) + '</div>' : '') +
         '<div class="nota-falta">Fecha del hecho: ' + esc(f.fecha) + (f.vista_en ? ' · Vista: ' + esc(f.vista_en) : '') + '</div>' +
-        (f.anulada ? '' : '<button class="boton-secundario anular" style="margin-top:10px">Anular</button>');
+        (f.origen === 'plazo'
+            // Sale sola de la tarea vencida (p. ej. la automática de Fotografía): no se anula;
+            // deja de contar si se le aprueba «⏳ Solicitar más plazo».
+            ? '<div class="nota-falta">Sale sola de la tarea vencida' + (f.creada_por ? ' (asignada por ' + esc(f.creada_por) + ')' : '') +
+              '. Deja de contar si se le da más plazo.</div>'
+            : f.anulada ? '' : '<button class="boton-secundario anular" style="margin-top:10px">Anular</button>');
     caja.querySelector('.zona-adjuntos').replaceWith(P.adjuntosDeFalta(f));
     const anular = caja.querySelector('.anular');
     if (anular) {
@@ -310,6 +315,7 @@ P.iniciar('seguimiento').then(async () => {
         const datos = await P.pedir(API + '/personas');
         estado.personas = datos.personas || [];
         estado.tipos = datos.tipos_falta || [];
+        estado.tipoPlazo = datos.tipo_falta_plazo || '';
     } catch (error) {
         cuerpo.innerHTML = '<div class="vacio">' + esc(error.message) + '</div>';
         return;
