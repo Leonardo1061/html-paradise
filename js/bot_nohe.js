@@ -334,12 +334,64 @@ window.addEventListener('beforeunload', (ev) => {
     if (cambios) { ev.preventDefault(); ev.returnValue = ''; }
 });
 
+// LO QUE APRENDIÓ (2026-12-11): /api/nohe-estilo/aprendido (+ /quitar). Al instante, sin «Guardar».
+let aprendido = [];
+function pintarAprendido() {
+    const lista = $('ap-lista');
+    if (!aprendido.length) {
+        lista.innerHTML = '<p class="ap-vacio">Todavía nada. En Stripchat, escribe debajo de una sugerencia qué no dirías tú.</p>';
+        return;
+    }
+    lista.innerHTML = aprendido.map((a) => '<div class="ap-item"><div>' + escapar(a.comentario) +
+        (a.es ? '<small>Sobre: «' + escapar(a.es) + '»</small>' : '') + '</div>' +
+        '<button type="button" data-quitar-ap="' + escapar(a.id) + '">Quitar</button></div>').join('');
+}
+
+async function pedirAprendido(ruta, cuerpo) {
+    const r = await fetch(PARADISE.API_URL + '/api/nohe-estilo/aprendido' + ruta, {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: JSON.stringify(cuerpo) });
+    let j = {};
+    try { j = await r.json(); } catch (e) { /* nada */ }
+    if (!r.ok) throw new Error(j.detail || 'No se pudo guardar. Revisa tu conexión.');
+    return j;
+}
+
+async function ensenar() {
+    const campo = $('ap-texto');
+    const comentario = campo.value.trim();
+    if (comentario.length < 2) return;
+    $('ap-enviar').disabled = true;
+    try {
+        const r = await pedirAprendido('', { comentario });
+        aprendido.unshift(r.aprendido);
+        campo.value = '';
+        pintarAprendido();
+        estado('Listo. Nohe-IA ya lo aprendió.');
+    } catch (error) { estado(error.message, true); }
+    $('ap-enviar').disabled = false;
+}
+$('ap-enviar').addEventListener('click', ensenar);
+$('ap-texto').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ensenar(); } });
+$('ap-lista').addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-quitar-ap]');
+    if (!b) return;
+    b.disabled = true;
+    try {
+        await pedirAprendido('/quitar', { id: b.dataset.quitarAp });
+        aprendido = aprendido.filter((a) => a.id !== b.dataset.quitarAp);
+        pintarAprendido();
+    } catch (error) { estado(error.message, true); b.disabled = false; }
+});
+
 async function cargar() {
     let borrador = null;
     try { borrador = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null'); } catch (e) { borrador = null; }
     try {
         const r = await pedir('GET');
         BLOQUES.forEach((b) => { datos[b.id] = Object.assign({}, r[b.id] || {}); });
+        aprendido = Array.isArray(r.aprendido) ? r.aprendido : [];
     } catch (error) {
         if (error.message !== 'sesion') estado('No se pudo traer lo que guardaste. Revisa tu conexión.', true);
     }
@@ -351,10 +403,12 @@ async function cargar() {
         estado('Tienes cambios sin guardar.');
     }
     pintar();
+    pintarAprendido();
     const primero = BLOQUES_AVANCE.find((b) => lleno(b) < 0.6) || BLOQUES_AVANCE[0];
     $('bloque-' + primero.id).classList.add('abierto');
 }
 
 pintar();
+pintarAprendido();
 cargar();
 })();
