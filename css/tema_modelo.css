@@ -71,7 +71,19 @@ html.pdz-tema .bm-arriba {
     background: var(--t-cabecera); border-bottom: 0; color: var(--t-cabecera-texto);
     font-family: 'Manrope', 'Ubuntu', sans-serif;
     box-shadow: 0 8px 20px -16px rgba(43,33,30,.6);
+    overflow: hidden; isolation: isolate;
 }
+/* Cabecera en movimiento (2026-12-12, Leonardo): igual que la tarjeta Bitácora
+   del Inicio (panel.html, bit-deriva / bit-brillo), con los colores de la cabecera. */
+html.pdz-tema .bm-arriba::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    background: var(--t-cabecera-mov, var(--t-cabecera)); background-size: 300% 100%;
+    animation: cab-deriva 14s ease-in-out infinite alternate; }
+html.pdz-tema .bm-arriba::after { content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none;
+    background: radial-gradient(40% 70% at 50% 50%, rgba(255,255,255,.16), rgba(255,255,255,0) 70%);
+    animation: cab-brillo 9s ease-in-out infinite alternate; }
+@keyframes cab-deriva { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes cab-brillo { from { transform: translateX(-45%); opacity: .5; } to { transform: translateX(45%); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html.pdz-tema .bm-arriba::before, html.pdz-tema .bm-arriba::after { animation: none; } }
 html.pdz-tema .bm-ic > img { filter: var(--t-cabecera-icono); }
 html.pdz-tema .bm-quien { color: var(--t-cabecera-texto); }
 html.pdz-tema .bm-quien b { font-weight: 700; }

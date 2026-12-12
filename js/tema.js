@@ -64,6 +64,16 @@
         return 'linear-gradient(100deg,' + alfa(ini, 0.96) + ' 0%,' + alfa(c.arriba, 0.92) + ' 50%,' + alfa(fin, 0.92) + ' 100%)';
     }
 
+    // Cabecera en movimiento (2026-12-12, Leonardo: «que se muevan igual que la
+    // Bitácora»): los mismos colores de la cabecera en una tira 3 veces más ancha,
+    // repetidos como en --t-bit-mov, para deslizarla de lado a lado.
+    function cabeceraMov(c) {
+        const ini = alfa(hacia(c.arriba, lerp(c.acento, OSCURO, claro(c.arriba) ? 0 : 0.3), 0.85), 0.96);
+        const mid = alfa(c.arriba, 0.92);
+        const fin = alfa(hacia(c.arriba, claro(c.arriba) ? '#FFFFFF' : c.abajo, 0.7), 0.92);
+        return 'linear-gradient(110deg,' + ini + ' 0%,' + fin + ' 25%,' + mid + ' 50%,' + fin + ' 75%,' + ini + ' 100%)';
+    }
+
     // ------------------------------------------------------ guardar/leer
     function leer() {
         try {
@@ -125,7 +135,7 @@
             // Cabecera fija en degradado (2026-12-10, Leonardo: «queda muy plano»):
             // del tono del acento al Fondo arriba y luego hacia el Fondo abajo,
             // sin cruzar el umbral claro/oscuro para que la letra se siga leyendo.
-            '--t-cabecera': cabecera(c), '--t-cabecera-texto': tinta(c.arriba),
+            '--t-cabecera': cabecera(c), '--t-cabecera-mov': cabeceraMov(c), '--t-cabecera-texto': tinta(c.arriba),
             '--t-cabecera-tenue': suave(c.arriba), '--t-cabecera-icono': filtro(c.arriba),
 
             '--t-flor': c.flor,
