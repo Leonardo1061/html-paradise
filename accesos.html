@@ -16,8 +16,8 @@
   del Inicio (panel.html), debajo de «Bot Nohe-IA».
 
   La api es GET /api/accesos (accesos_modelo.py): la cédula sale del token, así
-  que nunca trae cuentas de otra modelo. No salen las eliminadas, ocultas ni
-  inactivas. Solo lectura: los cambios los hace el monitor en la Admin.
+  que nunca trae cuentas de otra modelo. No salen las eliminadas, ocultas,
+  inactivas ni incompletas (sin usuario o sin contraseña; Leonardo 2026-12-13). Solo lectura: los cambios los hace el monitor en la Admin.
 
   Las contraseñas NO se guardan en el teléfono (nada en localStorage) y salen
   tapadas hasta que la modelo toca el ojo. Los botones copian al portapapeles.
@@ -192,7 +192,7 @@ function logo(c) {
 }
 
 function tarjeta(c, i) {
-    const pastillas = [c.completa ? '<span class="pastilla ok">Activa</span>' : '<span class="pastilla falta">Incompleta</span>'];
+    const pastillas = ['<span class="pastilla ok">Activa</span>'];   // la api solo manda las activas y completas
     if (c.numero > 1) pastillas.push('<span class="pastilla">Cuenta ' + c.numero + '</span>');
     if (c.tipo) pastillas.push('<span class="pastilla">' + escapar(c.tipo) + '</span>');
     const url = urlSegura(c.url);
