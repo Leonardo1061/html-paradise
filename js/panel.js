@@ -462,6 +462,7 @@ function paginasEstadisticas(d) {
 /* Una barra por página de la modelo (Leonardo, 2026-12-13): las cuentas _2, _3 se suman
    en su página base y las que tiene en Plataformas sin lectura (CamSoda, Cam4…) o sin
    producido salen en 0,00. `plataformas` = /api/nomina/mio (las mismas de Tus Accesos). */
+const NO_FACTURAN = new Set(['lovense']);
 function porPaginaBase(filas, plataformas) {
     const grupos = new Map();
     const sumar = (a, b) => (b == null ? a : (a || 0) + b);
@@ -473,7 +474,8 @@ function porPaginaBase(filas, plataformas) {
     };
     filas.forEach((f) => { const g = meter(f.pagina); g.act = sumar(g.act, f.act); g.prev = sumar(g.prev, f.prev); });
     plataformas.forEach((p) => meter(p));
-    return Array.from(grupos.values()).sort((a, b) => a.pagina.toLowerCase().localeCompare(b.pagina.toLowerCase()));
+    // Lovense no es página para facturar: sin barra (Leonardo, 2026-12-13).
+    return Array.from(grupos.values()).filter((g) => !NO_FACTURAN.has(g.pagina.toLowerCase())).sort((a, b) => a.pagina.toLowerCase().localeCompare(b.pagina.toLowerCase()));
 }
 
 /* «LiveJasmin» → «Live‹wbr›Jasmin»: con muchas barras el nombre parte en dos renglones. */
