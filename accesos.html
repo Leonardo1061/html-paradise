@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="js/tema.js"></script>
+<meta name="theme-color" content="#050506">
+<title>Tus Accesos · PARADISE</title>
+
+<!--
+  TUS ACCESOS (Leonardo, 2026-12-13)
+  ==================================
+  La modelo ve SUS cuentas de las páginas: la misma tabla de la Admin › ficha ›
+  Plataformas (página con su logo, correo o usuario + nick, contraseña, estado),
+  con los colores que eligió (js/tema.js). Se llega desde la tarjeta «Tus Accesos»
+  del Inicio (panel.html), debajo de «Bot Nohe-IA».
+
+  La api es GET /api/accesos (accesos_modelo.py): la cédula sale del token, así
+  que nunca trae cuentas de otra modelo. No salen las eliminadas, ocultas ni
+  inactivas. Solo lectura: los cambios los hace el monitor en la Admin.
+
+  Las contraseñas NO se guardan en el teléfono (nada en localStorage) y salen
+  tapadas hasta que la modelo toca el ojo. Los botones copian al portapapeles.
+  Logos: img/plataformas/<plataforma base en minúscula>.png (los de la Admin,
+  recursos/plataformas, ya en su tarjeta con el color de fondo).
+-->
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    --fondo:      var(--t-hoja, #0a0a0b);
+    --panel:      var(--t-tarjeta, #141416);
+    --panel-alto: var(--t-tarjeta-alto, #1a1a1d);
+    --borde:      var(--t-borde, #34322b);
+    --texto:      var(--t-texto, #f4f1e8);
+    --tenue:      var(--t-tenue, #a9a595);
+    --apagado:    var(--t-apagado, #6f6c62);
+    --mid:        var(--t-acento, #d9b44a);
+    --degradado: var(--t-degradado, linear-gradient(135deg, #f6e3a1 0%, #d9b44a 45%, #b58a28 100%));
+    --radio: 18px;
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0; background: var(--fondo); color: var(--texto);
+    font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 120px;
+}
+button { font-family: inherit; cursor: pointer; }
+.oculto { display: none !important; }
+.ico { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.barra { display: flex; align-items: center; gap: 12px; padding: 16px 18px 10px; max-width: 760px; margin: 0 auto; }
+.barra .marca { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex: none;
+    background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); }
+.contenido { padding: 6px 18px 0; max-width: 760px; margin: 0 auto; }
+
+.cuenta { background: var(--t-tarjeta-velo, rgba(20,20,22,.93)); border: 1px solid var(--borde);
+    border-radius: var(--radio); padding: 14px 14px 12px; margin-bottom: 12px; }
+.cuenta .arriba { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.logo { width: 132px; height: 38px; border-radius: 8px; overflow: hidden; flex: none; display: grid; place-items: center;
+    border: 1px solid var(--borde); background: var(--panel-alto); color: var(--texto); font-weight: 700; font-size: 13.5px;
+    text-decoration: none; }
+.logo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pastillas { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+.pastilla { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; letter-spacing: .02em;
+    background: rgba(var(--t-acento-rgb, 217, 180, 74), .16); color: var(--texto); }
+.pastilla.ok { background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); }
+.pastilla.falta { background: rgba(239, 68, 68, .16); color: #e0574f; }
+.abrir { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--texto);
+    text-decoration: none; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--borde); background: var(--panel); }
+
+.dato { margin-top: 12px; }
+.dato .rot { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); margin: 0 2px 5px; }
+.dato .caja { display: flex; align-items: center; gap: 6px; }
+.valor { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--borde);
+    background: var(--panel); font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+.valor.vacio { color: var(--apagado); font-weight: 500; user-select: none; }
+.nick { font-size: 12.5px; color: var(--tenue); margin: 5px 2px 0; }
+.nick b { color: var(--texto); font-weight: 600; }
+.btn { width: 40px; height: 40px; border-radius: 12px; border: 0; display: grid; place-items: center; flex: none;
+    background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); }
+.btn.suave { background: rgba(var(--t-acento-rgb, 217, 180, 74), .16); color: var(--texto); }
+.btn:active { transform: scale(.94); }
+
+.nota { font-size: 12px; color: var(--tenue); text-align: center; margin: 14px 8px 0; line-height: 1.5; }
+.aviso-copia { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(20px); opacity: 0;
+    background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1a1405); font-size: 13px; font-weight: 600;
+    padding: 9px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(0,0,0,.25); transition: .2s; pointer-events: none; z-index: 50; }
+.aviso-copia.ver { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+<link rel="stylesheet" href="css/tema_dorado.css">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tema_modelo.css">
+</head>
+
+<body>
+
+<div class="barra">
+    <div class="marca"><svg class="ico" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M19 11v6"/><path d="M19 13h2"/><path d="M2 21a8 8 0 0 1 12.868-6.349"/><circle cx="10" cy="8" r="5"/><circle cx="19" cy="19" r="2"/></svg></div>
+    <div>
+        <div style="font-size:15px;font-weight:600">Tus Accesos</div>
+        <div style="font-size:11px;color:var(--tenue)">Revisa tus correos y contraseñas de todas tus páginas</div>
+    </div>
+</div>
+
+<main class="contenido">
+    <div id="accesos">
+        <div class="pd-pronto">
+            <h2>Tus Accesos</h2>
+            <p>Cargando…</p>
+        </div>
+    </div>
+</main>
+
+<div class="aviso-copia" id="aviso-copia"></div>
+
+<!-- La barra vieja: escondida, js/barra_modelo.js pone la nueva. -->
+<nav class="navegacion"></nav>
+<div id="capas"></div>
+
+<script src="js/config.js"></script>
+<script src="js/push.js"></script>
+<script src="js/adjuntos.js"></script>
+<script src="js/barra_modelo.js"></script>
+<script>
+(function () {
+'use strict';
+const token = localStorage.getItem('token_sesion');
+if (!token) { window.location.href = PARADISE.URL_LOGIN; return; }
+const caja = document.getElementById('accesos');
+const LOGOS = ['bongacams', 'cams', 'camsoda', 'chaturbate', 'flir4free', 'livejasmin', 'lovense',
+               'streamate', 'stripchat', 'xlove'];
+const SVG_COPIAR = '<svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+const SVG_OJO = '<svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
+const SVG_OJO_NO = '<svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="m2 2 20 20"/></svg>';
+const SVG_ABRIR = '<svg class="ico" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+const TAPADA = '••••••••';
+let cuentas = [];
+
+function escapar(texto) {
+    return String(texto == null ? '' : texto)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function aviso(texto) {
+    caja.innerHTML = '<div class="pd-pronto"><h2>Tus Accesos</h2><p>' + escapar(texto) + '</p></div>';
+}
+
+let reloj = null;
+function avisoCopia(texto) {
+    const el = document.getElementById('aviso-copia');
+    el.textContent = texto;
+    el.classList.add('ver');
+    clearTimeout(reloj);
+    reloj = setTimeout(() => el.classList.remove('ver'), 1800);
+}
+
+async function copiar(texto, que) {
+    try {
+        await navigator.clipboard.writeText(texto);
+    } catch (e) {
+        // Navegadores viejos o sin permiso: el truco del textarea.
+        const t = document.createElement('textarea');
+        t.value = texto; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.appendChild(t); t.select();
+        try { document.execCommand('copy'); } catch (e2) { avisoCopia('No se pudo copiar'); t.remove(); return; }
+        t.remove();
+    }
+    avisoCopia(que + ' copiado');
+}
+
+function urlSegura(url) {
+    return /^https?:\/\//i.test(url || '') ? url : '';
+}
+
+function logo(c) {
+    const base = String(c.plataforma || '').toLowerCase();
+    const url = urlSegura(c.url);
+    const dentro = LOGOS.indexOf(base) >= 0
+        ? '<img src="img/plataformas/' + base + '.png" alt="' + escapar(c.plataforma) + '">'
+        : escapar(c.plataforma || c.pagina);
+    return url ? '<a class="logo" href="' + escapar(url) + '" target="_blank" rel="noopener">' + dentro + '</a>'
+               : '<span class="logo">' + dentro + '</span>';
+}
+
+function tarjeta(c, i) {
+    const pastillas = [c.completa ? '<span class="pastilla ok">Activa</span>' : '<span class="pastilla falta">Incompleta</span>'];
+    if (c.numero > 1) pastillas.push('<span class="pastilla">Cuenta ' + c.numero + '</span>');
+    if (c.tipo) pastillas.push('<span class="pastilla">' + escapar(c.tipo) + '</span>');
+    const url = urlSegura(c.url);
+    const usuario = c.usuario
+        ? '<span class="valor">' + escapar(c.usuario) + '</span><button class="btn" data-copiar="u" data-i="' + i + '" aria-label="Copiar usuario">' + SVG_COPIAR + '</button>'
+        : '<span class="valor vacio">Sin registrar</span>';
+    const clave = c.password
+        ? '<span class="valor" id="clave-' + i + '">' + TAPADA + '</span>' +
+          '<button class="btn suave" data-ojo="' + i + '" aria-label="Ver contraseña">' + SVG_OJO + '</button>' +
+          '<button class="btn" data-copiar="p" data-i="' + i + '" aria-label="Copiar contraseña">' + SVG_COPIAR + '</button>'
+        : '<span class="valor vacio">Sin registrar</span>';
+    return '<div class="cuenta">' +
+        '<div class="arriba">' + logo(c) + '<div class="pastillas">' + pastillas.join('') + '</div>' +
+        (url ? '<a class="abrir" href="' + escapar(url) + '" target="_blank" rel="noopener">Abrir ' + SVG_ABRIR + '</a>' : '') +
+        '</div>' +
+        '<div class="dato"><div class="rot">Correo o usuario</div><div class="caja">' + usuario + '</div>' +
+        (c.nick ? '<div class="nick">Nick: <b>' + escapar(c.nick) + '</b></div>' : '') + '</div>' +
+        '<div class="dato"><div class="rot">Contraseña</div><div class="caja">' + clave + '</div></div>' +
+        '</div>';
+}
+
+function pintar() {
+    if (!cuentas.length) {
+        aviso('Todavía no tienes cuentas registradas. Pídele a tu monitor que las agregue en tu ficha.');
+        return;
+    }
+    caja.innerHTML = cuentas.map(tarjeta).join('') +
+        '<p class="nota">Estas son tus cuentas activas. Si algún dato está mal o falta una página, escríbele a tu monitor por el chat de Soporte.<br>No compartas tus contraseñas con nadie.</p>';
+}
+
+caja.addEventListener('click', (ev) => {
+    const boton = ev.target.closest('button');
+    if (!boton) return;
+    if (boton.dataset.copiar) {
+        const c = cuentas[Number(boton.dataset.i)];
+        if (!c) return;
+        if (boton.dataset.copiar === 'u') copiar(c.usuario, 'Usuario de ' + c.plataforma);
+        else copiar(c.password, 'Contraseña de ' + c.plataforma);
+    } else if (boton.dataset.ojo) {
+        const i = Number(boton.dataset.ojo);
+        const valor = document.getElementById('clave-' + i);
+        const ver = valor.textContent === TAPADA;
+        valor.textContent = ver ? cuentas[i].password : TAPADA;
+        boton.innerHTML = ver ? SVG_OJO_NO : SVG_OJO;
+        boton.setAttribute('aria-label', ver ? 'Tapar contraseña' : 'Ver contraseña');
+    }
+});
+
+async function cargar() {
+    try {
+        const r = await fetch(PARADISE.API_URL + '/api/accesos', {
+            headers: { 'Authorization': 'Bearer ' + token }, cache: 'no-store' });
+        if (r.status === 401) { PARADISE.olvidar('token_sesion'); window.location.href = PARADISE.URL_LOGIN; return; }
+        if (!r.ok) throw new Error('api');
+        cuentas = (await r.json()).cuentas || [];
+        pintar();
+    } catch (error) {
+        aviso('No se pudieron cargar tus accesos. Revisa tu conexión e inténtalo de nuevo.');
+    }
+}
+cargar();
+})();
+</script>
+</body>
+</html>
