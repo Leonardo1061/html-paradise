@@ -416,7 +416,7 @@ async function pintarPlan(soloColores) {
 //   /api/nomina/mio  Stripchat, Chaturbate, LiveJasmin… por API, semana en curso y anterior.
 // Las dos consultas son pesadas: se guardan 30 minutos en el teléfono.
 // =======================================================================
-const CLAVE_STATS = 'pdz_stats_usd_2';
+const CLAVE_STATS = 'pdz_stats_usd_3';   // _3: trae segundos_en_linea_semana
 const DURA_STATS = 30 * 60 * 1000;
 let statsDatos = null;
 
@@ -473,6 +473,14 @@ async function pintarEstadisticas(soloColores) {
     // El total es el de la app (Meta de la semana); si no llegó, la suma de las páginas.
     const total = statsDatos.hoy && statsDatos.hoy.usd_semana != null ? Number(statsDatos.hoy.usd_semana) : suma('act');
     $('stats-cifra').innerHTML = escapar(usd(total)) + ' <small>USD</small> <span>esta semana</span>';
+    // Tiempo en línea de la semana (app de Modelos → Reportes_Diarios, suma de todos sus PCs).
+    const seg = statsDatos.hoy ? statsDatos.hoy.segundos_en_linea_semana : null;
+    const linea = $('stats-linea');
+    if (seg != null) {
+        const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
+        linea.querySelector('span').innerHTML = '<b>' + h + ' h ' + String(m).padStart(2, '0') + ' min</b> en línea esta semana';
+        linea.classList.remove('oculto');
+    } else linea.classList.add('oculto');
     // El % solo con las páginas que tienen las dos semanas: así no sube o baja por una página sin lectura.
     const comparables = filas.filter((f) => f.act != null && f.prev != null);
     const antes = comparables.reduce((n, f) => n + f.prev, 0);

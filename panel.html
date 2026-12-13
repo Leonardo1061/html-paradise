@@ -145,6 +145,8 @@ button { font-family: inherit; cursor: pointer; }
 .barras div.max { background: var(--t-acento); }
 .rotulos { display: flex; justify-content: center; gap: 14px; margin-top: 8px; }
 .rotulos span { flex: 1; max-width: 56px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-linea { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--tenue); }
+.en-linea b { color: var(--texto); font-weight: 800; }
 .stats .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
 
 /* ------------------------------------------------------------ accesos */
@@ -327,9 +329,20 @@ button { font-family: inherit; cursor: pointer; }
             <span class="var oculto" id="stats-var"></span>
         </div>
         <div class="cifra" id="stats-cifra">— <small>USD</small> <span>esta semana</span></div>
+        <!-- Tiempo en línea de la semana que contó la app de Modelos (2026-12-12, Leonardo) -->
+        <div class="en-linea oculto" id="stats-linea"><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span></span></div>
         <div class="barras" id="stats-barras"></div>
         <div class="rotulos" id="stats-rotulos"></div>
         <div class="nota oculto" id="stats-nota"></div>
+    </div>
+
+    <!-- BITÁCORA (2026-12-12, Leonardo: debajo de Estadísticas, sin «Sigue tu proceso») -->
+    <div>
+        <a class="bitacora" href="bitacora.html">
+            <span class="chip"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></svg></span>
+            <span style="flex:1;min-width:0"><b>Bitácora</b><small>Revisa las observaciones y tareas pendientes</small></span>
+            <span class="chip chico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
+        </a>
     </div>
 
     <!-- ACCESOS -->
@@ -359,16 +372,6 @@ button { font-family: inherit; cursor: pointer; }
             <span style="flex:1;min-width:0"><h3>Bot Nohe-IA</h3><p>Enséñale a Nohelia sobre tu estilo, gustos y preferencias</p></span>
             <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
     </section>
-
-    <!-- BITÁCORA -->
-    <div>
-        <div class="caps seccion sobre-fondo">Sigue tu proceso</div>
-        <a class="bitacora" href="bitacora.html">
-            <span class="chip"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></svg></span>
-            <span style="flex:1;min-width:0"><b>Bitácora</b><small>Revisa las observaciones y tareas pendientes</small></span>
-            <span class="chip chico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
-        </a>
-    </div>
 
     <!-- NOVEDADES: noticias ancladas (js/publicaciones.js) + capacitaciones y reuniones (js/barra_modelo.js) -->
     <section>
