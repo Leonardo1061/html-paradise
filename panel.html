@@ -140,13 +140,15 @@ button { font-family: inherit; cursor: pointer; }
 .var { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
 .var.sube { color: #2F6B45; background: #E5F1E8; }
 .var.baja { color: #9A3B2E; background: #F6E3DF; }
-.barras { display: flex; align-items: flex-end; justify-content: center; gap: 14px; height: 110px; margin-top: 14px; border-bottom: 1px solid var(--borde); }
+.barras { display: flex; align-items: flex-end; justify-content: center; gap: 14px; height: 140px; margin-top: 14px; border-bottom: 1px solid var(--borde); }
 .barras div { flex: 1; max-width: 56px; border-radius: 10px 10px 4px 4px; background: rgba(var(--t-acento-rgb), .28); min-height: 4px; }
 .barras div.max { background: var(--t-acento); }
 .rotulos { display: flex; justify-content: center; gap: 14px; margin-top: 8px; }
 .rotulos span { flex: 1; max-width: 56px; text-align: center; font-size: 10.5px; font-weight: 600; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.en-linea { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--tenue); }
-.en-linea b { color: var(--texto); font-weight: 800; }
+.stats .cab-card { align-items: flex-start; }
+.stats .der { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
+.en-linea { display: flex; align-items: center; gap: 6px; color: var(--texto); white-space: nowrap; }
+.en-linea b { font-size: 14px; font-weight: 800; }
 .stats .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
 
 /* ------------------------------------------------------------ accesos */
@@ -326,11 +328,14 @@ button { font-family: inherit; cursor: pointer; }
         <div class="cab-card">
             <div class="izq"><span class="chipico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg></span>
             <span class="caps" style="color:var(--tenue)">Estadísticas</span></div>
-            <span class="var oculto" id="stats-var"></span>
+            <!-- Arriba a la derecha (2026-12-12, Leonardo, según su imagen): tiempo en línea
+                 de la semana que contó la app de Modelos y, debajo, el % frente a la anterior. -->
+            <div class="der">
+                <div class="en-linea oculto" id="stats-linea" title="Tiempo en línea esta semana (app de Modelos)"><svg class="ico" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><b></b></div>
+                <span class="var oculto" id="stats-var"></span>
+            </div>
         </div>
         <div class="cifra" id="stats-cifra">— <small>USD</small> <span>esta semana</span></div>
-        <!-- Tiempo en línea de la semana que contó la app de Modelos (2026-12-12, Leonardo) -->
-        <div class="en-linea oculto" id="stats-linea"><svg class="ico" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><span></span></div>
         <div class="barras" id="stats-barras"></div>
         <div class="rotulos" id="stats-rotulos"></div>
         <div class="nota oculto" id="stats-nota"></div>

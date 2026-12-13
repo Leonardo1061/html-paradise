@@ -478,7 +478,7 @@ async function pintarEstadisticas(soloColores) {
     const linea = $('stats-linea');
     if (seg != null) {
         const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
-        linea.querySelector('span').innerHTML = '<b>' + h + ' h ' + String(m).padStart(2, '0') + ' min</b> en línea esta semana';
+        linea.querySelector('b').textContent = h + ' h ' + String(m).padStart(2, '0') + ' min';
         linea.classList.remove('oculto');
     } else linea.classList.add('oculto');
     // El % solo con las páginas que tienen las dos semanas: así no sube o baja por una página sin lectura.
