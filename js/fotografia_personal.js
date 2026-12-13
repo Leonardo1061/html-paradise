@@ -139,9 +139,10 @@ function pintarAgenda() {
                 '<span class="chapa ' + claseEstadoSesion(bloque.estado_sesion) + '">' +
                 escapar(bloque.estado_sesion) + '</span>';
         } else if (bloque.estado === 'bloqueo') {
+            const detalle = bloque.modelo || bloque.nota || '';
             lado = '<div style="text-align:right"><div class="estado">' + escapar(bloque.icono + ' ' + bloque.etiqueta) + '</div>' +
-                ((bloque.parte || bloque.nota) ? '<div class="asunto">' + (bloque.parte ? escapar(bloque.parte) + (bloque.nota ? ' · ' : '') : '') +
-                    escapar(bloque.nota || '') + '</div>' : '') + '</div>';
+                ((bloque.parte || detalle) ? '<div class="asunto">' + (bloque.parte ? escapar(bloque.parte) + (detalle ? ' · ' : '') : '') +
+                    escapar(detalle) + '</div>' : '') + '</div>';
         } else if (bloque.estado === 'ocupado') {
             lado = '<span class="estado">Ocupado</span>';
         } else {
@@ -308,16 +309,23 @@ function abrirApartar(dia, bloque, tipo) {
         const fin = dia.bloques[desde + n - 1].rango.split(' – ')[1];
         opciones.push('<option value="' + n + '">' + textoMinutos(n * 30) + ' (hasta las ' + escapar(fin) + ')</option>');
     }
+    // Leonardo 2026-12-13: en Edición la modelo es OBLIGATORIA (llega al informe del CEO).
+    const esEdicion = tipo.tipo === 'edicion';
+    let elegida = null;
     abrirHoja(tipo.icono + ' Apartar para ' + tipo.etiqueta,
         dia.nombre + ' ' + dia.fecha.slice(8, 10) + '/' + dia.fecha.slice(5, 7) + ' · desde las ' +
         bloque.rango.split(' – ')[0],
         '<div class="campo"><label>¿Cuánto tiempo?</label><select id="a-bloques">' + opciones.join('') + '</select></div>' +
+        (esEdicion ? '<div class="campo"><label>¿De qué modelo es el material? (obligatorio)</label>' +
+            '<div id="a-modelos"><div class="cargando"><span class="girando">◌</span></div></div>' +
+            '<div class="modelo-elegida" id="a-elegida"></div></div>' : '') +
         '<div class="campo"><label>Nota (opcional, solo la ve el personal)</label>' +
-            '<textarea id="a-nota" maxlength="200" placeholder="Ej: Editar la sesión de Ana"></textarea></div>' +
+            '<textarea id="a-nota" maxlength="200" placeholder="' + (esEdicion ? 'Ej: retoque de las fotos de perfil' : 'Ej: almuerzo') + '"></textarea></div>' +
         '<div class="nota" style="margin:-4px 0 14px">Nadie podrá agendar en esos bloques; las modelos los verán ' +
             '«Ocupado». No genera la tarea de subir la sesión.</div>' +
         '<button class="boton-principal" id="a-apartar">Apartar</button>');
     $('a-apartar').onclick = async () => {
+        if (esEdicion && !elegida) { avisar('Elige la modelo cuyo material vas a editar.', 'malo'); return; }
         const boton = $('a-apartar');
         boton.disabled = true;
         boton.textContent = 'Apartando…';
@@ -325,6 +333,7 @@ function abrirApartar(dia, bloque, tipo) {
             const r = await pedir('/bloquear', 'POST', {
                 fecha: dia.fecha, hora_inicio: bloque.hora_inicio, tipo: tipo.tipo,
                 bloques: parseInt($('a-bloques').value, 10) || 1, nota: $('a-nota').value.trim(),
+                cedula: elegida ? elegida.cedula : '',
             });
             cerrarHoja();
             avisar(r.mensaje || 'Apartado.', 'bueno');
@@ -335,6 +344,19 @@ function abrirApartar(dia, bloque, tipo) {
         }
         cargarAgenda(true);
     };
+    if (esEdicion) {
+        modelos().then((lista) => {
+            const caja = $('a-modelos');
+            if (!caja) return;
+            P.selectorModelos(caja, lista, (m) => {
+                elegida = m;
+                $('a-elegida').textContent = m ? '✓ ' + m.nombre + (m.jornada ? ' · ' + m.jornada : '') : '';
+            });
+        }).catch((error) => {
+            const caja = $('a-modelos');
+            if (caja) caja.innerHTML = '<div class="vacio">' + escapar(error.message) + '</div>';
+        });
+    }
 }
 
 function abrirBloqueo(dia, bloque) {
@@ -342,6 +364,7 @@ function abrirBloqueo(dia, bloque) {
     abrirHoja(bloque.icono + ' ' + bloque.etiqueta, dia.nombre + ' ' + fecha + ' · ' + (bloque.rango_show || bloque.rango),
         (bloque.parte ? '<div class="fila-dato"><span class="r">Dura</span><span>' + escapar(bloque.duracion) +
             ' · bloque ' + escapar(bloque.parte) + '</span></div>' : '') +
+        (bloque.modelo ? '<div class="fila-dato"><span class="r">Modelo</span><span>' + escapar(bloque.modelo) + '</span></div>' : '') +
         (bloque.nota ? '<div class="fila-dato"><span class="r">Nota</span><span>' + escapar(bloque.nota) + '</span></div>' : '') +
         (bloque.creado_por ? '<div class="fila-dato"><span class="r">Apartó</span><span>' + escapar(bloque.creado_por) + '</span></div>' : '') +
         '<div class="nota">Las modelos ven este espacio «Ocupado» y nadie puede agendar en él.</div>' +
