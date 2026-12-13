@@ -341,6 +341,7 @@ const campana = {
     descanso: null,                  // la elección del descanso abierta (cronograma)
     actividades: [],                 // las del cronograma que le tocan (próximas)
     misDatos: null,                  // {pendiente, faltan} si le falta algún dato
+    presentaciones: [],              // 🆕 modelos nuevas a las que aún no se presentó
     conocidas: null,                 // ids ya vistos (para pitar solo por las nuevas)
     reloj: null,
     abierta: null,                   // la hoja, si está abierta
@@ -402,6 +403,7 @@ function pintarGlobo() {
         campana.misTickets.filter((t) => t.nuevo).length +
         (campana.descanso && campana.descanso.pendiente ? 1 : 0) +
         (campana.misDatos ? 1 : 0) + (campana.faltas || 0) + (campana.productos || 0) +
+        (campana.presentaciones || []).length +
         campana.actividades.filter(actividadSuena).length +
         (hayAlertasSinVer() ? 1 : 0);
     globo.textContent = n > 99 ? '99+' : String(n);
@@ -493,6 +495,13 @@ async function revisarTareas(forzar) {
         campana.respuestas = datos.respuestas || [];
         avisarNoRealizadas(datos.no_realizadas);
         avisarCumpleanos(datos.cumpleanos);
+        const presentacionesAntes = new Set((campana.presentaciones || []).map((p) => p.cedula));
+        campana.presentaciones = datos.presentaciones || [];
+        const nuevasModelos = campana.presentaciones.filter((p) => !presentacionesAntes.has(p.cedula));
+        if (nuevasModelos.length && campana.conocidas) {
+            pitar();
+            avisar('🆕 ' + nuevasModelos[0].texto);
+        }
         const faltasAntes = campana.faltas || 0;
         campana.faltas = datos.faltas_sin_ver || 0;
         const productosAntes = campana.productos || 0;
@@ -1899,6 +1908,9 @@ function abrirCampana(pestanaInicial) {
             cuerpo.appendChild(pedirPlazo);
         }
         if (campana.misDatos) cuerpo.appendChild(tarjetaMisDatos(() => revisarTareas(true)));
+        (campana.presentaciones || []).forEach((p) =>
+            cuerpo.appendChild(tarjetaPresentacion(p, () => revisarTareas(true).then(() => hoja.pintar()))));
+        if (esCeo()) seguimientoPresentaciones(cuerpo);
         if (campana.descanso) cuerpo.appendChild(tarjetaDescanso(campana.descanso, () => revisarTareas(true)));
         if (campana.actividades.length) {
             const titulo = document.createElement('div');
@@ -2447,6 +2459,97 @@ function tarjetaDescanso(info, alCambiar) {
     return caja;
 }
 
+/* 🆕 PRESENTARSE A UNA MODELO NUEVA (api/presentaciones.py, Leonardo 2026-12-13).
+ * Arriba de «Para mí», una por modelo nueva, hasta que la persona le escribe desde
+ * aquí: el mensaje (su predeterminado, ya rellenado) va al chat de esa modelo por
+ * Soporte o por el chat de su rol. Dice quién falta por presentarse. */
+function tarjetaPresentacion(p, alEnviar) {
+    const d = p.detalles || {};
+    const caja = document.createElement('div');
+    caja.className = 'tarea tarjeta-descanso por-elegir tarjeta-presentacion';
+    const fila = (etiqueta, valor) => valor ? '<li><span>' + escapar(etiqueta) + '</span><b>' + escapar(valor) + '</b></li>' : '';
+    caja.innerHTML =
+        '<div class="titulo-seccion">🆕 ' + escapar(p.titulo) + '</div>' +
+        '<div class="pie-descanso">' + escapar(p.texto) + '</div>' +
+        '<ul class="detalles-ingreso">' +
+            fila('Modelo', p.nombre) + fila('Cédula', d.cedula) + fila('Jornada', p.jornada) +
+            fila('Celular', d.celular) + fila('Ingresó', d.ingreso) + fila('La registró', d.creada_por) +
+            fila('Desde', d.origen) +
+        '</ul>' +
+        (d.datos_pendientes ? '<div class="pie-descanso">Aún no llena sus datos en la web: por eso no sale su nombre.</div>' : '') +
+        '<div class="campo"><label>Tu mensaje de presentación' + (p.canal ? ' <small>(va por ' + escapar(p.canal) + ')</small>' : '') +
+            '</label><textarea class="p-texto" rows="4" maxlength="1000"></textarea></div>' +
+        '<label class="p-guardar"><input type="checkbox" class="p-predeterminado"> Guardar como mi mensaje predeterminado</label>' +
+        '<div class="botones-presentacion"><button class="boton-principal p-enviar">Enviar presentación</button>' +
+        '<button class="boton-secundario p-editar">✏️ Mi mensaje predeterminado</button></div>' +
+        (p.faltan && p.faltan.length ? '<div class="pie-descanso faltan-presentarse">Faltan por presentarse: ' +
+            escapar(p.faltan.join(', ')) + '</div>' : '');
+    caja.querySelector('.p-texto').value = p.mensaje || '';
+    caja.querySelector('.p-editar').onclick = () => abrirMensajePresentacion(alEnviar);
+    caja.querySelector('.p-enviar').onclick = async (e) => {
+        const texto = caja.querySelector('.p-texto').value.trim();
+        if (!texto) { avisar('Escribe tu mensaje de presentación.', 'malo'); return; }
+        e.target.disabled = true;
+        try {
+            const r = await pedir('/api/personal/presentaciones/' + encodeURIComponent(p.cedula) + '/enviar', 'POST',
+                                  { texto: texto, guardar: caja.querySelector('.p-predeterminado').checked });
+            avisar(r.mensaje || 'Listo: te presentaste.', 'bueno');
+            campana.presentaciones = (campana.presentaciones || []).filter((x) => x.cedula !== p.cedula);
+            pintarGlobo();
+            if (alEnviar) alEnviar();
+        } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+    };
+    return caja;
+}
+
+/* Al CEO: las modelos nuevas a las que él ya se presentó y quién del personal falta. */
+async function seguimientoPresentaciones(cuerpo) {
+    const caja = document.createElement('div');
+    cuerpo.insertBefore(caja, cuerpo.children[1] || null);
+    try {
+        const datos = await pedir('/api/personal/presentaciones');
+        const lista = datos.seguimiento || [];
+        if (!lista.length) { caja.remove(); return; }
+        caja.className = 'tarea tarjeta-presentacion';
+        caja.innerHTML = '<div class="titulo-seccion">🆕 Presentaciones pendientes del personal</div>' +
+            '<ul class="detalles-ingreso">' + lista.map((p) => '<li><span>' + escapar(p.nombre) + ' · ' +
+                escapar(p.jornada) + '</span><b>Faltan: ' + escapar(p.faltan.join(', ')) + '</b></li>').join('') + '</ul>';
+    } catch (error) { caja.remove(); }
+}
+
+/* ✏️ El mensaje de presentación predeterminado de esta persona (Ajustes, ☰ y la tarjeta). */
+async function abrirMensajePresentacion(alGuardar) {
+    let datos;
+    try { datos = await pedir('/api/personal/presentaciones/mi-mensaje'); } catch (error) { avisar(error.message, 'malo'); return; }
+    const capa = document.createElement('div');
+    capa.className = 'capa-conversacion';
+    capa.innerHTML = '<div class="velo"></div><div class="hoja">' +
+        '<div class="hoja-cabecera"><h3>💬 Mi mensaje de presentación</h3><button class="cerrar" title="Cerrar">✕</button></div>' +
+        '<div class="hoja-cuerpo">' +
+        '<div class="pie-descanso">Es el que sale ya escrito cuando llega una modelo nueva. ' + escapar(datos.ayuda || '') + '</div>' +
+        '<div class="campo"><textarea class="m-texto" rows="6" maxlength="1000"></textarea></div>' +
+        '<div class="botones-presentacion"><button class="boton-principal m-guardar">Guardar</button>' +
+        '<button class="boton-secundario m-defecto">Usar el de por defecto</button></div></div></div>';
+    document.getElementById('capas-personal').appendChild(capa);
+    const caja = capa.querySelector('.m-texto');
+    caja.value = datos.texto || '';
+    const cerrar = () => capa.remove();
+    capa.querySelector('.velo').onclick = cerrar;
+    capa.querySelector('.cerrar').onclick = cerrar;
+    capa.querySelector('.m-defecto').onclick = () => { caja.value = datos.por_defecto || ''; };
+    capa.querySelector('.m-guardar').onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+            // Igual al de por defecto = no tener uno propio.
+            const texto = caja.value.trim() === (datos.por_defecto || '').trim() ? '' : caja.value;
+            const r = await pedir('/api/personal/presentaciones/mi-mensaje', 'POST', { texto: texto });
+            avisar(r.mensaje, 'bueno');
+            cerrar();
+            if (alGuardar) alGuardar();
+        } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+    };
+}
+
 /* «📝 Actualiza tus datos» arriba de «Para mí» mientras le falte alguno. */
 function tarjetaMisDatos(alGuardar) {
     const caja = document.createElement('div');
@@ -2615,6 +2718,7 @@ function abrirMenu(actual) {
             '<button data-pagina="' + m.pagina + '"' + (m.id === actual ? ' class="activo"' : '') + '>' +
             icono(m.icono) + escapar(m.titulo || m.texto) + '</button>').join('') +
         '<hr><button data-op="datos"><span class="e">📝</span>Mis datos</button>' +
+        '<button data-op="presentacion"><span class="e">💬</span>Mi mensaje de presentación</button>' +
         '<button data-op="actualizar">' + icono('actualizar') + 'Buscar actualización</button>' +
         '<button data-op="salir"><span class="e">⏻</span>Cerrar sesión</button></div>';
     document.body.appendChild(capa);
@@ -2624,6 +2728,7 @@ function abrirMenu(actual) {
         b.onclick = () => { cerrar(); window.location.href = b.dataset.pagina; };
     });
     capa.querySelector('[data-op="datos"]').onclick = () => { cerrar(); abrirMisDatos(); };
+    capa.querySelector('[data-op="presentacion"]').onclick = () => { cerrar(); abrirMensajePresentacion(); };
     capa.querySelector('[data-op="actualizar"]').onclick = () => { cerrar(); buscarActualizacion(); };
     capa.querySelector('[data-op="salir"]').onclick = cerrarSesion;
 }
@@ -2637,6 +2742,8 @@ function abrirAjustes() {
         '<div class="hoja-cuerpo">' +
         '<button class="opcion-ajuste" data-op="datos"><span class="icono">📝</span>' +
             '<span>Mis datos<small>Nombre, teléfono y correo de Gmail</small></span></button>' +
+        '<button class="opcion-ajuste" data-op="presentacion"><span class="icono">💬</span>' +
+            '<span>Mi mensaje de presentación<small>El que envías a cada modelo nueva</small></span></button>' +
         '<button class="opcion-ajuste" data-op="actualizar"><span class="icono">⬇️</span>' +
             '<span>Buscar actualización<small>Recarga la última versión de la web</small></span></button>' +
         '<button class="opcion-ajuste" data-op="salir"><span class="icono">⏻</span><span>Cerrar sesión</span></button>' +
@@ -2646,6 +2753,7 @@ function abrirAjustes() {
     capa.querySelector('.velo').onclick = cerrar;
     capa.querySelector('.cerrar').onclick = cerrar;
     capa.querySelector('[data-op="datos"]').onclick = () => { cerrar(); abrirMisDatos(); };
+    capa.querySelector('[data-op="presentacion"]').onclick = () => { cerrar(); abrirMensajePresentacion(); };
     capa.querySelector('[data-op="actualizar"]').onclick = () => { cerrar(); buscarActualizacion(); };
     capa.querySelector('[data-op="salir"]').onclick = cerrarSesion;
 }
@@ -2877,6 +2985,9 @@ async function iniciar(actual) {
         if (parametros.get('faltas')) {
             history.replaceState(null, '', window.location.pathname);
             abrirCampana('faltas');
+        } else if (parametros.get('presentaciones')) {
+            history.replaceState(null, '', window.location.pathname);
+            abrirCampana('recibidas');
         } else if (parametros.get('productos')) {
             history.replaceState(null, '', window.location.pathname);
             abrirCampana(ficha().ve_vistas_ceo ? 'productos' : undefined);

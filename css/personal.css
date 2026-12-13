@@ -266,6 +266,15 @@ button { cursor: pointer; }
 .dia-descanso:disabled { opacity: .35; cursor: not-allowed; text-decoration: line-through; }
 .pie-descanso { font-size: 12.5px; color: var(--tenue); line-height: 1.45; }
 
+/* 🆕 PRESENTARSE A UNA MODELO NUEVA (campana › Para mí) */
+.tarjeta-presentacion .detalles-ingreso { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 3px; }
+.tarjeta-presentacion .detalles-ingreso li { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+.tarjeta-presentacion .detalles-ingreso span { color: var(--tenue); }
+.tarjeta-presentacion textarea, .capa-conversacion .m-texto { width: 100%; box-sizing: border-box; resize: vertical; }
+.p-guardar { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--tenue); margin: 4px 0 8px; }
+.botones-presentacion { display: flex; flex-wrap: wrap; gap: 8px; }
+.faltan-presentarse { margin-top: 8px; }
+
 /* ------------------------------ recordatorio a las 24 h (personal.js) */
 .lista-recordatorio { list-style: none; margin: 0; padding: 0; }
 .lista-recordatorio li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--borde); }
