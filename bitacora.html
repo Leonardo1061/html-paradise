@@ -106,7 +106,9 @@ button { font-family: inherit; cursor: pointer; }
 }
 .bt-nota {
     position: relative; margin-bottom: 16px; padding: 14px 15px 15px;
-    background: linear-gradient(180deg, rgba(28, 27, 24, .96), rgba(18, 18, 20, .96));
+    /* Fondo según el tema (2026-12-12, Leonardo: la letra se mezclaba con el fondo oscuro fijo). */
+    background: linear-gradient(180deg, var(--t-tarjeta, rgba(28, 27, 24, .96)), var(--t-tarjeta-alto, rgba(18, 18, 20, .96)));
+    color: var(--texto);
     border: 1px solid var(--t-borde, #2f2c24); border-radius: 18px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
     animation: bt-entra .45s ease both;
@@ -136,7 +138,7 @@ button { font-family: inherit; cursor: pointer; }
     background: rgba(255, 255, 255, .04); border: 1px solid var(--t-borde, #2f2c24);
 }
 .bt-nota h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 700; color: var(--oro-claro, var(--t-acento-texto, #f3d98b)); letter-spacing: -.1px; }
-.bt-nota .texto { font-size: 14.5px; line-height: 1.6; color: #e9e5d8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bt-nota .texto { font-size: 14.5px; line-height: 1.6; color: var(--t-texto, #e9e5d8); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* Galería de miniaturas */
 .bt-galeria { display: grid; gap: 6px; margin-top: 12px; grid-template-columns: repeat(3, 1fr); }
