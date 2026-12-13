@@ -504,7 +504,9 @@ async function pintarEstadisticas(soloColores) {
     const mayor = Math.max.apply(null, valores.concat([1]));
     $('stats-barras').innerHTML = valores.map((v) =>
         '<div class="' + (v === mayor && v > 0 ? 'max' : '') + '" style="height:' + Math.max(4, Math.round((v / mayor) * 100)) + '%" title="' + usd(v) + ' USD"></div>').join('');
-    $('stats-rotulos').innerHTML = conValor.map((f) => '<span>' + escapar(f.pagina) + '</span>').join('');
+    // Debajo del nombre, los USD de la semana sin «USD» (2026-12-12, Leonardo).
+    $('stats-rotulos').innerHTML = conValor.map((f, i) => '<span>' + escapar(f.pagina) +
+        '<i>' + escapar(usd(valores[i])) + '</i></span>').join('');
 }
 
 // =======================================================================
