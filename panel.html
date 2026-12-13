@@ -13,8 +13,9 @@
   Portada que ella elige (botón «Portada») y colores de TODA la web (botón
   «Colores», js/tema.js + css/tema_modelo.css). Luego: Nohe-IA con borde de
   colores que gira, Plan de trabajo de la semana (círculos), Estadísticas
-  (/api/nomina/hoy como la app de Modelos + /api/nomina/mio, guardadas 30 min), accesos (Convenios,
-  SexShop, Capacitaciones, Psicología; el Rank es la insignia de la portada, solo top 9), Bitácora y Novedades (noticias
+  (/api/nomina/hoy como la app de Modelos + /api/nomina/mio, guardadas 30 min), Bitácora, carrusel
+  «Para ti» (2026-12-13, diseño D: Convenios, SexShop, Capacitaciones, Psicología, Rank, Bot Nohe-IA,
+  Tus Accesos; en pantallas anchas se reparte en filas) y Novedades (noticias
   ancladas + capacitaciones y reuniones). js/panel.js lo pinta todo.
 
   Antes (2026-11-15), en negro y dorado:
@@ -152,19 +153,28 @@ button { font-family: inherit; cursor: pointer; }
 .rotulos span i { display: block; margin-top: 1px; font-size: 10px; font-weight: 800; font-style: italic; color: var(--texto); overflow: hidden; text-overflow: ellipsis; }
 .stats .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
 
-/* ------------------------------------------------------------ accesos */
-.accesos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.acceso { padding: 16px; text-align: left; display: flex; flex-direction: column; gap: 10px; text-decoration: none; position: relative; }
-.acceso.ancho { grid-column: span 2; flex-direction: row; align-items: center; gap: 14px; }
+/* ------------------------------------------------------------ accesos: carrusel «Para ti» */
+/* 2026-12-13 (Leonardo eligió el diseño D): las opciones pasan de 2 tarjetas + filas
+   largas a un carrusel que se desliza de lado, para que el Inicio no quede tan largo. */
+.cab-para { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 4px -6px; }
+.cab-para h2 { margin: 0; font: italic 500 22px 'Fraunces', Georgia, serif; color: var(--t-fondo-texto); }
+.cab-para button { border: 0; background: none; padding: 8px 0 8px 12px; font: 700 13px 'Manrope', sans-serif; color: var(--t-fondo-texto); opacity: .85; }
+.accesos { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none;
+    margin: 0 -16px; padding: 2px 16px 14px; }
+.accesos::-webkit-scrollbar { display: none; }
+.acceso { flex: 0 0 136px; min-width: 0; scroll-snap-align: start; padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 8px; text-decoration: none; position: relative; }
 .acceso .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: var(--t-sobre-acento); flex: none; position: relative; }
 .acceso .ic b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-weight: 800; }
-.acceso h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--texto); }
-.acceso p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--tenue); }
-.acceso .mas { margin-left: auto; color: var(--t-acento-texto); }
+.acceso h3 { margin: 0; font-size: 14px; font-weight: 800; color: var(--texto); }
+.acceso p { margin: 0; font-size: 11.5px; line-height: 1.35; color: var(--tenue); }
+.puntos { display: flex; gap: 5px; justify-content: center; margin-top: -10px; }
+.puntos span { width: 6px; height: 6px; border-radius: 3px; background: var(--t-fondo-texto); opacity: .25; transition: width .2s, opacity .2s; }
+.puntos span.on { width: 18px; opacity: 1; background: var(--t-acento); }
+@media (min-width: 760px) { .cab-para button, .puntos { display: none; } .accesos { flex-wrap: wrap; overflow: visible; margin: 0; padding: 2px 0 0; } .acceso { flex: 1 1 150px; } }
 
 /* ------------------------------------------------------------ bitácora */
 .seccion { margin: 6px 4px 10px; }
-.bitacora { width: 100%; border-radius: 22px; padding: 18px; display: flex; align-items: center; gap: 14px; text-decoration: none;
+.bitacora { width: 100%; border-radius: 22px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; text-decoration: none;
     background: var(--t-bit); color: var(--t-bit-texto); box-shadow: 0 14px 28px -16px rgba(43,33,30,.6);
     position: relative; overflow: hidden; isolation: isolate; }
 /* Fondo en movimiento (2026-12-10, Leonardo): los colores de la Bitácora del tema
@@ -345,44 +355,40 @@ button { font-family: inherit; cursor: pointer; }
     <!-- BITÁCORA (2026-12-12, Leonardo: debajo de Estadísticas, sin «Sigue tu proceso») -->
     <div>
         <a class="bitacora" href="bitacora.html">
-            <span class="chip"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></svg></span>
-            <span style="flex:1;min-width:0"><b>Bitácora</b><small>Mejora tu proceso con las observaciones de tus managers</small></span>
+            <span class="chip chico"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/></svg></span>
+            <span style="flex:1;min-width:0"><b>Bitácora</b></span>
             <span class="chip chico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>
         </a>
     </div>
 
-    <!-- ACCESOS -->
-    <section class="accesos">
-        <a class="card acceso" href="convenios.html">
+    <!-- ACCESOS: carrusel «Para ti» (diseño D, 2026-12-13). Cada tarjeta abre su página;
+         la frase larga queda en el title. Rank, Bot Nohe-IA y Tus Accesos van al final. -->
+    <div class="cab-para"><h2>Para ti</h2><button type="button" id="para-mas" aria-controls="accesos">Desliza ›</button></div>
+    <section class="accesos" id="accesos" aria-label="Opciones">
+        <a class="card acceso" href="convenios.html" title="Disfruta los beneficios por ser Modelo Paradise">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></span>
-            <h3>Convenios</h3><p>Disfruta los beneficios por ser Modelo Paradise</p></a>
-        <a class="card acceso" href="sexshop.html">
+            <h3>Convenios</h3><p>Beneficios Paradise</p></a>
+        <a class="card acceso" href="sexshop.html" title="Entra a la tienda y pide lo que más te guste">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></span>
-            <h3>SexShop</h3><p>Entra a la tienda y pide lo que más te guste</p></a>
-        <a class="card acceso ancho" href="capacitaciones.html">
+            <h3>SexShop</h3><p>Pide lo que te guste</p></a>
+        <a class="card acceso" href="capacitaciones.html" title="Revisa los tips y consejos de las mejores">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span>
-            <span style="flex:1;min-width:0"><h3>Capacitaciones</h3><p>Revisa los tips y consejos de las mejores</p></span>
-            <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
-                <a class="card acceso ancho" href="psicologia.html">
+            <h3>Capacitaciones</h3><p>Tips de las mejores</p></a>
+        <a class="card acceso" href="psicologia.html" title="Agéndate para recibir acompañamiento">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span>
-            <span style="flex:1;min-width:0"><h3>Psicología</h3><p>Agéndate para recibir acompañamiento</p></span>
-            <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
-        <!-- RANK (2026-12-10): antes solo estaba en el menú ☰, que se quitó -->
-        <a class="card acceso ancho" href="rank.html">
+            <h3>Psicología</h3><p>Agenda tu cita</p></a>
+        <a class="card acceso" href="rank.html" title="Mira el top de la semana del estudio">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
-            <span style="flex:1;min-width:0"><h3>Rank</h3><p>Mira el top de la semana del estudio</p></span>
-            <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
-        <!-- BOT NOHE-IA (2026-12-10): la modelo le enseña su estilo a Nohe-IA (bot_nohe.html) para las sugerencias de Stripchat -->
-        <a class="card acceso ancho" href="bot_nohe.html">
+            <h3>Rank</h3><p>Top de la semana</p></a>
+        <a class="card acceso" href="bot_nohe.html" title="Enséñale a Nohelia sobre tu estilo, gustos y preferencias">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
-            <span style="flex:1;min-width:0"><h3>Bot Nohe-IA</h3><p>Enséñale a Nohelia sobre tu estilo, gustos y preferencias</p></span>
-            <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
-        <!-- TUS ACCESOS (2026-12-13): sus cuentas de las páginas, como la Admin › Plataformas (accesos.html) -->
-        <a class="card acceso ancho" href="accesos.html">
+            <h3>Bot Nohe-IA</h3><p>Enséñale tu estilo</p></a>
+        <a class="card acceso" href="accesos.html" title="Revisa tus correos y contraseñas de todas tus páginas">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M19 11v6"/><path d="M19 13h2"/><path d="M2 21a8 8 0 0 1 12.868-6.349"/><circle cx="10" cy="8" r="5"/><circle cx="19" cy="19" r="2"/></svg></span>
-            <span style="flex:1;min-width:0"><h3>Tus Accesos</h3><p>Revisa tus correos y contraseñas de todas tus páginas</p></span>
-            <span class="mas"><svg class="ico" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+            <h3>Tus Accesos</h3><p>Correos y contraseñas</p></a>
     </section>
+    <div class="puntos" id="accesos-puntos" aria-hidden="true"></div>
+
 
     <!-- NOVEDADES: noticias ancladas (js/publicaciones.js) + capacitaciones y reuniones (js/barra_modelo.js) -->
     <section>

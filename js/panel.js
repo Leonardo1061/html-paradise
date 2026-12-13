@@ -628,4 +628,28 @@ if (window.location.hash === '#perfil') {
     PARADISE_BARRA.cambiarClave();
 }
 
+// Carrusel «Para ti» (diseño D, 2026-12-13): puntos que siguen el deslizado y
+// «Desliza ›» que avanza una pantalla (al final vuelve al principio).
+(function carrusel() {
+    const caja = document.getElementById('accesos'), puntos = document.getElementById('accesos-puntos'), mas = document.getElementById('para-mas');
+    if (!caja || !puntos) return;
+    let n = 0;
+    const pintar = () => {
+        const total = Math.max(1, Math.ceil(caja.scrollWidth / Math.max(1, caja.clientWidth) - 0.05));
+        if (total !== n) { n = total; puntos.innerHTML = '<span></span>'.repeat(n); }
+        const fin = caja.scrollWidth - caja.clientWidth;
+        const i = fin <= 1 ? 0 : Math.round(caja.scrollLeft / fin * (n - 1));
+        puntos.querySelectorAll('span').forEach((p, k) => p.classList.toggle('on', k === i));
+        puntos.style.visibility = n > 1 ? '' : 'hidden';
+        if (mas) mas.style.visibility = n > 1 ? '' : 'hidden';
+    };
+    caja.addEventListener('scroll', pintar, { passive: true });
+    window.addEventListener('resize', pintar);
+    if (mas) mas.addEventListener('click', () => {
+        const fin = caja.scrollWidth - caja.clientWidth;
+        caja.scrollTo({ left: caja.scrollLeft >= fin - 4 ? 0 : caja.scrollLeft + caja.clientWidth - 40, behavior: 'smooth' });
+    });
+    pintar();
+})();
+
 })();
