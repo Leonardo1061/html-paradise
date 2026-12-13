@@ -416,7 +416,7 @@ async function pintarPlan(soloColores) {
 //   /api/nomina/mio  Stripchat, Chaturbate, LiveJasmin… por API, semana en curso y anterior.
 // Las dos consultas son pesadas: se guardan 30 minutos en el teléfono.
 // =======================================================================
-const CLAVE_STATS = 'pdz_stats_usd_4';   // _3: segundos_en_linea_semana; _4: lo de hoy de Chaturbate
+const CLAVE_STATS = 'pdz_stats_usd_5';   // _3: segundos_en_linea_semana; _4: lo de hoy de Chaturbate; _5: mio.plataformas
 const DURA_STATS = 30 * 60 * 1000;
 let statsDatos = null;
 
@@ -456,7 +456,29 @@ function paginasEstadisticas(d) {
                        prev: f.semana_anterior_usd == null ? null : Number(f.semana_anterior_usd) };
         if (ya) Object.assign(ya, fila); else filas.push(fila);
     });
-    return filas;
+    return porPaginaBase(filas, (d.mio && d.mio.plataformas) || []);
+}
+
+/* Una barra por página de la modelo (Leonardo, 2026-12-13): las cuentas _2, _3 se suman
+   en su página base y las que tiene en Plataformas sin lectura (CamSoda, Cam4…) o sin
+   producido salen en 0,00. `plataformas` = /api/nomina/mio (las mismas de Tus Accesos). */
+function porPaginaBase(filas, plataformas) {
+    const grupos = new Map();
+    const sumar = (a, b) => (b == null ? a : (a || 0) + b);
+    const meter = (nombre) => {
+        const base = String(nombre || '').replace(/_\d+$/, '');
+        const clave = base.toLowerCase();
+        if (!grupos.has(clave)) grupos.set(clave, { pagina: base, act: null, prev: null });
+        return grupos.get(clave);
+    };
+    filas.forEach((f) => { const g = meter(f.pagina); g.act = sumar(g.act, f.act); g.prev = sumar(g.prev, f.prev); });
+    plataformas.forEach((p) => meter(p));
+    return Array.from(grupos.values()).sort((a, b) => a.pagina.toLowerCase().localeCompare(b.pagina.toLowerCase()));
+}
+
+/* «LiveJasmin» → «Live‹wbr›Jasmin»: con muchas barras el nombre parte en dos renglones. */
+function nombrePartible(nombre) {
+    return escapar(nombre).replace(/([a-z])(?=[A-Z0-9])/g, '$1<wbr>');
 }
 
 async function pintarEstadisticas(soloColores) {
@@ -501,7 +523,7 @@ async function pintarEstadisticas(soloColores) {
         variacion.title = 'Frente a la semana pasada (' + usd(antes) + ' USD)';
     } else variacion.className = 'var oculto';
     const nota = $('stats-nota');
-    const conValor = filas.filter((f) => f.act != null || f.prev != null);
+    const conValor = filas;   // todas sus páginas, también las de 0,00 (2026-12-13)
     if (!conValor.length) {
         $('stats-barras').innerHTML = ''; $('stats-rotulos').innerHTML = '';
         nota.textContent = 'Todavía no hay producido para mostrar.'; nota.classList.remove('oculto');
@@ -510,10 +532,16 @@ async function pintarEstadisticas(soloColores) {
     nota.classList.add('oculto');
     const valores = conValor.map((f) => f.act || 0);
     const mayor = Math.max.apply(null, valores.concat([1]));
+    // Repartidas a lo ancho; con muchas páginas, más juntas y el nombre más pequeño.
+    const n = conValor.length;
+    ['stats-barras', 'stats-rotulos'].forEach((id) => {
+        $(id).style.gap = (n <= 4 ? 14 : n <= 6 ? 10 : 6) + 'px';
+        $(id).classList.toggle('muchas', n > 5);
+    });
     $('stats-barras').innerHTML = valores.map((v) =>
         '<div class="' + (v === mayor && v > 0 ? 'max' : '') + '" style="height:' + Math.max(4, Math.round((v / mayor) * 100)) + '%" title="' + usd(v) + ' USD"></div>').join('');
     // Debajo del nombre, los USD de la semana sin «USD» (2026-12-12, Leonardo).
-    $('stats-rotulos').innerHTML = conValor.map((f, i) => '<span>' + escapar(f.pagina) +
+    $('stats-rotulos').innerHTML = conValor.map((f, i) => '<span title="' + escapar(f.pagina) + '">' + nombrePartible(f.pagina) +
         '<i>' + escapar(usd(valores[i])) + '</i></span>').join('');
 }
 
