@@ -416,7 +416,7 @@ async function pintarPlan(soloColores) {
 //   /api/nomina/mio  Stripchat, Chaturbate, LiveJasmin… por API, semana en curso y anterior.
 // Las dos consultas son pesadas: se guardan 30 minutos en el teléfono.
 // =======================================================================
-const CLAVE_STATS = 'pdz_stats_usd_5';   // _3: segundos_en_linea_semana; _4: lo de hoy de Chaturbate; _5: mio.plataformas
+const CLAVE_STATS = 'pdz_stats_usd_6';   // _3: segundos_en_linea_semana; _4: lo de hoy de Chaturbate; _5: mio.plataformas; _6: hoy.manuales
 const DURA_STATS = 30 * 60 * 1000;
 let statsDatos = null;
 
@@ -456,14 +456,14 @@ function paginasEstadisticas(d) {
                        prev: f.semana_anterior_usd == null ? null : Number(f.semana_anterior_usd) };
         if (ya) Object.assign(ya, fila); else filas.push(fila);
     });
-    return porPaginaBase(filas, (d.mio && d.mio.plataformas) || []);
+    return porPaginaBase(filas, (d.mio && d.mio.plataformas) || [], (d.hoy && d.hoy.manuales) || {});
 }
 
 /* Una barra por página de la modelo (Leonardo, 2026-12-13): las cuentas _2, _3 se suman
    en su página base y las que tiene en Plataformas sin lectura (CamSoda, Cam4…) o sin
    producido salen en 0,00. `plataformas` = /api/nomina/mio (las mismas de Tus Accesos). */
 const NO_FACTURAN = new Set(['lovense']);
-function porPaginaBase(filas, plataformas) {
+function porPaginaBase(filas, plataformas, manuales) {
     const grupos = new Map();
     const sumar = (a, b) => (b == null ? a : (a || 0) + b);
     const meter = (nombre) => {
@@ -474,13 +474,22 @@ function porPaginaBase(filas, plataformas) {
     };
     filas.forEach((f) => { const g = meter(f.pagina); g.act = sumar(g.act, f.act); g.prev = sumar(g.prev, f.prev); });
     plataformas.forEach((p) => meter(p));
+    // Lo escrito a mano (2026-12-13): la api ya dice cuánto falta sobre lo leído (`extra`).
+    Object.keys(manuales || {}).forEach((p) => {
+        const g = meter(p), m = manuales[p] || {};
+        g.manual = m;
+        if (Number(m.extra) > 0) g.act = (g.act || 0) + Number(m.extra);
+    });
     // Lovense no es página para facturar: sin barra (Leonardo, 2026-12-13).
     return Array.from(grupos.values()).filter((g) => !NO_FACTURAN.has(g.pagina.toLowerCase())).sort((a, b) => a.pagina.toLowerCase().localeCompare(b.pagina.toLowerCase()));
 }
 
 /* «LiveJasmin» → «Live‹wbr›Jasmin»: con muchas barras el nombre parte en dos renglones. */
+const CORTES = { chaturbate: 'Chatur\u00ADbate', streamate: 'Stream\u00ADate', stripchat: 'Strip\u00ADchat' };
 function nombrePartible(nombre) {
-    return escapar(nombre).replace(/([a-z])(?=[A-Z0-9])/g, '$1<wbr>');
+    // Los de una sola palabra parten con guion suave (Chatur-bate) en vez de a la mitad.
+    const texto = CORTES[String(nombre).toLowerCase()] || nombre;
+    return escapar(texto).replace(/([a-z])(?=[A-Z0-9])/g, '$1<wbr>');
 }
 
 async function pintarEstadisticas(soloColores) {
@@ -543,8 +552,117 @@ async function pintarEstadisticas(soloColores) {
     $('stats-barras').innerHTML = valores.map((v) =>
         '<div class="' + (v === mayor && v > 0 ? 'max' : '') + '" style="height:' + Math.max(4, Math.round((v / mayor) * 100)) + '%" title="' + usd(v) + ' USD"></div>').join('');
     // Debajo del nombre, los USD de la semana sin «USD» (2026-12-12, Leonardo).
-    $('stats-rotulos').innerHTML = conValor.map((f, i) => '<span title="' + escapar(f.pagina) + '">' + nombrePartible(f.pagina) +
-        '<i>' + escapar(usd(valores[i])) + '</i></span>').join('');
+    // El nombre es un botón sutil (2026-12-13): abre el editor para escribir los USD a mano.
+    // Stripchat no: sale solo de su API.
+    $('stats-rotulos').innerHTML = conValor.map((f, i) => {
+        const nombre = nombrePartible(f.pagina);
+        const marca = f.manual && Number(f.manual.extra) > 0 ? ' ✎' : '';
+        const cab = SOLO_API_STATS.has(f.pagina.toLowerCase())
+            ? '<b class="pag fija">' + nombre + '</b>'
+            : '<button type="button" class="pag" data-pagina="' + escapar(f.pagina) + '">' + nombre + '</button>';
+        return '<span title="' + escapar(f.pagina) + '">' + cab + '<i>' + escapar(usd(valores[i])) + marca + '</i></span>';
+    }).join('');
+    $('stats-rotulos').querySelectorAll('button.pag').forEach((b) => b.addEventListener('click', () => abrirEditorManual(b.dataset.pagina)));
+    if (editorManual && !conValor.some((f) => f.pagina === editorManual.pagina)) cerrarEditorManual();
+}
+
+// =======================================================================
+// DÓLARES A MANO (Leonardo, 2026-12-13): toca el nombre de una página (no Stripchat) y
+// escribe lo de un día o el total de la semana. La api (ingresos_manuales.py) lo junta
+// con lo leído: lo del sistema manda y lo manual llena lo que falta. En Chaturbate la API
+// del día anterior reemplaza lo escrito. Solo estadísticas, nunca la nómina.
+// =======================================================================
+const SOLO_API_STATS = new Set(['stripchat']);
+const INICIALES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+let editorManual = null;    // {pagina, modo, dia}
+
+function diasDeLaSemana() {
+    // El día de hoy de la api (Colombia); si no llegó, el del teléfono.
+    const hoyIso = (statsDatos && statsDatos.hoy && statsDatos.hoy.dia) || new Date().toLocaleDateString('en-CA');
+    const hoy = new Date(hoyIso + 'T12:00:00Z');
+    const salida = [];
+    for (let i = 0; i <= hoy.getUTCDay(); i++) {
+        const d = new Date(hoy.getTime() - (hoy.getUTCDay() - i) * 86400000);
+        salida.push({ iso: d.toISOString().slice(0, 10), inicial: INICIALES[i], num: d.getUTCDate() });
+    }
+    return salida;
+}
+
+function manualDe(pagina) {
+    const m = (statsDatos && statsDatos.hoy && statsDatos.hoy.manuales) || {};
+    const llave = Object.keys(m).find((k) => k.toLowerCase() === pagina.toLowerCase());
+    return llave ? m[llave] : null;
+}
+
+function abrirEditorManual(pagina) {
+    const m = manualDe(pagina);
+    const dias = diasDeLaSemana();
+    editorManual = { pagina: pagina, modo: (m && m.modo) || 'dia', dia: dias[dias.length - 1].iso };
+    pintarEditorManual();
+}
+
+function cerrarEditorManual() {
+    editorManual = null;
+    $('stats-editor').classList.add('oculto');
+    $('stats-editor').innerHTML = '';
+}
+
+function pintarEditorManual() {
+    const caja = $('stats-editor');
+    if (!editorManual) { cerrarEditorManual(); return; }
+    const e = editorManual, m = manualDe(e.pagina) || {}, dias = diasDeLaSemana();
+    const valorDia = (iso) => (m.dias && m.dias[iso] != null ? Number(m.dias[iso]) : null);
+    const actual = e.modo === 'dia' ? valorDia(e.dia) : (m.semana != null ? Number(m.semana) : null);
+    const esCb = e.pagina.toLowerCase() === 'chaturbate';
+    caja.innerHTML =
+        '<div class="em-cab"><b>' + escapar(e.pagina) + '</b><span>Escribe tus USD</span>' +
+        '<button type="button" class="em-x" aria-label="Cerrar">✕</button></div>' +
+        '<div class="em-modo"><button type="button" data-modo="dia" class="' + (e.modo === 'dia' ? 'on' : '') + '">Por día</button>' +
+        '<button type="button" data-modo="semana" class="' + (e.modo === 'semana' ? 'on' : '') + '">Toda la semana</button></div>' +
+        (e.modo === 'dia' ? '<div class="em-dias">' + dias.map((d) => {
+            const v = valorDia(d.iso);
+            return '<button type="button" data-dia="' + d.iso + '" class="' + (d.iso === e.dia ? 'on' : '') + '">' +
+                '<small>' + d.inicial + '</small>' + d.num + (v != null ? '<i>' + escapar(usd(v)) + '</i>' : '') + '</button>';
+        }).join('') + '</div>' : '') +
+        '<label class="em-campo"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="' +
+        (actual != null ? actual : '') + '"><span>USD</span></label>' +
+        '<p class="em-nota">' + (esCb && e.modo === 'dia' ? 'Los días anteriores a hoy los pone la API de Chaturbate. ' : '') +
+        'Si el sistema lee más de lo que escribes, se usa lo del sistema. No cambia tu pago.</p>' +
+        '<div class="em-acciones">' + (actual != null ? '<button type="button" class="em-borrar">Borrar</button>' : '') +
+        '<button type="button" class="em-guardar">Guardar</button></div>';
+    caja.classList.remove('oculto');
+    caja.querySelector('.em-x').addEventListener('click', cerrarEditorManual);
+    caja.querySelectorAll('.em-modo button').forEach((b) => b.addEventListener('click', () => { e.modo = b.dataset.modo; pintarEditorManual(); }));
+    caja.querySelectorAll('.em-dias button').forEach((b) => b.addEventListener('click', () => { e.dia = b.dataset.dia; pintarEditorManual(); }));
+    const campo = caja.querySelector('input');
+    caja.querySelector('.em-guardar').addEventListener('click', () => {
+        const texto = String(campo.value || '').replace(',', '.').trim();
+        const valor = Number(texto);
+        if (texto === '' || !isFinite(valor) || valor < 0) { avisar('Escribe los USD (0 o más).', 'malo'); return; }
+        guardarManual(valor);
+    });
+    const borrar = caja.querySelector('.em-borrar');
+    if (borrar) borrar.addEventListener('click', () => guardarManual(null));
+}
+
+async function guardarManual(valor) {
+    const e = editorManual;
+    if (!e) return;
+    const botones = $('stats-editor').querySelectorAll('button');
+    botones.forEach((b) => { b.disabled = true; });
+    try {
+        await pedir('/api/ingresos-manuales', 'POST', { pagina: e.pagina, modo: e.modo, fecha: e.modo === 'dia' ? e.dia : null, usd: valor });
+    } catch (error) {
+        botones.forEach((b) => { b.disabled = false; });
+        avisar(error.message || 'No se pudo guardar.', 'malo');
+        return;
+    }
+    avisar(valor == null ? 'Listo: lo borramos.' : 'Listo: guardamos tus USD de ' + e.pagina + '.', 'bueno');
+    // Lo nuevo sale ya: se vuelve a pedir todo (sin lo guardado de 30 minutos).
+    try { localStorage.removeItem(CLAVE_STATS); } catch (err) { /* nada */ }
+    statsDatos = null;
+    await pintarEstadisticas();
+    if (editorManual) pintarEditorManual();
 }
 
 // =======================================================================
