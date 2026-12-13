@@ -416,7 +416,7 @@ async function pintarPlan(soloColores) {
 //   /api/nomina/mio  Stripchat, Chaturbate, LiveJasmin… por API, semana en curso y anterior.
 // Las dos consultas son pesadas: se guardan 30 minutos en el teléfono.
 // =======================================================================
-const CLAVE_STATS = 'pdz_stats_usd_3';   // _3: trae segundos_en_linea_semana
+const CLAVE_STATS = 'pdz_stats_usd_4';   // _3: segundos_en_linea_semana; _4: lo de hoy de Chaturbate
 const DURA_STATS = 30 * 60 * 1000;
 let statsDatos = null;
 
@@ -442,6 +442,14 @@ function paginasEstadisticas(d) {
                      prev: sem(f, 1).ok ? Number(sem(f, 1).usd || 0) : null });
     });
     ((d.hoy && d.hoy.paginas) || []).forEach((f) => {
+        // Chaturbate: lo de hoy leído en el PC aún no está en el reporte de /mio; el
+        // total (usd_semana) ya lo cuenta, la barra también (Leonardo, 2026-12-13).
+        if (f.fuente === 'extension' && Number(f.semana_extra_usd) > 0) {
+            const ya = filas.find((x) => x.pagina === f.pagina);
+            if (ya) ya.act = (ya.act || 0) + Number(f.semana_extra_usd);
+            else filas.push({ pagina: f.pagina || 'Chaturbate', act: Number(f.semana_extra_usd), prev: null });
+            return;
+        }
         if (f.fuente !== 'extension' || !('semana_usd' in f)) return;   // Streamate
         const ya = filas.find((x) => x.pagina === f.pagina);
         const fila = { pagina: f.pagina || 'Streamate', act: f.semana_usd == null ? null : Number(f.semana_usd),
