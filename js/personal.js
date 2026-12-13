@@ -693,7 +693,8 @@ function tarjetaTarea(t, recibida, alCambiar) {
     const cambiar = async (estado) => {
         const r = await pedir('/api/personal/tareas/' + encodeURIComponent(t.id) + '/estado', 'POST', { estado: estado });
         avisar(r.mensaje, 'bueno');
-        const destino = { 'en curso': 'en_curso', 'hecha': 'hechas', 'cancelada': 'cerradas' }[estado];
+        // Al marcarla «Hecha» la vista se queda en la pestaña actual: la tarjeta sale de ahí y pasa a Hechas.
+        const destino = { 'en curso': 'en_curso', 'cancelada': 'cerradas' }[estado];
         if (destino && campana.abierta) campana.abierta.filtro = destino;
         alCambiar();
     };
