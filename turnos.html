@@ -417,7 +417,13 @@
 const API_URL = PARADISE.API_URL;
 const URL_LOGIN = PARADISE.URL_LOGIN;
 
-const modeloActual = localStorage.getItem('modelo_actual') || "";
+// Se corrige con el nombre que da la API por su cédula (ver cargarDatos).
+let modeloActual = localStorage.getItem('modelo_actual') || "";
+// Las escrituras llevan la sesión: la API escribe con el nombre de su cédula.
+function cabecerasPost() {
+    return { 'Content-Type': 'application/json',
+             'Authorization': 'Bearer ' + (localStorage.getItem('token_sesion') || '') };
+}
 const jornadaBase = localStorage.getItem('jornada_actual') || "Mañana";
 if (!modeloActual) window.location.href = URL_LOGIN;
 
@@ -914,7 +920,7 @@ async function guardarCambios() {
     try {
         if (pendiente.cuarto) {
             const r = await fetch(`${API_URL}/api/cuartos/actualizar`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: cabecerasPost(),
                 body: JSON.stringify({
                     room: pendiente.cuarto.room,
                     nombre: pendiente.cuarto.estado === "OCUPADA" ? modeloActual : "",
@@ -928,7 +934,7 @@ async function guardarCambios() {
 
         for (const cupo of pendiente.statusActual) {
             const r = await fetch(`${API_URL}/api/semana/tomar_cupo`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: cabecerasPost(),
                 body: JSON.stringify({ nombre: modeloActual, dia: cupo.dia, jornada: cupo.jornada, room: cupo.room, tipo_semana: "actual", estudio: ESTUDIO })
             });
             if (!r.ok) {
@@ -939,7 +945,7 @@ async function guardarCambios() {
 
         if (pendiente.programacion) {
             const r = await fetch(`${API_URL}/api/semana/pre_agendar`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: cabecerasPost(),
                 body: JSON.stringify({ nombre: modeloActual, dias: diasMarcados, motivo: document.getElementById('pre-motivo').value, estudio: ESTUDIO })
             });
             if (!r.ok) {
@@ -1102,7 +1108,7 @@ async function confirmarLiberacion() {
     if (!motivo) return mostrarToast("Escribe el motivo.", "error");
     try {
         await fetch(`${API_URL}/api/semana/liberar`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', headers: cabecerasPost(),
             body: JSON.stringify({ nombre: modeloActual, dia: turnoALiberar.dia, jornada: turnoALiberar.jornada, room: turnoALiberar.room, motivo: motivo, foto_base64: fotoAdjunta, tipo_semana: viendoProxima ? "proxima" : "actual", estudio: ESTUDIO })
         });
         document.getElementById('motivo-liberacion').value = "";
@@ -1133,6 +1139,13 @@ async function cargarDatos() {
             PARADISE.olvidar('token_sesion', 'modelo_actual', 'jornada_actual');
             window.location.href = URL_LOGIN;
             return;
+        }
+        // Si en la Admin le cambiaron el nombre después de entrar, el guardado
+        // era el viejo y nunca veía su «TÚ» (Paula Diaz, 2026-12-13).
+        if (jS.nombre_sesion && jS.nombre_sesion !== modeloActual) {
+            modeloActual = jS.nombre_sesion;
+            localStorage.setItem('modelo_actual', modeloActual);
+            document.getElementById('lbl-nombre').textContent = modeloActual;
         }
         semanaActual = jS.semana_actual || {};
         semanaProxima = jS.proxima_semana || {};
