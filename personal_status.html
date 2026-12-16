@@ -66,7 +66,9 @@
 .room-row > div { padding: 11px 5px; text-align: center; font-size: 0.82rem; border-right: 1px solid var(--borde); }
 .r-num { font-weight: 700; background-color: var(--panel-alto); color: var(--acento); }
 .r-name { text-align: left !important; text-transform: uppercase; font-weight: 600; color: var(--texto); }
-.r-state { font-weight: 600; font-size: 0.73rem; }
+.r-state { font-weight: 600; font-size: 0.73rem; position: relative; }
+.r-revisado { position: absolute; right: 6px; top: 50%; width: 30px; height: 30px; margin-top: -15px; cursor: pointer;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
 .estado-ocupada { background-color: rgba(244, 67, 54, .16); color: #ff8a80; cursor: pointer; }
 .estado-salida { background-color: rgba(255, 152, 0, .16); color: #ffd180; cursor: pointer; }
 .estado-disponible { background-color: rgba(76, 175, 80, .16); color: #a5d6a7; cursor: pointer; }
@@ -226,9 +228,11 @@
                 else if (c.estado === 'DE SALIDA') { clase = 'estado-salida'; texto = 'DE SALIDA'; }
                 else if (c.estado === 'DISPONIBLE') { clase = 'estado-disponible'; texto = d.solo_lectura ? 'DISPONIBLE' : '＋ ASIGNAR'; }
                 else { clase = 'estado-neutro'; texto = c.estado; }
+                const rev = (estado.revisados || {})[String(c.numero)];
                 html += '<div class="room-row"><div class="r-num">' + c.numero + '</div><div class="r-name">' +
                     esc(c.nombre || '') + '</div><div class="r-state ' + clase + '" data-room="' + c.numero + '">' +
-                    esc(texto) + '</div></div>';
+                    esc(texto) + (rev && !d.solo_lectura ? '<img class="r-revisado" src="img/revisado.png" alt="Revisada" title="Revisada por ' +
+                    esc(rev.monitor) + '" data-revisado="' + c.numero + '">' : '') + '</div></div>';
             });
         } else {
             const fila = (d.semana[d.hoy] || {})[jornada] || [];
@@ -242,6 +246,15 @@
         }
         $('tabla-rooms').innerHTML = html;
         if (d.solo_lectura) return;
+        /* ✓ = un monitor ya revisó el cuarto desde que lo tomó la última modelo. */
+        $('tabla-rooms').querySelectorAll('[data-revisado]').forEach((marca) => {
+            marca.onclick = (evento) => {
+                evento.stopPropagation();
+                const rev = (estado.revisados || {})[marca.dataset.revisado] || {};
+                const hora = rev.cuando ? new Date(rev.cuando).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '';
+                P.avisar('Revisada por ' + (rev.monitor || 'un monitor') + (hora ? ' · ' + hora : ''), 'bueno');
+            };
+        });
         $('tabla-rooms').querySelectorAll('[data-room]').forEach((celda) => {
             const c = d.cuartos.find((x) => String(x.numero) === celda.dataset.room);
             if (c.estado === 'DISPONIBLE') celda.onclick = () => asignar('Cuarto ' + c.numero + ' · hoy · ' + jornada,
@@ -558,9 +571,12 @@
     async function cargar() {
         const pedido = estado.estudio;
         try {
-            const datos = await P.pedir('/api/personal/status?estudio=' + pedido);
+            const [datos, revisados] = await Promise.all([
+                P.pedir('/api/personal/status?estudio=' + pedido),
+                pedido === 'paradise' ? P.pedir('/api/personal/revisiones-cuartos/revisados').catch(() => null) : null]);
             if (pedido !== estado.estudio) return;   // cambió de estudio mientras tanto
             estado.datos = datos;
+            estado.revisados = (revisados && revisados.revisados) || {};
             pintarCuartos();
             pintarGrilla();
         } catch (error) {
