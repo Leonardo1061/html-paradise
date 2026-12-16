@@ -2396,8 +2396,20 @@ function boton_redondo(nombre, titulo) {
     return b;
 }
 
+/* 🧹 Revisión de cuartos (2026-12-16): la alerta de falta en pantalla completa en
+   cualquier página, el historial y el reporte (js/revision_cuartos.js). */
+function cargarRevisionCuartos() {
+    if (window.RevisionCuartos || document.getElementById('rc-script')) return;
+    const s = document.createElement('script');
+    s.id = 'rc-script';
+    s.src = 'js/revision_cuartos.js?v=1';
+    s.onload = () => document.dispatchEvent(new CustomEvent('paradise:revision-cuartos'));
+    document.head.appendChild(s);
+}
+
 function montar() {
     estilos();
+    cargarRevisionCuartos();
     montarCabecera();
     montarBurbuja();
     montarPestanasChat();

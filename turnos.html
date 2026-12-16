@@ -77,6 +77,15 @@
             text-transform: uppercase; letter-spacing: 1.1px; }
         .header-actions { display: flex; gap: 8px; align-items: center; }
 
+        /* 🧹 Revisión de cuartos (2026-12-16, js/revision_cuartos.js) */
+        header { flex-wrap: wrap; gap: 8px; }
+        .header-actions { flex-wrap: wrap; justify-content: flex-end; }
+        .btn-rc { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 7px 11px;
+            font-size: 0.66rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; cursor: pointer;
+            font-style: italic; }
+        .btn-rc svg { width: 15px; height: 15px; }
+        .btn-rc.reportar { background: #7ee0a0; color: #0b3d1d; border: 1px solid #4caf50; }
+        .btn-rc.historial { background: #b5c6dc; color: #1d2b40; border: 1px solid #8fa4bf; }
         .btn-entregar {
             background: var(--panel-alto); color: var(--texto); border: 1px solid var(--borde);
             padding: 9px 13px; border-radius: 12px; font-weight: 600;
@@ -284,6 +293,8 @@
             <h1>Status Room</h1>
         </div>
         <div class="header-actions">
+            <button class="btn-rc reportar" type="button" onclick="window.RevisionCuartos && RevisionCuartos.reportar()">Reportar cuarto</button>
+            <button class="btn-rc historial" type="button" id="btn-historial-rc" onclick="window.RevisionCuartos && RevisionCuartos.historial()">Historial de revisiones</button>
             <button class="btn-entregar" id="btn-entregar" onclick="marcarEntregaCuarto()">Entregar Cuarto</button>
             <button class="btn-campana" id="btn-campana" onclick="abrirAvisos()">
                 🔔<span class="punto-campana" id="punto-campana">0</span>
@@ -1209,5 +1220,12 @@ document.addEventListener('visibilitychange', () => {
     <!-- ⚙️ tuerca, 🎫 TICKET CEO y los tickets en esta campana 🔔 -->
     <script src="js/adjuntos.js"></script>
     <script src="js/barra_modelo.js"></script>
+    <script>
+    (function () {   // la escoba del botón Historial
+        const poner = () => { const b = document.getElementById('btn-historial-rc');
+            if (b && window.RevisionCuartos && !b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', RevisionCuartos.icono); };
+        if (window.RevisionCuartos) poner(); else document.addEventListener('paradise:revision-cuartos', poner);
+    })();
+    </script>
 </body>
 </html>
