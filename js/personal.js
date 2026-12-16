@@ -1910,13 +1910,7 @@ function abrirCampana(pestanaInicial) {
             }, hoja.plazo);
             return;
         }
-        if (!esCeo()) {
-            const pedirPlazo = document.createElement('button');
-            pedirPlazo.className = 'boton-principal boton-plazo';
-            pedirPlazo.textContent = '⏳ Solicitar más plazo';
-            pedirPlazo.onclick = () => { hoja.plazo = true; hoja.pintar(); };
-            cuerpo.appendChild(pedirPlazo);
-        }
+        // 2026-12-16: se quitó el botón general «⏳ Solicitar más plazo» (Leonardo); queda el de cada tarea.
         if (campana.misDatos) cuerpo.appendChild(tarjetaMisDatos(() => revisarTareas(true)));
         (campana.presentaciones || []).forEach((p) =>
             cuerpo.appendChild(tarjetaPresentacion(p, () => revisarTareas(true).then(() => hoja.pintar()))));
