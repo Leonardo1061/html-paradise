@@ -203,6 +203,8 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
             if (t.desde != null) {
                 html += '<div class="turno-fondo" title="' + esc(t.texto + (t.cubre ? ' · cubre a ' + corto(t.cubre) : '')) +
                     '" style="top:' + y(t.desde) + 'px;height:' + (y(t.hasta) - y(t.desde)) + 'px"></div>';
+            } else if (t.vacaciones) {
+                html += '<div class="descanso-fondo">🏖 Vacaciones</div>';
             } else if (t.descanso) {
                 html += '<div class="descanso-fondo">🛌 Descanso</div>';
             }
@@ -528,6 +530,7 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
     // EL RESUMEN DE TODOS (abajo)
     // ===================================================================
     function celdaResumen(fila, celda) {
+        if (celda.vacaciones) return '<span class="turno descanso">🏖 Vacaciones</span>';
         if (celda.descanso) return '<span class="turno descanso">🛌 Descanso</span>';
         if (!celda.turno) return '<span class="turno libre">—</span>';
         return '<span class="turno" style="--c:' + COLORES[fila.persona] + '">' + esc(celda.texto) +
