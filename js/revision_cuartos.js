@@ -271,25 +271,32 @@ async function historial() {
     h.cuerpo.querySelectorAll('.rc-dia').forEach((d) => { if (!d.querySelector('.rc-dia-cab[data-n]')) cargarFotos(d); });
 }
 
-function comprimir(archivo) {
-    return new Promise((resolver, fallar) => {
-        if (!archivo || !archivo.type.startsWith('image/')) { fallar(new Error('Solo se pueden adjuntar imágenes.')); return; }
-        const lector = new FileReader();
-        lector.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-                const escala = Math.min(1, 1280 / Math.max(img.width, img.height));
-                const lienzo = document.createElement('canvas');
-                lienzo.width = Math.round(img.width * escala);
-                lienzo.height = Math.round(img.height * escala);
-                lienzo.getContext('2d').drawImage(img, 0, 0, lienzo.width, lienzo.height);
-                resolver(lienzo.toDataURL('image/jpeg', 0.72));
-            };
-            img.onerror = () => fallar(new Error('No se pudo leer esa imagen.'));
-            img.src = lector.result;
-        };
-        lector.readAsDataURL(archivo);
-    });
+/* Las fotos van ORIGINALES (sin achicar ni recomprimir) a Drive, una por una,
+   al enviar; aquí solo se muestran con una vista previa local. */
+function elegirFoto(archivo) {
+    if (!archivo || !archivo.type.startsWith('image/')) throw new Error('Solo se pueden adjuntar imágenes.');
+    if (archivo.size > 30 * 1024 * 1024) throw new Error('Esa foto pesa más de 30 MB.');
+    return { archivo: archivo, src: URL.createObjectURL(archivo), id: '' };
+}
+
+async function subirFotos(fotos, alAvanzar) {
+    const ids = [];
+    for (let n = 0; n < fotos.length; n++) {
+        const f = fotos[n];
+        if (!f.id) {
+            if (alAvanzar) alAvanzar(n + 1, fotos.length);
+            const formulario = new FormData();
+            formulario.append('archivo', f.archivo, f.archivo.name || 'foto.jpg');
+            const r = await fetch(API + BASE + '/foto', {
+                method: 'POST', headers: { 'Authorization': 'Bearer ' + token() }, body: formulario });
+            let datos = {};
+            try { datos = await r.json(); } catch (e) { datos = {}; }
+            if (!r.ok) throw new Error(datos.detail || 'No se pudo subir una foto.');
+            f.id = datos.id;
+        }
+        ids.push(f.id);
+    }
+    return ids;
 }
 
 async function reportar() {
@@ -323,10 +330,10 @@ async function reportar() {
     const cajaFotos = h.cuerpo.querySelector('#rc-fotos');
     function pintarFotos() {
         cajaFotos.innerHTML = '';
-        fotos.forEach((src, i) => {
+        fotos.forEach((f, i) => {
             const img = document.createElement('img');
-            img.src = src; img.title = 'Toca para quitar';
-            img.onclick = () => { fotos.splice(i, 1); pintarFotos(); };
+            img.src = f.src; img.title = 'Toca para quitar';
+            img.onclick = () => { URL.revokeObjectURL(f.src); fotos.splice(i, 1); pintarFotos(); };
             cajaFotos.appendChild(img);
         });
         if (fotos.length < 4) {
@@ -339,7 +346,7 @@ async function reportar() {
     archivo.onchange = async () => {
         for (const a of Array.from(archivo.files || [])) {
             if (fotos.length >= 4) break;
-            try { fotos.push(await comprimir(a)); } catch (e) { avisar(e.message, 'malo'); }
+            try { fotos.push(elegirFoto(a)); } catch (e) { avisar(e.message, 'malo'); }
         }
         archivo.value = '';
         pintarFotos();
@@ -355,7 +362,9 @@ async function reportar() {
         enviar.disabled = true;
         enviar.textContent = 'Enviando…';
         try {
-            const r = await pedir('/reportar', 'POST', { room: room, items: Array.from(elegidos), observacion: obs, fotos: fotos });
+            const ids = await subirFotos(fotos, (n, total) => { enviar.textContent = 'Subiendo foto ' + n + ' de ' + total + '…'; });
+            enviar.textContent = 'Enviando…';
+            const r = await pedir('/reportar', 'POST', { room: room, items: Array.from(elegidos), observacion: obs, fotos: ids });
             h.cerrar();
             avisar(r.mensaje);
         } catch (e) {
