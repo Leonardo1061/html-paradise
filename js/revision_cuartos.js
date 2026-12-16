@@ -27,6 +27,15 @@ function esc(t) {
     return String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/* FastAPI manda `detail` como texto, o como lista de objetos cuando un dato no es válido (422).
+   Sin esto el aviso decía «[object Object]». */
+function textoDetalle(detalle) {
+    if (!detalle) return '';
+    if (typeof detalle === 'string') return detalle;
+    if (Array.isArray(detalle)) return 'Hay un dato no válido: ' + detalle.map((d) => (d && d.msg) || String(d)).join('; ');
+    return (detalle && (detalle.mensaje || detalle.msg)) || 'No se pudo completar la acción.';
+}
+
 async function pedir(ruta, metodo, cuerpo) {
     const r = await fetch(API + BASE + ruta, {
         method: metodo || 'GET', cache: 'no-store',
@@ -35,7 +44,7 @@ async function pedir(ruta, metodo, cuerpo) {
     });
     let datos = {};
     try { datos = await r.json(); } catch (e) { datos = {}; }
-    if (!r.ok) throw new Error(datos.detail || 'No se pudo completar la acción.');
+    if (!r.ok) throw new Error(textoDetalle(datos.detail) || 'No se pudo completar la acción.');
     return datos;
 }
 
@@ -291,7 +300,7 @@ async function subirFotos(fotos, alAvanzar) {
                 method: 'POST', headers: { 'Authorization': 'Bearer ' + token() }, body: formulario });
             let datos = {};
             try { datos = await r.json(); } catch (e) { datos = {}; }
-            if (!r.ok) throw new Error(datos.detail || 'No se pudo subir una foto.');
+            if (!r.ok) throw new Error(textoDetalle(datos.detail) || 'No se pudo subir una foto.');
             f.id = datos.id;
         }
         ids.push(f.id);

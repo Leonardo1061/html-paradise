@@ -180,6 +180,15 @@ function salirPorSesion() {
     setTimeout(aLogin, 1500);
 }
 
+/* FastAPI manda `detail` como texto, o como lista de objetos cuando un dato no es válido (422).
+   Sin esto el aviso decía «[object Object]». */
+function textoDetalle(detalle) {
+    if (!detalle) return '';
+    if (typeof detalle === 'string') return detalle;
+    if (Array.isArray(detalle)) return 'Hay un dato no válido: ' + detalle.map((d) => (d && d.msg) || String(d)).join('; ');
+    return (detalle && (detalle.mensaje || detalle.msg)) || 'No se pudo completar la acción.';
+}
+
 async function pedir(ruta, metodo, cuerpo) {
     const respuesta = await fetch(API + ruta, {
         method: metodo || 'GET',
@@ -191,10 +200,10 @@ async function pedir(ruta, metodo, cuerpo) {
     try { datos = await respuesta.json(); } catch (e) { datos = {}; }
     if (respuesta.status === 401) {
         salirPorSesion();
-        throw new Error(datos.detail || 'Tu sesión caducó. Entra otra vez.');
+        throw new Error(textoDetalle(datos.detail) || 'Tu sesión caducó. Entra otra vez.');
     }
     if (!respuesta.ok) {
-        const error = new Error(datos.detail || 'No se pudo completar la acción.');
+        const error = new Error(textoDetalle(datos.detail) || 'No se pudo completar la acción.');
         error.codigo = respuesta.status;
         throw error;
     }
@@ -210,9 +219,9 @@ async function pedirFormulario(ruta, formulario) {
     try { datos = await respuesta.json(); } catch (e) { datos = {}; }
     if (respuesta.status === 401) {
         salirPorSesion();
-        throw new Error(datos.detail || 'Tu sesión caducó. Entra otra vez.');
+        throw new Error(textoDetalle(datos.detail) || 'Tu sesión caducó. Entra otra vez.');
     }
-    if (!respuesta.ok) throw new Error(datos.detail || 'No se pudo enviar.');
+    if (!respuesta.ok) throw new Error(textoDetalle(datos.detail) || 'No se pudo enviar.');
     return datos;
 }
 
