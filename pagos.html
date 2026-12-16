@@ -156,6 +156,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
 .totales .fuerte td { font-size: 16px; font-weight: 700; }
 .totales .sangria td:first-child { padding-left: 18px; color: #555; }
 .banco { color: #555; margin-top: 8px; }
+.especie { margin: 2px 0 0; padding-left: 20px; }
 .notas-titulo { margin: 12px 0 4px; font-weight: 700; }
 @media (max-width: 700px) {
     .recibo { grid-template-columns: 1fr; }
@@ -478,6 +479,32 @@ table.pagos tr:last-child td { border-bottom: 0; }
             izq += '<p class="nota">Total que queda en deuda: <b>' + pesos(r.queda_productos) +
                 '</b> · Total abonado en este pago: <b>' + pesos(r.abonado_productos) + '</b></p>';
         }
+        // Mismo orden y nombres que el recibo del escritorio (secciones.recibo_html,
+        // Leonardo 2026-12-16): ahorro, en especie, pago mínimo y otros descuentos.
+        if (r.ahorro) {
+            const a = r.ahorro;
+            izq += '<h4>Ahorro programado</h4><table class="tabla">' +
+                cabeza([['Tenía', 'der'], ['Abona', 'der'], ['Retira', 'der'], ['Total Ahorrado', 'der']]) +
+                filaTabla([[pesos(a.tenia), 'der'], [pesos(a.abona), 'der'], [pesos(a.retira), 'der'],
+                           [pesos(a.queda), 'der']]) + '</table>';
+        }
+        if (r.especie && r.especie.length) {
+            izq += '<h4>En especie (no cambian el valor a pagar)</h4><ul class="especie">' +
+                r.especie.map((x) => '<li>' + e(x) + '</li>').join('') + '</ul>';
+        }
+        if (r.acumulado || r.retenido) {
+            izq += '<h4>Pago mínimo (' + pesos(r.minimo) + ')</h4><table class="tabla">' +
+                cabeza([['Concepto'], ['Valor', 'der']]);
+            if (r.acumulado) {
+                izq += filaTabla([['Saldo retenido de pagos anteriores que se suma a este pago'],
+                                  [pesos(r.acumulado), 'der']]);
+            }
+            if (r.retenido) {
+                izq += filaTabla([['Retenido: no completa el mínimo de ' + pesos(r.minimo) +
+                                   '. Se acumula para el siguiente pago'], [pesos(-r.retenido), 'der']]);
+            }
+            izq += '</table>';
+        }
         if (r.otros.length) {
             izq += '<h4>Otros descuentos</h4><table class="tabla">' + cabeza([['Motivo'], ['Valor', 'der']]);
             r.otros.forEach((o) => { izq += filaTabla([[e(o.motivo)], [pesos(o.valor), 'der']]); });
@@ -489,14 +516,21 @@ table.pagos tr:last-child td { border-bottom: 0; }
         let der = '<table class="totales"><tr class="cabeza"><td colspan="2"><b>THE PARADISE STUDIO</b><br>' +
             e(r.etiqueta) + '<br><span class="estado ' + e(r.estado) + '">' + e(ESTADO[r.estado] || r.estado) +
             '</span></td></tr>' +
-            total('Total bruto', pesos(r.bruto)) + total('Bonificaciones', pesos(r.bonos)) +
+            total('Total bruto', pesos(r.bruto)) +
+            (r.salario ? total('Salario fijo', pesos(r.salario)) : '') +
+            total('Bonificaciones', pesos(r.bonos)) +
             total('Deducciones', menos(r.deducciones)) +
             total('· Préstamos', menos(r.d_prestamos), 'sangria') +
             total('· Productos', menos(r.d_productos), 'sangria') +
             total('· Otros', menos(r.d_otros), 'sangria') +
+            (r.d_ahorro ? total('· Ahorro programado', pesos(-r.d_ahorro), 'sangria') : '') +
+            (r.retiros ? total('Retiro de ahorro', pesos(r.retiros)) : '') +
+            (r.acumulado ? total('Retenido de pagos anteriores', pesos(r.acumulado)) : '') +
+            (r.retenido ? total('Retenido para el siguiente pago', pesos(-r.retenido)) : '') +
             total('Total a pagar', pesos(r.neto), 'fuerte') + '</table>';
         if (r.banco && r.banco.termina_en) {
-            der += '<p class="banco">Se consigna en tu cuenta terminada en ' + e(r.banco.termina_en) + '</p>';
+            der += '<p class="banco">Se consigna en ' + (r.banco.nombre ? e(r.banco.nombre) + ' · cuenta' : 'tu cuenta') +
+                ' terminada en ' + e(r.banco.termina_en) + '</p>';
         }
         // «Notas:» las adiciones con el comentario que le dejaron (igual que el recibo de la Admin).
         if (r.notas && r.notas.length) {
