@@ -442,7 +442,22 @@
         return caja;
     }
 
-    async function recibirCuarto(room, jornada, ocupada) {
+    /* Si el cuarto ya tiene ✓, primero se avisa quién y a qué hora lo revisó (Leonardo, 2026-12-15).
+       Revisarlo otra vez guarda una revisión NUEVA: la anterior queda en el histórico. */
+    async function recibirCuarto(room, jornada, ocupada, confirmado) {
+        const previa = (estado.revisados || {})[String(room)];
+        if (previa && !confirmado) {
+            const hora = previa.cuando ? new Date(previa.cuando).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : '';
+            const h0 = hoja('🧹 Cuarto ' + room + ' ya revisado',
+                '<p style="line-height:1.5;margin:4px 0 14px">Este cuarto ya lo revisó <b>' + esc(previa.monitor || 'un monitor') + '</b>' +
+                (hora ? ' a las <b>' + esc(hora) + '</b>' : '') + '<br>¿Revisarlo otra vez?</p>' +
+                '<p style="font-size:12px;color:var(--texto-tenue);margin:0 0 14px">La revisión anterior queda en el histórico.</p>' +
+                '<button class="boton-principal" id="ck-otra-vez">Revisar otra vez</button>' +
+                '<button class="boton-secundario" id="ck-cancelar" style="margin-top:8px;width:100%">Cancelar</button>');
+            $('ck-otra-vez').onclick = () => { h0.cerrar(); recibirCuarto(room, jornada, ocupada, true); };
+            $('ck-cancelar').onclick = h0.cerrar;
+            return;
+        }
         const h = hoja('🧹 Recibir el cuarto ' + room, '<div class="cargando"><span class="girando">◌</span></div>');
         h.capas.querySelector('.hoja').style.height = '92vh';
         const cuerpo = h.capas.querySelector('.hoja-cuerpo');
