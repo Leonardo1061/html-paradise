@@ -59,7 +59,7 @@
 .dropdown-jornada { font-size: 0.8rem; font-weight: 600; color: var(--texto); border: 1px solid var(--borde);
         background: var(--panel-alto); padding: 9px 12px; border-radius: 999px; outline: none; cursor: pointer; }
 
-.room-row { display: grid; grid-template-columns: 38px 1fr 118px; border: 1px solid var(--borde);
+.room-row { display: grid; grid-template-columns: 38px 1fr 132px; border: 1px solid var(--borde);
         border-bottom: none; align-items: center; overflow: hidden; }
 .room-row:first-child { border-radius: 12px 12px 0 0; }
 .room-row:last-child { border-bottom: 1px solid var(--borde); border-radius: 0 0 12px 12px; }
@@ -67,7 +67,9 @@
 .r-num { font-weight: 700; background-color: var(--panel-alto); color: var(--acento); }
 .r-name { text-align: left !important; text-transform: uppercase; font-weight: 600; color: var(--texto); }
 .r-state { font-weight: 600; font-size: 0.73rem; position: relative; }
-.r-revisado { position: absolute; right: 6px; top: 50%; width: 30px; height: 30px; margin-top: -15px; cursor: pointer;
+/* Con el ✓ el texto se corre a la izquierda para que no lo tape. */
+.r-state:has(.r-revisado) { padding-right: 32px !important; }
+.r-revisado { position: absolute; right: 5px; top: 50%; width: 26px; height: 26px; margin-top: -13px; cursor: pointer;
   filter: drop-shadow(0 1px 3px rgba(0,0,0,.45)); }
 .estado-ocupada { background-color: rgba(244, 67, 54, .16); color: #ff8a80; cursor: pointer; }
 .estado-salida { background-color: rgba(255, 152, 0, .16); color: #ffd180; cursor: pointer; }
