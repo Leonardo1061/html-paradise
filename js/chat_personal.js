@@ -428,6 +428,11 @@ function montar(raiz) {
             sel.innerHTML = estado.abierta.canales.map((c) =>
                 '<option value="' + esc(c.id) + '">' + esc(c.nombre) + '</option>').join('');
             sel.value = datos.canal_sugerido || (estado.abierta.canales[0] || {}).id || '';
+            // Llegó con ?canal= (p. ej. «💬 Chatear con la modelo» de Fotografía): ese canal, si lo tiene.
+            if (estado.canalPedido && estado.abierta.canales.some((c) => c.id === estado.canalPedido)) {
+                sel.value = estado.canalPedido;
+            }
+            estado.canalPedido = '';
             el('.fila-canal').classList.toggle('oculto', estado.abierta.canales.length < 2);
             const puede = estado.abierta.canales.length > 0;
             el('.chat-barra').classList.toggle('oculto', !puede);
@@ -1163,6 +1168,7 @@ function montar(raiz) {
         const pedida = parametros.get('cedula');
         const persona = parametros.get('persona');
         if (pedida) {
+            estado.canalPedido = parametros.get('canal') || '';
             history.replaceState({ cedula: pedida }, '', '?cedula=' + encodeURIComponent(pedida));
             abrir(pedida, false);
         } else if (persona) {

@@ -51,6 +51,7 @@ const estado = {
     actualizada: 0,
     cargandoMalla: false,
     resumen: null,                 // lo último que dio /resumen
+    yo: null,                      // quien entró (Personal.iniciar): roles y módulos
     resDesde: '', resHasta: '',    // '' = la semana de la malla
 };
 
@@ -385,7 +386,18 @@ function abrirBloqueo(dia, bloque) {
     };
 }
 
-/* --- una sesión reservada: ficha, estado y cancelar --------------------- */
+/* --- una sesión reservada: ficha, estado, cancelar y chat ---------------- */
+/* «💬 Chatear con la modelo» (Leonardo, 2026-12-16): abre su chat en la web
+ * del personal. Quien tiene el rol Fotografía le escribe por el canal
+ * Fotografía (reglas_personal.canales_para de la API); el resto del personal
+ * con chat entra por los canales que ya tenía. */
+const CANAL_FOTOGRAFIA = 'fotografia';
+
+function puedeChatear(bloque) {
+    const yo = estado.yo || {};
+    return !!bloque.cedula && (yo.modulos || []).indexOf('chat') >= 0;
+}
+
 function abrirSesion(dia, bloque) {
     const fecha = dia.fecha.slice(8, 10) + '/' + dia.fecha.slice(5, 7);
     abrirHoja(bloque.nombre || 'Sesión de fotos', dia.nombre + ' ' + fecha + ' · ' + (bloque.rango_show || bloque.rango),
@@ -403,7 +415,9 @@ function abrirSesion(dia, bloque) {
         '<div class="botones-estado">' + (estado.semana.estados || []).map((e) =>
             '<button data-estado="' + escapar(e) + '" class="' + (e === bloque.estado_sesion ? 'elegido' : '') + '">' +
             escapar(e) + '</button>').join('') + '</div>' +
-        '<button class="boton-peligro" id="f-cancelar">Cancelar esta sesión</button>');
+        '<button class="boton-peligro" id="f-cancelar">Cancelar esta sesión</button>' +
+        (puedeChatear(bloque) ? '<a class="boton-principal boton-chat-modelo" href="personal_chat.html?cedula=' +
+            encodeURIComponent(bloque.cedula) + '&canal=' + CANAL_FOTOGRAFIA + '">💬 Chatear con la modelo</a>' : ''));
 
     document.querySelectorAll('.botones-estado button').forEach((b) => {
         b.onclick = async () => {
@@ -704,7 +718,8 @@ function cambiarVista(vista) {
     }
 }
 
-P.iniciar('fotografia').then(() => {
+P.iniciar('fotografia').then((yo) => {
+    estado.yo = yo || null;
     $('tab-agenda').onclick = () => cambiarVista('agenda');
     $('tab-portafolio').onclick = () => cambiarVista('portafolio');
     $('tab-resumen').onclick = () => cambiarVista('resumen');
