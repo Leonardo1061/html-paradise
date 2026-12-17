@@ -247,7 +247,7 @@ button { font-family: inherit; cursor: pointer; }
 #noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-pregunta { background: var(--t-anillo); border-color: var(--t-anillo); }
 #noticias-inicio .pub-noticia:first-child:not(.hecha) .pd-boton { background: var(--t-sobre-acento); color: var(--t-acento); }
 #noticias-inicio .pub-noticia:first-child:not(.hecha) .pub-recurso { color: var(--t-sobre-acento); border-color: var(--t-anillo); }
-.lista-act { padding: 4px 0; margin-top: 12px; }
+.lista-act { padding: 4px 0; margin: 0 0 12px; }
 .lista-act:empty { display: none; }
 .act { display: flex; gap: 14px; padding: 14px 16px; color: var(--texto); text-decoration: none; }
 .act + .act { border-top: 1px solid var(--borde); }
@@ -425,7 +425,7 @@ button { font-family: inherit; cursor: pointer; }
     <div class="puntos" id="accesos-puntos" aria-hidden="true"></div>
 
 
-    <!-- NOVEDADES: noticias ancladas (js/publicaciones.js) + capacitaciones y reuniones (js/barra_modelo.js) -->
+    <!-- NOVEDADES: capacitaciones y reuniones (js/barra_modelo.js) arriba + noticias ancladas (js/publicaciones.js) -->
     <section>
         <div class="cab-nov">
             <div style="display:flex;align-items:baseline"><h2>Novedades</h2><span class="nuevas oculto" id="nov-nuevas"></span></div>
@@ -435,8 +435,9 @@ button { font-family: inherit; cursor: pointer; }
             <button data-f="noticias">Noticias</button>
             <button data-f="reuniones">Capacitaciones y reuniones</button>
         </div>
-        <section id="noticias-inicio" class="pub-noticias"></section>
+        <!-- Las capacitaciones y reuniones van primero, encima de las noticias. -->
         <div class="card lista-act" id="lista-actividades"></div>
+        <section id="noticias-inicio" class="pub-noticias"></section>
         <div class="card vacio-nov oculto" id="nov-vacio">Aquí verás las noticias del estudio y las próximas capacitaciones y reuniones.</div>
     </section>
 </main>
