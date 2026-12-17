@@ -95,6 +95,7 @@
         text-align: center; color: #fff; font-weight: 600; line-height: 1.3; cursor: pointer; }
 .bg-morado { background-color: var(--morado); }
 .bg-verde { background-color: var(--verde-g); }
+.bg-fuera { background: transparent; border: 1px dashed #6f6c62; color: #8a8678; opacity: .7; cursor: default; font-size: .7rem; }
 .bg-fija { background-color: var(--fijo); color: #00243a; }
 .bg-satelite { background-color: var(--satelite); color: #00211D; }
 .bg-extra { background-color: var(--extra); color: #2B0716; }
@@ -281,6 +282,8 @@
                 const cupo = fila.find((c) => c.numero === i) || {};
                 const nombre = cupo.nombre || '';
                 const datos = 'data-dia="' + esc(dia) + '" data-room="' + i + '" data-nombre="' + esc(nombre) + '"';
+                // Fuera de servicio en esta jornada (Admin): no es cupo.
+                if (!nombre && cupo.fuera_de_servicio) { html += '<div class="turno-bloque bg-fuera">🔧 FUERA DE SERVICIO</div>'; continue; }
                 if (!nombre) { html += '<div class="turno-bloque bg-verde" ' + datos + '>' + (d.solo_lectura ? 'DISPONIBLE' : '➕ DISPONIBLE') + '</div>'; continue; }
                 const p = perfil(nombre);
                 const fija = String(p.cuarto_fijo) === String(i);
@@ -299,7 +302,7 @@
         });
         $('grillas').innerHTML = html + '</div>';
         if (d.solo_lectura) return;
-        $('grillas').querySelectorAll('.turno-bloque').forEach((celda) => {
+        $('grillas').querySelectorAll('.turno-bloque:not(.bg-fuera)').forEach((celda) => {
             const dia = celda.dataset.dia, room = parseInt(celda.dataset.room, 10), nombre = celda.dataset.nombre;
             celda.onclick = nombre
                 ? () => quitar('Cuarto ' + room + ' · ' + dia + ' · ' + jornada, nombre, 'Vaciar este cupo',

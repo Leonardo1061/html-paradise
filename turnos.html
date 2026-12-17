@@ -193,6 +193,7 @@
         .bg-mia { background-color: var(--naranja); color: #2b1400; cursor: pointer; }
         .bg-fija { background-color: var(--fijo); color: #00243a; cursor: pointer; }
         .bg-vacio { background-color: var(--panel-alto); color: var(--apagado); }
+        .bg-fuera { background-color: transparent; color: var(--apagado); border: 1px dashed var(--apagado); opacity: .6; cursor: default; font-size: .7rem; }
         /* Las satélites trabajan desde su casa: color propio para no
            confundirlas con las del estudio. Además llevan el icono 🛰, que
            se lee aunque el color no se distinga bien en un móvil al sol. */
@@ -457,6 +458,9 @@ document.getElementById('lbl-jornada').textContent = `Jornada: ${jornadaBase}`;
 let cuartosFisicos = [];
 let semanaActual = {}, semanaProxima = {};
 let perfiles = {}, faltantes = {}, conteoOficiales = {}, cuposLibres = {};
+// {jornada: [cuartos]} fuera de servicio en esa jornada: no son cupo (Admin, 2026-12-17).
+let fueraDeServicio = {};
+function fueraEn(jornada, room) { return (fueraDeServicio[jornada] || []).map(String).includes(String(room)); }
 let seleccionesPrevias = {};
 let viendoProxima = false;
 let perfilCargado = false;
@@ -782,6 +786,12 @@ function generarGrilla(bd, jornada, modo) {
             const esFija = String(perfil.cuarto_fijo) === String(i);
             const prefijo = esFija ? `R${i}: ` : "";
 
+            // Fuera de servicio en esta jornada: no es cupo. Si quedó alguien, lo reubica el monitor.
+            if (fueraEn(jornada, i) && ocupante !== modeloActual) {
+                html += `<div class="turno-bloque bg-fuera">🔧 FUERA DE SERVICIO</div>`;
+                continue;
+            }
+
             if (modo === "actual" && hayCupoElegido(dia, jornada, i)) {
                 html += `<div class="turno-bloque bg-elegida" onclick="quitarCupoElegido('${dia}','${jornada}',${i})">✓ SIN GUARDAR</div>`;
                 continue;
@@ -1002,8 +1012,8 @@ function calcularAvisos() {
             DIAS.forEach(dia => {
                 const cuartos = (bd[dia] && bd[dia][jornada]) || {};
                 let enEspera = false, libres = 0;
-                Object.values(cuartos).forEach(valor => {
-                    if (valor === "") libres++;
+                Object.entries(cuartos).forEach(([room, valor]) => {
+                    if (valor === "" && !room.endsWith("b") && !fueraEn(jornada, room)) libres++;
                     else if (valor.includes("::PENDIENTE") && valor.split("::")[0] === modeloActual) enEspera = true;
                 });
                 if (enEspera && libres > 0) {
@@ -1164,6 +1174,7 @@ async function cargarDatos() {
         faltantes = jS.faltantes || {};
         conteoOficiales = jS.conteo_oficiales || {};
         cuposLibres = jS.cupos_libres || {};
+        fueraDeServicio = jS.fuera_de_servicio || {};
         seleccionesPrevias = jS.selecciones_previas || {};
 
         const tieneCuarto = cuartosFisicos.some(c => esMioOdeMiPareja(c.nombre) && (c.estado === "OCUPADA" || c.estado === "DE SALIDA"));
