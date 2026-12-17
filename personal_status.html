@@ -24,6 +24,12 @@
   CEO y Programación (Leonardo, 2026-11-09) tienen arriba, junto a la campana,
   un selector de estudio: The Paradise, Tropic o Imperio. Los dos aliados se
   miran y no se tocan desde aquí.
+
+  📦 INVENTARIO POR HABITACIÓN (Leonardo, 2026-12-17): en la hoja del cuarto,
+  «Inventario» encima de «Recibir el cuarto»: lista con foto, agregar (cámara),
+  actualizar, mover, reemplazar y dar de baja. Los artículos salen también en
+  «Recibir el cuarto» (OK / Novedad / No está) y lo marcado actualiza el
+  inventario. api inventario_cuartos.py.
 -->
 
 <link rel="manifest" href="manifest_personal.webmanifest">
@@ -141,6 +147,61 @@
 .ck-check input { width: 18px; height: 18px; accent-color: #d9b44a; }
 .ck-todo { margin-bottom: 4px; }
 .ck-fallas { font-size: 11.5px; color: #fca5a5; margin-left: 8px; }
+
+/* 📦 INVENTARIO POR HABITACIÓN (2026-12-17): botón encima de «Recibir el cuarto», lista,
+   ficha, mover / reemplazar / dar de baja, y los artículos en el checklist. */
+.boton-inventario { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+        background: var(--panel-alto); border: 1px solid #b8901f; color: #f3d98b;
+        font-weight: 600; border-radius: 12px; padding: 13px; font-size: 14px; margin-bottom: 10px; }
+.boton-inventario svg, .inv-ico svg { width: 18px; height: 18px; }
+.inv-pill { font-size: 11px; font-weight: 700; border-radius: 10px; padding: 2px 8px; white-space: nowrap; }
+.inv-bueno { background: rgba(76,175,80,.18); color: #a5d6a7; }
+.inv-regular { background: rgba(227,179,65,.18); color: #f3d98b; }
+.inv-malo, .inv-falta { background: rgba(239,68,68,.18); color: #fca5a5; }
+.inv-baja { background: rgba(255,255,255,.08); color: var(--texto-tenue); }
+.inv-buscar { width: 100%; border-radius: 12px; border: 1px solid var(--borde); background: #0b0b0c; color: var(--texto);
+        padding: 11px 12px; font-size: 16px; margin-bottom: 8px; }
+.inv-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.inv-chip { font-size: 12.5px; border: 1px solid var(--borde); border-radius: 999px; padding: 5px 11px;
+        color: var(--texto-tenue); background: transparent; }
+.inv-chip.activo { border-color: #d9b44a; color: #f3d98b; background: rgba(217,180,74,.12); }
+.inv-fila { display: flex; gap: 10px; align-items: center; background: var(--panel-alto); border: 1px solid var(--borde);
+        border-radius: 12px; padding: 8px; margin-bottom: 7px; width: 100%; text-align: left; color: var(--texto); }
+.inv-mini { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; flex: none; background: #1b1b1f;
+        border: 1px solid var(--borde); }
+.inv-txt { flex: 1; min-width: 0; }
+.inv-txt b { display: block; font-size: 14.5px; line-height: 1.25; }
+.inv-txt span { display: block; font-size: 12px; color: var(--texto-tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv-volver { background: none; border: 0; color: #d9b44a; font-size: 13.5px; padding: 0 0 10px; }
+.inv-foto-grande { width: 100%; max-height: 260px; object-fit: cover; border-radius: 14px; background: #1b1b1f;
+        border: 1px solid var(--borde); min-height: 160px; display: block; }
+.inv-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.inv-accion { display: flex; flex-direction: column; align-items: center; gap: 5px; background: var(--panel-alto);
+        border: 1px solid var(--borde); border-radius: 12px; padding: 11px 4px; font-size: 12.5px; color: var(--texto); }
+.inv-accion svg { width: 24px; height: 24px; color: #f3d98b; }
+.inv-accion.roja svg { color: #fca5a5; }
+.inv-hist { border-left: 2px solid #8a6a12; margin-left: 6px; padding-left: 12px; font-size: 12.5px; color: var(--texto-tenue); }
+.inv-hist div { margin-bottom: 9px; }
+.inv-hist b { color: var(--texto); font-weight: 600; }
+.inv-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.inv-seg button { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 0; font-size: 13.5px;
+        background: transparent; color: var(--texto-tenue); }
+.inv-seg button.activo[data-v="bueno"] { border-color: #4CAF50; color: #a5d6a7; background: rgba(76,175,80,.14); }
+.inv-seg button.activo[data-v="regular"] { border-color: #e3b341; color: #f3d98b; background: rgba(227,179,65,.14); }
+.inv-seg button.activo[data-v="malo"] { border-color: #ef4444; color: #fca5a5; background: rgba(239,68,68,.14); }
+.inv-foto-caja { border: 1px dashed #b8901f; border-radius: 14px; padding: 10px; text-align: center; margin-bottom: 14px; }
+.inv-foto-caja img { max-width: 100%; max-height: 220px; border-radius: 10px; display: block; margin: 0 auto 8px; }
+.inv-foto-botones { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.inv-foto-botones button { border: 1px solid var(--borde); background: var(--panel-alto); color: #f3d98b; border-radius: 10px;
+        padding: 9px 14px; font-size: 13px; display: flex; gap: 6px; align-items: center; }
+.ck-btn.falt.activo { background: rgba(239, 68, 68, .2); border-color: #ef4444; color: #fca5a5; }
+.ck-inv .ck-fila { align-items: center; }
+.ck-inv .inv-mini { width: 46px; height: 46px; }
+.ck-botones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.ck-botones .ck-btn { padding: 8px 4px; }
+.ck-act-foto { background: none; border: 0; color: #d9b44a; font-size: 12px; padding: 6px 0 0; }
+#inv-agregar svg { width: 18px; height: 18px; flex: none; }
+.inv-foto-botones svg { width: 16px; height: 16px; flex: none; }
 </style>
 <!-- El fondo con el arco dorado y lo dorado del chat: el mismo tema de la web de modelos. -->
 <link rel="stylesheet" href="css/tema_dorado.css">
@@ -262,11 +323,11 @@
             const c = d.cuartos.find((x) => String(x.numero) === celda.dataset.room);
             if (c.estado === 'DISPONIBLE') celda.onclick = () => asignar('Cuarto ' + c.numero + ' · hoy · ' + jornada,
                 (cedula) => P.pedir('/api/personal/status/cuarto', 'POST', { room: c.numero, jornada: jornada, cedula: cedula }),
-                () => recibirCuarto(c.numero, jornada, false));
+                () => recibirCuarto(c.numero, jornada, false), c.numero);
             else if (c.estado === 'OCUPADA' || c.estado === 'DE SALIDA') celda.onclick = () => quitar(
                 'Cuarto ' + c.numero, c.nombre, 'Liberar el cuarto',
                 () => P.pedir('/api/personal/status/cuarto', 'POST', { room: c.numero, jornada: jornada, cedula: '' }),
-                () => recibirCuarto(c.numero, jornada, true));
+                () => recibirCuarto(c.numero, jornada, true), c.numero);
         });
     }
 
@@ -323,14 +384,14 @@
         return { capas: capas, cerrar: cerrar };
     }
 
-    async function asignar(titulo, guardar, recibir) {
+    async function asignar(titulo, guardar, recibir, room) {
         let elegida = null;
-        const h = hoja(titulo, (recibir ? botonRecibir() : '') +
+        const h = hoja(titulo, (recibir ? botonInventario() + botonRecibir() : '') +
             '<div class="campo"><label>¿Qué modelo va aquí?</label><div id="s-modelos">' +
             '<div class="cargando"><span class="girando">◌</span></div></div></div>' +
             '<div class="modelo-elegida" id="s-elegida"></div>' +
             '<button class="boton-principal" id="s-guardar">Asignar</button>');
-        if (recibir) $('s-recibir').onclick = () => { h.cerrar(); recibir(); };
+        if (recibir) { $('s-recibir').onclick = () => { h.cerrar(); recibir(); }; conectarInventario(h, room); }
         $('s-guardar').onclick = async () => {
             if (!elegida) { P.avisar('Elige la modelo.', 'malo'); return; }
             const boton = $('s-guardar');
@@ -361,11 +422,11 @@
         }
     }
 
-    function quitar(titulo, nombre, accion, guardar, recibir) {
+    function quitar(titulo, nombre, accion, guardar, recibir, room) {
         const h = hoja(titulo, '<p style="margin:0 0 16px;font-size:14px">Está <b>' + esc(nombre) + '</b>.</p>' +
-            (recibir ? botonRecibir() : '') +
+            (recibir ? botonInventario() + botonRecibir() : '') +
             '<button class="boton-peligro" id="s-quitar">' + esc(accion) + '</button>');
-        if (recibir) $('s-recibir').onclick = () => { h.cerrar(); recibir(); };
+        if (recibir) { $('s-recibir').onclick = () => { h.cerrar(); recibir(); }; conectarInventario(h, room); }
         $('s-quitar').onclick = async () => {
             const boton = $('s-quitar');
             boton.disabled = true;
@@ -466,7 +527,7 @@
         const cuerpo = h.capas.querySelector('.hoja-cuerpo');
         let items, quien;
         try {
-            [items, quien] = await Promise.all([P.pedir('/api/personal/revisiones-cuartos/items'),
+            [items, quien] = await Promise.all([P.pedir('/api/personal/revisiones-cuartos/items?room=' + room),
                 P.pedir('/api/personal/revisiones-cuartos/cuarto/' + room)]);
         } catch (error) { cuerpo.innerHTML = '<div class="vacio">' + esc(error.message) + '</div>'; return; }
         const marcas = {};      // id -> {estado, observacion, fotos[]}
@@ -515,12 +576,71 @@
             fila.querySelector('.nov').onclick = () => poner('novedad');
             lista.appendChild(fila);
         });
-        $('ck-todo').onclick = () => Object.values(marcas).forEach((m) => { if (m.estado !== 'novedad') m.poner('ok'); });
+        /* 📦 Los artículos del inventario del cuarto, con su foto: OK, Novedad (estado nuevo,
+           observación o foto) o No está. Al guardar actualizan el inventario. */
+        const inventario = items.inventario || [];
+        const marcasInv = {};      // id del artículo -> {estado ok|novedad|falta, estado_articulo, observacion, fotos[]}
+        if (inventario.length) {
+            const t = document.createElement('div');
+            t.className = 'ck-cat';
+            t.textContent = 'Inventario del cuarto · ' + inventario.length;
+            lista.appendChild(t);
+        }
+        inventario.forEach((art) => {
+            const fila = document.createElement('div');
+            fila.className = 'ck-item ck-inv';
+            fila.innerHTML = '<div class="ck-fila"><img class="inv-mini" alt=""><div class="inv-txt"><b></b><span></span></div></div>' +
+                '<div class="ck-botones"><button type="button" class="ck-btn ok">OK</button>' +
+                '<button type="button" class="ck-btn nov">Novedad</button><button type="button" class="ck-btn falt">No está</button></div>' +
+                '<div class="ck-extra" hidden><div data-seg></div><textarea placeholder="¿Qué encontraste? (dañado, sucio, incompleto…)"></textarea></div>' +
+                '<div data-fotos hidden></div><button type="button" class="ck-act-foto">📷 Actualizar foto</button>';
+            fila.querySelector('b').textContent = art.nombre;
+            fila.querySelector('.inv-txt span').textContent = [art.referencia, ESTADOS_INV[art.estado] || art.estado,
+                art.faltante ? 'no estaba la última vez' : ''].filter(Boolean).join(' · ');
+            ponerMiniatura(fila.querySelector('img'), art.foto);
+            fila.querySelector('img').onclick = () => verOriginal(art.foto);
+            const marca = { estado: '', estado_articulo: art.estado, observacion: '', fotos: [] };
+            marcasInv[art.id] = marca;
+            const extra = fila.querySelector('.ck-extra');
+            const cajaFotos = fila.querySelector('[data-fotos]');
+            const botonFoto = fila.querySelector('.ck-act-foto');
+            extra.querySelector('[data-seg]').appendChild(segmento(art.estado, (v) => { marca.estado_articulo = v; }));
+            cajaFotos.appendChild(campoFotos(marca.fotos, MAX_FOTOS_ITEM));
+            extra.querySelector('textarea').oninput = (e) => { marca.observacion = e.target.value; };
+            botonFoto.onclick = () => { cajaFotos.hidden = false; botonFoto.hidden = true; };
+            const poner = (valor) => {
+                marca.estado = valor;
+                fila.classList.toggle('novedad', valor !== 'ok');
+                fila.querySelector('.ok').classList.toggle('activo', valor === 'ok');
+                fila.querySelector('.nov').classList.toggle('activo', valor === 'novedad');
+                fila.querySelector('.falt').classList.toggle('activo', valor === 'falta');
+                extra.hidden = valor !== 'novedad';
+                if (valor === 'novedad') { cajaFotos.hidden = false; botonFoto.hidden = true; }
+                if (valor === 'falta') { cajaFotos.hidden = true; botonFoto.hidden = true; }
+                if (valor === 'ok') botonFoto.hidden = !cajaFotos.hidden;
+                if (valor !== 'ok') falta.items.add('inv_' + art.id); else falta.items.delete('inv_' + art.id);
+                pintarFinal();
+            };
+            marca.poner = poner;
+            fila.querySelector('.ok').onclick = () => poner('ok');
+            fila.querySelector('.nov').onclick = () => poner('novedad');
+            fila.querySelector('.falt').onclick = () => poner('falta');
+            lista.appendChild(fila);
+        });
+        $('ck-todo').onclick = () => {
+            Object.values(marcas).forEach((m) => { if (m.estado !== 'novedad') m.poner('ok'); });
+            Object.values(marcasInv).forEach((m) => { if (!m.estado) m.poner('ok'); });
+        };
+        /* Todos los ítems (generales + inventario) para el bloque de la falta. */
+        const conNovedad = () => items.items.filter((it) => marcas[it.id] && marcas[it.id].estado === 'novedad')
+            .map((it) => ({ id: it.id, nombre: it.nombre }))
+            .concat(inventario.filter((a) => marcasInv[a.id].estado === 'novedad' || marcasInv[a.id].estado === 'falta')
+                .map((a) => ({ id: 'inv_' + a.id, nombre: a.nombre + (marcasInv[a.id].estado === 'falta' ? ' (no está)' : '') })));
 
         function pintarFinal() {
             const caja = $('ck-final');
             if (!caja) return;
-            const novedades = items.items.filter((it) => marcas[it.id] && marcas[it.id].estado === 'novedad');
+            const novedades = conNovedad();
             let html = '';
             if (novedades.length && modelo) {
                 html += '<div class="ck-bloque falta"><label class="ck-check"><input type="checkbox" id="ck-falta"' +
@@ -556,6 +676,11 @@
             const novedadVacia = items.items.find((it) => marcas[it.id].estado === 'novedad'
                 && !marcas[it.id].observacion.trim() && !marcas[it.id].fotos.length);
             if (novedadVacia) { P.avisar('«' + novedadVacia.nombre + '»: escribe qué pasó o adjunta una foto.', 'malo'); return; }
+            const invSinMarcar = inventario.find((a) => !marcasInv[a.id].estado);
+            if (invSinMarcar) { P.avisar('Falta marcar «' + invSinMarcar.nombre + '» del inventario.', 'malo'); return; }
+            const invVacia = inventario.find((a) => marcasInv[a.id].estado === 'novedad'
+                && !marcasInv[a.id].observacion.trim() && !marcasInv[a.id].fotos.length);
+            if (invVacia) { P.avisar('«' + invVacia.nombre + '»: escribe qué pasó o toma una foto.', 'malo'); return; }
             const conFalta = falta.activa && modelo && $('ck-falta');
             if (conFalta && !falta.items.size) { P.avisar('Elige los ítems de la falta.', 'malo'); return; }
             if (conFalta && !falta.comentario.trim()) { P.avisar('Escribe el comentario de la falta.', 'malo'); return; }
@@ -563,8 +688,9 @@
             boton.disabled = true;
             boton.textContent = 'Guardando…';
             try {
-                const conNovedad = items.items.filter((it) => marcas[it.id].estado === 'novedad');
-                await subirFotos(conNovedad.map((it) => marcas[it.id].fotos).concat(conFalta ? [falta.fotos] : []),
+                const novedadesGen = items.items.filter((it) => marcas[it.id].estado === 'novedad');
+                const fotosInv = inventario.filter((a) => marcasInv[a.id].estado !== 'falta').map((a) => marcasInv[a.id].fotos);
+                await subirFotos(novedadesGen.map((it) => marcas[it.id].fotos).concat(fotosInv).concat(conFalta ? [falta.fotos] : []),
                     (n, total) => { boton.textContent = 'Subiendo foto ' + n + ' de ' + total + '…'; });
                 boton.textContent = 'Guardando…';
                 const cuerpoPeticion = {
@@ -574,6 +700,9 @@
                         fotos: marcas[it.id].estado === 'novedad' ? idsDe(marcas[it.id].fotos) : [] })),
                     falta: conFalta ? { items: Array.from(falta.items), comentario: falta.comentario, fotos: idsDe(falta.fotos) } : null,
                     liberar: !!($('ck-liberar') && $('ck-liberar').checked),
+                    inventario: inventario.map((a) => ({ id: a.id, estado: marcasInv[a.id].estado,
+                        estado_articulo: marcasInv[a.id].estado_articulo, observacion: marcasInv[a.id].observacion,
+                        fotos: marcasInv[a.id].estado === 'falta' ? [] : idsDe(marcasInv[a.id].fotos) })),
                 };
                 const r = await P.pedir('/api/personal/revisiones-cuartos/recibir', 'POST', cuerpoPeticion);
                 h.cerrar();
@@ -586,6 +715,307 @@
             }
         }
         pintarFinal();
+    }
+
+
+    /* ------------------------------------------- 📦 INVENTARIO POR HABITACIÓN (2026-12-17)
+       Lo que hay en cada cuarto, con foto, referencia y estado. Encima de «Recibir el
+       cuarto»; los artículos salen también en el checklist. api inventario_cuartos.py. */
+    const ICONOS = {
+        caja: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
+        mas: '<path d="M12 22V12"/><path d="M16 17h6"/><path d="M19 14v6"/><path d="M21 10.535V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/>',
+        menos: '<path d="M12 22V12"/><path d="M16 17h6"/><path d="M21 13V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.675-.955"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/>',
+        baja: '<path d="M12 22V12"/><path d="m16.5 14.5 5 5"/><path d="m16.5 19.5 5-5"/><path d="M21 10.5V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l.13-.074"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/>',
+        editar: '<path d="M12 14.34V12l8.71-5"/><path d="M16.511 21.141a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 1 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .599.626z"/><path d="M21 9.114V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l5.087 2.907"/><path d="M3.29 7 12 12"/><path d="m7.5 4.27 9 5.15"/>',
+        reemplazar: '<path d="M12 15.343V12l8.71-5"/><path d="m17 22-3-3 3-3"/><path d="M21 15V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4"/><path d="M22 22v-1a2 2 0 0 0-2-2h-6"/><path d="M3.29 7 12 12"/><path d="m7.5 4.27 9 5.15"/>',
+        mover: '<path d="M14 6h2a2 2 0 0 1 2 2v5"/><path d="M14.21 15.202 18 17.4V22"/><path d="M14.796 14.611A1.6 1.6 0 0 0 14 15.995v3.013a1.6 1.6 0 0 0 .797 1.384l2.4 1.392a1.6 1.6 0 0 0 1.606 0l2.4-1.392A1.6 1.6 0 0 0 22 19.008v-3.013a1.6 1.6 0 0 0-.796-1.384l-2.4-1.394a1.6 1.6 0 0 0-1.514-.051z"/><path d="m18 17.4 3.79-2.198"/><path d="M2.21 4.202 6 6.4V16a2 2 0 0 0 2 2h2"/><path d="M2.796 3.611A1.6 1.6 0 0 0 2 4.995v3.013a1.6 1.6 0 0 0 .797 1.384l2.4 1.392a1.6 1.6 0 0 0 1.606 0l2.4-1.392A1.6 1.6 0 0 0 10 8.008V4.995a1.6 1.6 0 0 0-.796-1.384l-2.4-1.394a1.6 1.6 0 0 0-1.514-.052z"/><path d="m6 6.4 3.79-2.198"/>',
+        buscar: '<path d="M12 22V12"/><path d="M20.27 18.27 22 20"/><path d="M21 10.498V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l.98-.559"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/><circle cx="18.5" cy="16.5" r="2.5"/>',
+        ok: '<path d="M12 22V12"/><path d="m16 17 2 2 4-4"/><path d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/>',
+        camara: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+    };
+    const ico = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[n] + '</svg>';
+    const ESTADOS_INV = { bueno: 'Bueno', regular: 'Regular', malo: 'Malo' };
+    const API_INV = '/api/personal/inventario';
+    const miniaturas = new Map();          // foto -> promesa de la URL local
+
+    function pildoraInv(a) {
+        if (a.activo === false) return '<span class="inv-pill inv-baja">Dado de baja</span>';
+        if (a.faltante) return '<span class="inv-pill inv-falta">No está</span>';
+        return '<span class="inv-pill inv-' + esc(a.estado) + '">' + esc(ESTADOS_INV[a.estado] || a.estado) + '</span>';
+    }
+    /* Las listas usan la miniatura (360 px); el original se abre al tocar la foto grande. */
+    function ponerMiniatura(img, foto) {
+        if (!img || !foto) return;
+        if (!miniaturas.has(foto)) miniaturas.set(foto, P.pedirArchivo(API_INV + '/miniatura/' + foto));
+        miniaturas.get(foto).then((url) => { img.src = url; }).catch(() => { miniaturas.delete(foto); });
+    }
+    async function verOriginal(foto) {
+        if (!foto) return;
+        P.avisar('Abriendo la foto…');
+        try { P.abrirVisor(await P.pedirArchivo('/api/personal/revisiones-cuartos/foto/' + foto)); }
+        catch (error) { P.avisar(error.message, 'malo'); }
+    }
+    function filaArticulo(a) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'inv-fila';
+        b.innerHTML = '<img class="inv-mini" alt=""><div class="inv-txt"><b></b><span></span></div>' + pildoraInv(a);
+        b.querySelector('b').textContent = a.nombre;
+        b.querySelector('span').textContent = a.referencia ? 'Ref. ' + a.referencia : a.categoria;
+        ponerMiniatura(b.querySelector('img'), a.foto);
+        return b;
+    }
+    function botonInventario() {
+        return '<button class="boton-inventario" id="s-inventario" type="button">' + ico('caja') +
+            ' Inventario <span id="s-inv-pill"></span></button>';
+    }
+    /* En la hoja del cuarto: abre el inventario y avisa si hay artículos por revisar. */
+    function conectarInventario(h, room) {
+        const boton = $('s-inventario');
+        if (!boton) return;
+        boton.onclick = () => { h.cerrar(); abrirInventario(String(room)); };
+        P.pedir(API_INV + '/cuarto/' + room).then((d) => {
+            const pill = $('s-inv-pill');
+            if (pill && d.por_revisar) pill.innerHTML = '<span class="inv-pill inv-regular">' + d.por_revisar + ' por revisar</span>';
+        }).catch(() => null);
+    }
+
+    function segmento(valor, alCambiar) {
+        const caja = document.createElement('div');
+        caja.className = 'inv-seg';
+        caja.innerHTML = Object.keys(ESTADOS_INV).map((k) => '<button type="button" data-v="' + k + '">' + ESTADOS_INV[k] + '</button>').join('');
+        const poner = (v) => { caja.querySelectorAll('button').forEach((x) => x.classList.toggle('activo', x.dataset.v === v)); alCambiar(v); };
+        caja.querySelectorAll('button').forEach((x) => { x.onclick = () => poner(x.dataset.v); });
+        if (valor) poner(valor);
+        return caja;
+    }
+    /* Una foto: «Tomar foto» abre la cámara trasera; «Galería» deja elegir una guardada. */
+    function campoFotoUnica(texto) {
+        const estadoFoto = { archivo: null };
+        const caja = document.createElement('div');
+        caja.className = 'inv-foto-caja';
+        const camara = document.createElement('input');
+        camara.type = 'file'; camara.accept = 'image/*'; camara.setAttribute('capture', 'environment'); camara.hidden = true;
+        const galeria = document.createElement('input');
+        galeria.type = 'file'; galeria.accept = 'image/*'; galeria.hidden = true;
+        function pintar() {
+            caja.innerHTML = (estadoFoto.archivo ? '<img alt="">' : '<div style="color:#f3d98b;margin:6px 0 10px">' + esc(texto) + '</div>') +
+                '<div class="inv-foto-botones"><button type="button" data-c>' + ico('camara') + (estadoFoto.archivo ? 'Otra foto' : 'Tomar foto') +
+                '</button><button type="button" data-g>Galería</button></div>';
+            if (estadoFoto.archivo) caja.querySelector('img').src = estadoFoto.url;
+            caja.querySelector('[data-c]').onclick = () => camara.click();
+            caja.querySelector('[data-g]').onclick = () => galeria.click();
+            caja.appendChild(camara); caja.appendChild(galeria);
+        }
+        const elegir = (entrada) => {
+            const archivo = (entrada.files || [])[0];
+            entrada.value = '';
+            if (!archivo) return;
+            try { const f = elegirFoto(archivo); if (estadoFoto.url) URL.revokeObjectURL(estadoFoto.url); estadoFoto.archivo = f.archivo; estadoFoto.url = f.src; }
+            catch (e) { P.avisar(e.message, 'malo'); }
+            pintar();
+        };
+        camara.onchange = () => elegir(camara);
+        galeria.onchange = () => elegir(galeria);
+        pintar();
+        estadoFoto.caja = caja;
+        /* Sube el original a Drive (Inventario Cuartos) y devuelve su id, o '' sin foto. */
+        estadoFoto.subir = async () => {
+            if (!estadoFoto.archivo) return '';
+            if (estadoFoto.id) return estadoFoto.id;
+            const formulario = new FormData();
+            formulario.append('archivo', estadoFoto.archivo, estadoFoto.archivo.name || 'foto.jpg');
+            estadoFoto.id = (await P.pedirFormulario(API_INV + '/foto', formulario)).id;
+            return estadoFoto.id;
+        };
+        return estadoFoto;
+    }
+    async function enviarConBoton(boton, texto, accion) {
+        boton.disabled = true;
+        boton.textContent = 'Guardando…';
+        try { return await accion(); }
+        catch (error) { P.avisar(error.message, 'malo'); boton.disabled = false; boton.textContent = texto; return null; }
+    }
+    const nombreCuarto = (c) => c === 'bodega' ? 'Bodega' : 'Cuarto ' + c;
+
+    async function abrirInventario(cuarto) {
+        const h = hoja('Inventario · ' + nombreCuarto(cuarto), '<div class="cargando"><span class="girando">◌</span></div>');
+        h.capas.querySelector('.hoja').style.height = '92vh';
+        const cuerpo = h.capas.querySelector('.hoja-cuerpo');
+        let d;
+        try { d = await P.pedir(API_INV + '/cuarto/' + cuarto); }
+        catch (error) { cuerpo.innerHTML = '<div class="vacio">' + esc(error.message) + '</div>'; return; }
+        estado.inventario = d;
+        let filtro = 'todos', texto = '';
+        const cuenta = (f) => d.articulos.filter((a) => f === 'falta' ? a.faltante : a.estado === f && !a.faltante).length;
+        cuerpo.innerHTML = '<input class="inv-buscar" id="inv-buscar" placeholder="Buscar por nombre o referencia" autocomplete="off">' +
+            '<div class="inv-chips" id="inv-chips"></div><div id="inv-lista"></div>' +
+            '<button class="boton-principal" id="inv-agregar" type="button" style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px">' +
+            ico('mas') + ' Agregar artículo</button>' +
+            (cuarto === 'bodega' ? '' : '<button class="boton-secundario" id="inv-bodega" type="button" style="width:100%;margin-top:8px">Ver la Bodega</button>');
+        function chips() {
+            const lista = [['todos', 'Todos ' + d.articulos.length], ['bueno', 'Bueno ' + cuenta('bueno')],
+                ['regular', 'Regular ' + cuenta('regular')], ['malo', 'Malo ' + cuenta('malo')]];
+            if (cuenta('falta')) lista.push(['falta', 'No está ' + cuenta('falta')]);
+            $('inv-chips').innerHTML = lista.map(([k, t]) => '<button type="button" class="inv-chip' + (k === filtro ? ' activo' : '') +
+                '" data-f="' + k + '">' + esc(t) + '</button>').join('');
+            $('inv-chips').querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { filtro = b.dataset.f; chips(); pintar(); }; });
+        }
+        function pintar() {
+            const caja = $('inv-lista');
+            caja.innerHTML = '';
+            const visibles = d.articulos.filter((a) => (filtro === 'todos' || (filtro === 'falta' ? a.faltante : a.estado === filtro && !a.faltante)) &&
+                (!texto || norm(a.nombre + ' ' + a.referencia).includes(texto)));
+            if (!visibles.length) {
+                caja.innerHTML = '<div class="vacio">' + (d.articulos.length ? 'Nada con ese filtro.' :
+                    'Este cuarto aún no tiene inventario. Agrega cada objeto con su foto.') + '</div>';
+                return;
+            }
+            let categoria = null;
+            visibles.forEach((a) => {
+                if (a.categoria !== categoria) {
+                    categoria = a.categoria;
+                    const t = document.createElement('div');
+                    t.className = 'ck-cat'; t.textContent = categoria;
+                    caja.appendChild(t);
+                }
+                const fila = filaArticulo(a);
+                fila.onclick = () => { h.cerrar(); abrirArticulo(a.id, cuarto); };
+                caja.appendChild(fila);
+            });
+        }
+        $('inv-buscar').oninput = (e) => { texto = norm(e.target.value.trim()); pintar(); };
+        $('inv-agregar').onclick = () => { h.cerrar(); formularioArticulo(cuarto); };
+        if ($('inv-bodega')) $('inv-bodega').onclick = () => { h.cerrar(); abrirInventario('bodega'); };
+        chips();
+        pintar();
+    }
+
+    function formularioArticulo(cuarto) {
+        const d = estado.inventario || {};
+        const h = hoja('Nuevo artículo · ' + nombreCuarto(cuarto), '');
+        h.capas.querySelector('.hoja').style.height = '92vh';
+        const cuerpo = h.capas.querySelector('.hoja-cuerpo');
+        const datos = { estado: 'bueno' };
+        cuerpo.innerHTML = '<button class="inv-volver" id="inv-volver" type="button">‹ Inventario</button><div id="inv-foto"></div>' +
+            '<div class="campo"><label>Nombre</label><input id="inv-nombre" maxlength="120" placeholder="Ej. Trípode"></div>' +
+            '<div class="campo"><label>Referencia / serie</label><input id="inv-ref" maxlength="160" placeholder="Marca, modelo o número de serie"></div>' +
+            '<div class="campo"><label>Categoría</label><select id="inv-cat">' +
+            (d.categorias || ['Equipos', 'Mobiliario', 'Implementos', 'Productos']).map((c) => '<option>' + esc(c) + '</option>').join('') + '</select></div>' +
+            '<div class="campo"><label>Estado</label><div id="inv-estado"></div></div>' +
+            '<div class="campo"><label>Observaciones</label><textarea id="inv-obs" maxlength="600" placeholder="Opcional"></textarea></div>' +
+            '<button class="boton-principal" id="inv-guardar" type="button">Guardar en ' + esc(nombreCuarto(cuarto)) + '</button>';
+        const foto = campoFotoUnica('Foto del artículo (obligatoria)');
+        $('inv-foto').appendChild(foto.caja);
+        $('inv-estado').appendChild(segmento('bueno', (v) => { datos.estado = v; }));
+        $('inv-volver').onclick = () => { h.cerrar(); abrirInventario(cuarto); };
+        $('inv-guardar').onclick = async () => {
+            if (!foto.archivo) { P.avisar('Toma la foto del artículo.', 'malo'); return; }
+            if (!$('inv-nombre').value.trim()) { P.avisar('Escribe el nombre.', 'malo'); return; }
+            const r = await enviarConBoton($('inv-guardar'), 'Guardar', async () => P.pedir(API_INV + '/articulo', 'POST', {
+                cuarto: cuarto, nombre: $('inv-nombre').value, referencia: $('inv-ref').value, categoria: $('inv-cat').value,
+                estado: datos.estado, observaciones: $('inv-obs').value, foto: await foto.subir() }));
+            if (r) { P.avisar(r.mensaje, 'bueno'); h.cerrar(); abrirInventario(cuarto); }
+        };
+    }
+
+    async function abrirArticulo(ident, cuarto) {
+        const h = hoja('Artículo', '<div class="cargando"><span class="girando">◌</span></div>');
+        h.capas.querySelector('.hoja').style.height = '92vh';
+        const cuerpo = h.capas.querySelector('.hoja-cuerpo');
+        let d;
+        try { d = await P.pedir(API_INV + '/articulo/' + ident); }
+        catch (error) { cuerpo.innerHTML = '<div class="vacio">' + esc(error.message) + '</div>'; return; }
+        const a = d.articulo;
+        h.capas.querySelector('.hoja-cabecera h3').textContent = a.nombre;
+        const fecha = (iso) => iso ? new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }) : '';
+        cuerpo.innerHTML = '<button class="inv-volver" id="inv-volver" type="button">‹ Inventario de ' + esc(nombreCuarto(cuarto)) + '</button>' +
+            '<img class="inv-foto-grande" id="inv-grande" alt="">' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px"><div><b style="font-size:16px">' +
+            esc(a.nombre) + '</b><div style="font-size:12.5px;color:var(--texto-tenue)">' +
+            esc([a.referencia && 'Ref. ' + a.referencia, a.categoria, a.cuarto_nombre].filter(Boolean).join(' · ')) + '</div></div>' + pildoraInv(a) + '</div>' +
+            (a.observaciones ? '<p style="font-size:13.5px;margin:8px 0 0">Obs.: ' + esc(a.observaciones) + '</p>' : '') +
+            (a.baja ? '<p style="font-size:13px;color:#fca5a5;margin:8px 0 0">Baja: ' + esc(a.baja.tipo || '') + ' · ' + esc(a.baja.observacion || '') +
+                ' · ' + esc(a.baja.por || '') + '</p>' : '') +
+            (a.activo ? '<div class="inv-acciones">' +
+                '<button type="button" class="inv-accion" data-a="actualizar">' + ico('editar') + 'Actualizar foto o estado</button>' +
+                '<button type="button" class="inv-accion" data-a="mover">' + ico('mover') + 'Mover a otro cuarto</button>' +
+                '<button type="button" class="inv-accion" data-a="reemplazar">' + ico('reemplazar') + 'Reemplazar</button>' +
+                '<button type="button" class="inv-accion roja" data-a="baja">' + ico('baja') + 'Dar de baja</button></div>' : '<div style="height:12px"></div>') +
+            '<div class="ck-cat">Movimientos</div><div class="inv-hist">' +
+            (d.movimientos.map((m) => '<div><b>' + esc(fecha(m.cuando)) + ' · ' + esc(m.detalle || m.tipo) + '</b><br>' +
+                esc(m.por || '') + (m.motivo ? ' · «' + esc(m.motivo) + '»' : '') + '</div>').join('') || '<div>Sin movimientos.</div>') + '</div>';
+        ponerMiniatura($('inv-grande'), a.foto);
+        $('inv-grande').onclick = () => verOriginal(a.foto);
+        $('inv-volver').onclick = () => { h.cerrar(); abrirInventario(cuarto); };
+        cuerpo.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { h.cerrar(); accionArticulo(b.dataset.a, a, cuarto); }; });
+    }
+
+    function accionArticulo(accion, a, cuarto) {
+        const d = estado.inventario || {};
+        const titulos = { actualizar: 'Actualizar', mover: 'Mover a otro cuarto', reemplazar: 'Reemplazar', baja: 'Dar de baja' };
+        const h = hoja(titulos[accion] + ' · ' + a.nombre, '');
+        h.capas.querySelector('.hoja').style.height = '92vh';
+        const cuerpo = h.capas.querySelector('.hoja-cuerpo');
+        const volver = () => { h.cerrar(); abrirArticulo(a.id, cuarto); };
+        const valores = { estado: a.estado };
+        let foto = null, html = '<button class="inv-volver" id="inv-volver" type="button">‹ ' + esc(a.nombre) + '</button>';
+        if (accion === 'actualizar') {
+            html += '<div id="inv-foto"></div><div class="campo"><label>Estado</label><div id="inv-estado"></div></div>' +
+                '<div class="campo"><label>Nombre</label><input id="inv-nombre" maxlength="120"></div>' +
+                '<div class="campo"><label>Referencia / serie</label><input id="inv-ref" maxlength="160"></div>' +
+                '<div class="campo"><label>Observaciones</label><textarea id="inv-obs" maxlength="600"></textarea></div>';
+        } else if (accion === 'mover') {
+            html += '<div class="campo"><label>Cuarto destino</label><select id="inv-destino">' +
+                (d.destinos || []).filter((x) => x.id !== a.cuarto).map((x) => '<option value="' + esc(x.id) + '">' + esc(x.nombre) + '</option>').join('') +
+                '</select></div><div class="campo"><label>Motivo (obligatorio)</label><textarea id="inv-motivo" maxlength="300"></textarea></div>';
+        } else if (accion === 'reemplazar') {
+            html += '<div id="inv-foto"></div><div class="campo"><label>Nombre del nuevo</label><input id="inv-nombre" maxlength="120"></div>' +
+                '<div class="campo"><label>Referencia del nuevo</label><input id="inv-ref" maxlength="160"></div>' +
+                '<div class="campo"><label>Estado del nuevo</label><div id="inv-estado"></div></div>' +
+                '<div class="campo"><label>El viejo</label><select id="inv-viejo"><option value="baja">Dar de baja</option><option value="bodega">Pasar a Bodega</option></select></div>' +
+                '<div class="campo"><label>Motivo (obligatorio)</label><textarea id="inv-motivo" maxlength="300"></textarea></div>';
+            valores.estado = 'bueno';
+        } else {
+            html += '<div class="campo"><label>Motivo</label><div class="inv-chips" id="inv-tipos">' +
+                (d.tipos_baja || ['Dañado', 'Perdido', 'Hurtado', 'Obsoleto']).map((t) => '<button type="button" class="inv-chip" data-t="' + esc(t) + '">' + esc(t) + '</button>').join('') +
+                '</div></div><div class="campo"><label>Observación (obligatoria)</label><textarea id="inv-obs" maxlength="600"></textarea></div><div id="inv-foto"></div>';
+        }
+        html += '<button class="' + (accion === 'baja' ? 'boton-peligro' : 'boton-principal') + '" id="inv-guardar" type="button">' + titulos[accion] + '</button>';
+        cuerpo.innerHTML = html;
+        $('inv-volver').onclick = volver;
+        if ($('inv-foto')) {
+            foto = campoFotoUnica(accion === 'actualizar' ? 'Foto nueva (opcional)' : accion === 'baja' ? 'Foto de evidencia (obligatoria)' : 'Foto del nuevo (obligatoria)');
+            $('inv-foto').appendChild(foto.caja);
+        }
+        if ($('inv-estado')) $('inv-estado').appendChild(segmento(valores.estado, (v) => { valores.estado = v; }));
+        if (accion === 'actualizar') { $('inv-nombre').value = a.nombre; $('inv-ref').value = a.referencia; $('inv-obs').value = a.observaciones; }
+        if (accion === 'reemplazar') $('inv-nombre').value = a.nombre;
+        if ($('inv-tipos')) $('inv-tipos').querySelectorAll('[data-t]').forEach((b) => {
+            b.onclick = () => { valores.tipo = b.dataset.t; $('inv-tipos').querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('activo', x === b)); };
+        });
+        $('inv-guardar').onclick = async () => {
+            const ruta = API_INV + '/articulo/' + a.id + '/' + accion;
+            const motivo = $('inv-motivo') ? $('inv-motivo').value.trim() : '';
+            if ((accion === 'mover' || accion === 'reemplazar') && !motivo) { P.avisar('Escribe el motivo.', 'malo'); return; }
+            if (accion === 'reemplazar' && !foto.archivo) { P.avisar('Toma la foto del nuevo.', 'malo'); return; }
+            if (accion === 'baja' && !valores.tipo) { P.avisar('Elige el motivo de la baja.', 'malo'); return; }
+            if (accion === 'baja' && !$('inv-obs').value.trim()) { P.avisar('Escribe la observación.', 'malo'); return; }
+            if (accion === 'baja' && !foto.archivo) { P.avisar('Toma la foto de evidencia.', 'malo'); return; }
+            const r = await enviarConBoton($('inv-guardar'), titulos[accion], async () => {
+                const idFoto = foto ? await foto.subir() : '';
+                if (accion === 'actualizar') return P.pedir(ruta, 'POST', { estado: valores.estado, nombre: $('inv-nombre').value,
+                    referencia: $('inv-ref').value, observaciones: $('inv-obs').value, foto: idFoto });
+                if (accion === 'mover') return P.pedir(ruta, 'POST', { destino: $('inv-destino').value, motivo: motivo });
+                if (accion === 'reemplazar') return P.pedir(ruta, 'POST', { nombre: $('inv-nombre').value, referencia: $('inv-ref').value,
+                    estado: valores.estado, foto: idFoto, viejo: $('inv-viejo').value, motivo: motivo });
+                return P.pedir(ruta, 'POST', { tipo: valores.tipo, observacion: $('inv-obs').value, foto: idFoto });
+            });
+            if (!r) return;
+            P.avisar(r.mensaje, 'bueno');
+            h.cerrar();
+            if (accion === 'actualizar') abrirArticulo(a.id, cuarto); else abrirInventario(cuarto);
+        };
     }
 
     async function cargar() {
