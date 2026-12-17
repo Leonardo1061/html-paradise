@@ -569,8 +569,8 @@ async function pintarEstadisticas(soloColores) {
 // =======================================================================
 // DÓLARES A MANO (Leonardo, 2026-12-13): toca el nombre de una página (no Stripchat) y
 // escribe lo de un día o el total de la semana. La api (ingresos_manuales.py) lo junta
-// con lo leído: lo del sistema manda y lo manual llena lo que falta. En Chaturbate la API
-// del día anterior reemplaza lo escrito. Solo estadísticas, nunca la nómina.
+// con lo leído y queda siempre el mayor (2026-12-17, también Chaturbate). Solo
+// estadísticas, nunca la nómina.
 // =======================================================================
 const SOLO_API_STATS = new Set(['stripchat']);
 const INICIALES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -613,7 +613,6 @@ function pintarEditorManual() {
     const e = editorManual, m = manualDe(e.pagina) || {}, dias = diasDeLaSemana();
     const valorDia = (iso) => (m.dias && m.dias[iso] != null ? Number(m.dias[iso]) : null);
     const actual = e.modo === 'dia' ? valorDia(e.dia) : (m.semana != null ? Number(m.semana) : null);
-    const esCb = e.pagina.toLowerCase() === 'chaturbate';
     caja.innerHTML =
         '<div class="em-cab"><b>' + escapar(e.pagina) + '</b><span>Escribe tus USD</span>' +
         '<button type="button" class="em-x" aria-label="Cerrar">✕</button></div>' +
@@ -626,8 +625,7 @@ function pintarEditorManual() {
         }).join('') + '</div>' : '') +
         '<label class="em-campo"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="' +
         (actual != null ? actual : '') + '"><span>USD</span></label>' +
-        '<p class="em-nota">' + (esCb && e.modo === 'dia' ? 'Los días anteriores a hoy los pone la API de Chaturbate. ' : '') +
-        'Si el sistema lee más de lo que escribes, se usa lo del sistema. No cambia tu pago.</p>' +
+        '<p class="em-nota">Siempre queda el mayor: lo que escribes o lo que lee el sistema. No cambia tu pago.</p>' +
         '<div class="em-acciones">' + (actual != null ? '<button type="button" class="em-borrar">Borrar</button>' : '') +
         '<button type="button" class="em-guardar">Guardar</button></div>';
     caja.classList.remove('oculto');
