@@ -569,8 +569,8 @@ async function pintarEstadisticas(soloColores) {
 // =======================================================================
 // DÓLARES A MANO (Leonardo, 2026-12-13): toca el nombre de una página (no Stripchat) y
 // escribe lo de un día o el total de la semana. La api (ingresos_manuales.py) lo junta
-// con lo leído y queda siempre el mayor (2026-12-17, también Chaturbate). Solo
-// estadísticas, nunca la nómina.
+// con lo leído y queda el mayor (2026-12-17). En Chaturbate por día solo cuenta hoy:
+// la API del día siguiente reescribe lo escrito. Solo estadísticas, nunca la nómina.
 // =======================================================================
 const SOLO_API_STATS = new Set(['stripchat']);
 const INICIALES = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -625,7 +625,9 @@ function pintarEditorManual() {
         }).join('') + '</div>' : '') +
         '<label class="em-campo"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00" value="' +
         (actual != null ? actual : '') + '"><span>USD</span></label>' +
-        '<p class="em-nota">Siempre queda el mayor: lo que escribes o lo que lee el sistema. No cambia tu pago.</p>' +
+        '<p class="em-nota">' + (e.pagina.toLowerCase() === 'chaturbate' && e.modo === 'dia'
+            ? 'Tu marca cuenta hoy; mañana la reemplaza el dato de la API de Chaturbate. '
+            : 'Siempre queda el mayor: lo que escribes o lo que lee el sistema. ') + 'No cambia tu pago.</p>' +
         '<div class="em-acciones">' + (actual != null ? '<button type="button" class="em-borrar">Borrar</button>' : '') +
         '<button type="button" class="em-guardar">Guardar</button></div>';
     caja.classList.remove('oculto');
