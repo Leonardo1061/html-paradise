@@ -154,6 +154,13 @@ button { font-family: inherit; cursor: pointer; }
 .stats .der { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; }
 .en-linea { display: flex; align-items: center; gap: 6px; color: var(--texto); white-space: nowrap; }
 .en-linea b { font-size: 14px; font-weight: 800; }
+.fila-linea { display: flex; align-items: center; gap: 6px; }
+.btn-actualizar-linea { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: none; border-radius: 10px;
+    background: transparent; color: var(--t-acento); cursor: pointer; flex: none; }
+.btn-actualizar-linea:hover { background: var(--t-acento-velo); }
+.btn-actualizar-linea:disabled { cursor: wait; opacity: .7; }
+.btn-actualizar-linea.girando svg { animation: girar-linea 1s linear infinite; }
+@keyframes girar-linea { to { transform: rotate(360deg); } }
 .rotulos span i { display: block; margin-top: 1px; font-size: 10px; font-weight: 800; font-style: italic; color: var(--texto); overflow: hidden; text-overflow: ellipsis; }
 .stats .nota { font-size: 12.5px; color: var(--tenue); margin-top: 8px; }
 /* El nombre de la página como botón sutil (2026-12-13): borde suave, toca para escribir USD. */
@@ -375,7 +382,12 @@ button { font-family: inherit; cursor: pointer; }
             <!-- Arriba a la derecha (2026-12-12, Leonardo, según su imagen): tiempo en línea
                  de la semana que contó la app de Modelos y, debajo, el % frente a la anterior. -->
             <div class="der">
+                <!-- Actualizar (2026-12-17): captura de Stripchat (barras) o Streamate (total de la semana). -->
+                <div class="fila-linea">
                 <div class="en-linea oculto" id="stats-linea" title="Tiempo en línea esta semana (app de Modelos)"><svg class="ico" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><b></b></div>
+                <button type="button" class="btn-actualizar-linea" id="stats-actualizar" title="Actualizar el tiempo en línea con una captura de Stripchat o Streamate" aria-label="Actualizar tiempo en línea con una captura"><svg class="ico" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
+                <input type="file" id="stats-captura" accept="image/*" hidden>
+                </div>
                 <span class="var oculto" id="stats-var"></span>
             </div>
         </div>

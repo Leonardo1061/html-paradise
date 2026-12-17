@@ -518,8 +518,7 @@ async function pintarEstadisticas(soloColores) {
     const seg = statsDatos.hoy ? statsDatos.hoy.segundos_en_linea_semana : null;
     const linea = $('stats-linea');
     if (seg != null) {
-        const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
-        linea.querySelector('b').textContent = h + ' h ' + String(m).padStart(2, '0') + ' min';
+        linea.querySelector('b').textContent = horasTexto(seg);
         linea.classList.remove('oculto');
     } else linea.classList.add('oculto');
     // El % solo con las páginas que tienen las dos semanas: así no sube o baja por una página sin lectura.
@@ -664,6 +663,70 @@ async function guardarManual(valor) {
     await pintarEstadisticas();
     if (editorManual) pintarEditorManual();
 }
+
+// =======================================================================
+// ACTUALIZAR EL TIEMPO EN LÍNEA CON UNA CAPTURA (Leonardo, 2026-12-17): la de barras de
+// Stripchat (fondo azul, striphours.com) o la de Streamate (fondo blanco, total de la
+// semana). La api (tiempo_capturas.py) la lee con Claude y deja el mayor por día. La
+// imagen se achica aquí (máx. 1600 px, JPEG) para que suba rápido.
+// =======================================================================
+function achicarImagen(archivo) {
+    return new Promise((resolver, rechazar) => {
+        const url = URL.createObjectURL(archivo);
+        const img = new Image();
+        img.onload = () => {
+            const escala = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+            const lienzo = document.createElement('canvas');
+            lienzo.width = Math.round(img.naturalWidth * escala);
+            lienzo.height = Math.round(img.naturalHeight * escala);
+            const ctx = lienzo.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+            ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+            URL.revokeObjectURL(url);
+            resolver(lienzo.toDataURL('image/jpeg', 0.92).split(',')[1]);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); rechazar(new Error('No se pudo abrir la imagen.')); };
+        img.src = url;
+    });
+}
+
+function horasTexto(seg) {
+    const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
+    return h + ' h ' + String(m).padStart(2, '0') + ' min';
+}
+
+async function subirCapturaTiempo(archivo) {
+    const boton = $('stats-actualizar');
+    if (!archivo || boton.disabled) return;
+    if (!/^image\//.test(archivo.type)) { avisar('Sube una imagen (captura de pantalla).', 'malo'); return; }
+    boton.disabled = true;
+    boton.classList.add('girando');
+    avisar('Leyendo tu captura… espera unos segundos.');
+    try {
+        const imagen = await achicarImagen(archivo);
+        const r = await pedir('/api/tiempo-en-linea/captura', 'POST', { imagen: imagen, tipo: 'image/jpeg' });
+        const l = r.lectura || {};
+        const leido = l.dias ? Object.values(l.dias).reduce((n, s) => n + s, 0) : (l.semana || 0);
+        avisar('Listo: ' + (l.plataforma || 'la captura') + ' marca ' + horasTexto(leido) +
+            ' esta semana. Tu tiempo en línea: ' + horasTexto(r.segundos_en_linea_semana || 0) + '.', 'bueno');
+        try { localStorage.removeItem(CLAVE_STATS); } catch (err) { /* nada */ }
+        statsDatos = null;
+        await pintarEstadisticas();
+    } catch (error) {
+        avisar(error.message || 'No se pudo leer la captura.', 'malo');
+    } finally {
+        boton.disabled = false;
+        boton.classList.remove('girando');
+    }
+}
+
+$('stats-actualizar').addEventListener('click', () => $('stats-captura').click());
+$('stats-captura').addEventListener('change', (e) => {
+    const archivo = e.target.files && e.target.files[0];
+    e.target.value = '';
+    subirCapturaTiempo(archivo);
+});
 
 // =======================================================================
 // NOVEDADES: noticias ancladas + capacitaciones y reuniones
