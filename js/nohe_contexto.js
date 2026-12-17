@@ -49,7 +49,7 @@ function abrir() {
             '<button type="button" data-p="' + p[0] + '" class="' + (i === 0 ? 'activo' : '') + '">' + p[1] + '</button>').join('') +
         '  </div>' +
         '  <input class="nc-titulo" type="text" maxlength="120" placeholder="Título (opcional), ej.: Fiesta de diciembre">' +
-        '  <textarea class="nc-texto" rows="7" maxlength="6000" placeholder="Ej.: Desde enero el pago mínimo sube a $120.000."></textarea>' +
+        '  <textarea class="nc-texto" rows="7" maxlength="10000" placeholder="Ej.: Desde enero el pago mínimo sube a $120.000."></textarea>' +
         '  <div class="nc-acciones">' +
         '    <button type="button" class="nc-dictar">🎤 Dictar</button>' +
         '    <button type="button" class="nc-adjuntar" title="PDF, TXT, Word (.docx) o imagen (JPG, PNG, WEBP)">📎 Adjuntar</button>' +
