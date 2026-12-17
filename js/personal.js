@@ -504,6 +504,7 @@ async function revisarTareas(forzar) {
         campana.respuestas = datos.respuestas || [];
         avisarNoRealizadas(datos.no_realizadas);
         avisarCumpleanos(datos.cumpleanos);
+        avisarPsicologia(datos.psicologia);
         const presentacionesAntes = new Set((campana.presentaciones || []).map((p) => p.cedula));
         campana.presentaciones = datos.presentaciones || [];
         const nuevasModelos = campana.presentaciones.filter((p) => !presentacionesAntes.has(p.cedula));
@@ -658,6 +659,54 @@ function avisarCumpleanos(lista) {
         e.target.disabled = true;
         try {
             await pedir('/api/personal/cumpleanos/entendido', 'POST', { ids: lista.map((a) => a.id) });
+            capa.remove();
+        } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+    };
+}
+
+/* 🧠 Lo que Psicología escribió o editó en la Bitácora (api/avisos_psicologia.py): solo
+ * al CEO. «Leer observación» la despliega; «Abrir bitácora» lleva a la de esa modelo;
+ * «Marcar como leído» lo cierra también en la Admin; «Más tarde», solo por ahora. */
+const psicologiaPospuestos = new Set();
+function avisarPsicologia(lista) {
+    lista = (lista || []).filter((a) => !psicologiaPospuestos.has(a.id));
+    if (!lista.length || document.querySelector('.aviso-psicologia')) return;
+    const capa = document.createElement('div');
+    capa.className = 'aviso-cumpleanos aviso-psicologia';
+    const hora = (iso) => {
+        const d = new Date(iso);
+        return isNaN(d) ? '' : d.toLocaleString('es-CO', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    };
+    capa.innerHTML = '<div class="caja-cumpleanos" role="alertdialog" aria-live="assertive">' +
+        '<div class="icono-cumpleanos">🧠</div>' +
+        '<h2>PSICOLOGÍA ACTUALIZÓ LA BITÁCORA</h2>' +
+        '<ul>' + lista.map((a, i) => '<li><b>' + escapar(a.nombre_modelo) + '</b><span>' +
+            escapar(a.por) + ' ' + escapar(a.accion === 'hoja de vida' ? 'editó la hoja de vida' :
+                a.accion + ' «' + (a.titulo || 'registro') + '»') +
+            (a.fecha ? ' · del ' + escapar(a.fecha) : '') + (a.cuando ? ' · ' + escapar(hora(a.cuando)) : '') +
+            '</span><div class="ps-botones"><button class="boton-secundario ps-leer" data-i="' + i +
+            '">Leer observación</button><a class="boton-secundario" href="personal_bitacora.html?modelo=' +
+            encodeURIComponent(a.cedula) + '">Abrir bitácora ›</a></div>' +
+            '<div class="ps-texto oculto">' + escapar(a.texto || 'Sin texto (solo evidencia adjunta).') + '</div></li>').join('') +
+        '</ul><button class="boton-principal entendido">Marcar como leído</button>' +
+        '<button class="boton-secundario ps-luego">Más tarde</button></div>';
+    document.body.appendChild(capa);
+    pitar();
+    capa.querySelectorAll('.ps-leer').forEach((b) => {
+        b.onclick = () => {
+            const caja = b.closest('li').querySelector('.ps-texto');
+            caja.classList.toggle('oculto');
+            b.textContent = caja.classList.contains('oculto') ? 'Leer observación' : 'Ocultar';
+        };
+    });
+    capa.querySelector('.ps-luego').onclick = () => {
+        lista.forEach((a) => psicologiaPospuestos.add(a.id));
+        capa.remove();
+    };
+    capa.querySelector('.entendido').onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+            await pedir('/api/personal/psicologia/leidos', 'POST', { ids: lista.map((a) => a.id) });
             capa.remove();
         } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
     };

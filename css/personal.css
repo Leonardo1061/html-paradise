@@ -673,6 +673,14 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
 .caja-cumpleanos li b { font-size: 17px; }
 .caja-cumpleanos li span { font-size: 12px; color: var(--tenue); }
 .caja-cumpleanos .entendido { width: 100%; }
+/* 🧠 Avisos de Psicología para el CEO (2026-12-17): la misma caja del cumpleaños. */
+.aviso-psicologia .ps-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.aviso-psicologia .ps-botones .boton-secundario { padding: 6px 12px; font-size: 13px; text-decoration: none; }
+.aviso-psicologia .ps-texto {
+    margin-top: 8px; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, .35);
+    white-space: pre-wrap; font-size: 14px; line-height: 1.45; max-height: 40vh; overflow-y: auto;
+}
+.aviso-psicologia .ps-luego { width: 100%; margin-top: 8px; }
 
 /* ⏳ Solicitar más plazo (2026-12-05) */
 .boton-plazo { width: 100%; margin-bottom: 10px; }
