@@ -681,6 +681,14 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
     white-space: pre-wrap; font-size: 14px; line-height: 1.45; max-height: 40vh; overflow-y: auto;
 }
 .aviso-psicologia .ps-luego { width: 100%; margin-top: 8px; }
+/* 💤 Modelos sin actividad más de 15 días (2026-12-18, solo el CEO): la misma caja. */
+.aviso-inactivas .in-intro { margin: -4px 0 14px; color: var(--tenue); font-size: 14px; }
+.aviso-inactivas li b { display: flex; justify-content: space-between; gap: 8px; }
+.aviso-inactivas .in-dias { font-style: normal; color: var(--oro); font-size: 14px; white-space: nowrap; }
+.aviso-inactivas .in-nota {
+    width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 10px; border-radius: 10px; resize: vertical;
+    background: rgba(0, 0, 0, .35); color: var(--texto); border: 1px solid rgba(212, 175, 55, .35); font: inherit;
+}
 
 /* ⏳ Solicitar más plazo (2026-12-05) */
 .boton-plazo { width: 100%; margin-bottom: 10px; }

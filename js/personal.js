@@ -505,6 +505,7 @@ async function revisarTareas(forzar) {
         avisarNoRealizadas(datos.no_realizadas);
         avisarCumpleanos(datos.cumpleanos);
         avisarPsicologia(datos.psicologia);
+        avisarInactivas(datos.inactivas);
         const presentacionesAntes = new Set((campana.presentaciones || []).map((p) => p.cedula));
         campana.presentaciones = datos.presentaciones || [];
         const nuevasModelos = campana.presentaciones.filter((p) => !presentacionesAntes.has(p.cedula));
@@ -710,6 +711,68 @@ function avisarPsicologia(lista) {
             capa.remove();
         } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
     };
+}
+
+/* 💤 Modelos activas con más de 15 días sin trabajar (api/inactividad_modelos.py): solo
+ * al CEO, con sus datos para contactarla. «Ya la revisé» (con nota opcional) la quita aquí
+ * y en la Admin hasta que vuelva a trabajar (o 15 días después si sigue igual);
+ * «Más tarde», solo por ahora. */
+const inactivasPospuestas = new Set();
+function avisarInactivas(lista) {
+    lista = (lista || []).filter((a) => !inactivasPospuestas.has(a.cedula));
+    if (!lista.length || document.querySelector('.aviso-inactivas')) return;
+    const capa = document.createElement('div');
+    capa.className = 'aviso-cumpleanos aviso-psicologia aviso-inactivas';
+    const dia = (iso) => {
+        const d = new Date(iso + 'T12:00:00');
+        return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+    };
+    capa.innerHTML = '<div class="caja-cumpleanos" role="alertdialog" aria-live="assertive">' +
+        '<div class="icono-cumpleanos">💤</div>' +
+        '<h2>MODELOS SIN ACTIVIDAD</h2>' +
+        '<p class="in-intro">' + (lista.length === 1 ? 'Esta modelo activa lleva' : 'Estas ' + lista.length +
+            ' modelos activas llevan') + ' más de 15 días sin trabajar. ' +
+            (lista.length === 1 ? 'Contáctala' : 'Contáctalas') + ' y revisa qué pasó.</p>' +
+        '<ul>' + lista.map((a) => '<li data-cedula="' + escapar(a.cedula) + '"><b>' + escapar(a.nombre) +
+            ' <em class="in-dias">' + escapar(a.dias) + ' días</em></b><span>' +
+            escapar(a.jornada || 'sin jornada') + ' · CC ' + escapar(a.cedula) +
+            (a.creada ? ' · en el estudio desde ' + escapar(dia(a.creada)) : '') + '</span><span>' +
+            (a.ultima_actividad ? 'Última actividad: ' + escapar(dia(a.ultima_actividad)) + ' · ' : '') +
+            escapar(a.detalle) + '</span><span>' +
+            (a.celular ? '📱 ' + escapar(a.celular) : '📱 sin celular') +
+            (a.correo ? ' · ✉️ ' + escapar(a.correo) : '') + '</span>' +
+            '<div class="ps-botones">' +
+            (a.whatsapp ? '<a class="boton-secundario" target="_blank" rel="noopener" href="' + escapar(a.whatsapp) +
+                '">WhatsApp</a>' : '') +
+            (a.celular ? '<a class="boton-secundario" href="tel:' + escapar(a.celular.replace(/[^\d+]/g, '')) +
+                '">Llamar</a>' : '') +
+            '<button class="boton-secundario in-revisada">Ya la revisé</button></div></li>').join('') + '</ul>' +
+        '<textarea class="in-nota" rows="2" maxlength="1000" placeholder="Nota opcional: qué pasó con ella"></textarea>' +
+        '<button class="boton-principal entendido">' + (lista.length === 1 ? 'Ya la revisé' : 'Ya las revisé todas') +
+        '</button><button class="boton-secundario ps-luego">Más tarde</button></div>';
+    document.body.appendChild(capa);
+    pitar();
+    const nota = capa.querySelector('.in-nota');
+    const enviar = async (cedulas, boton) => {
+        boton.disabled = true;
+        try {
+            await pedir('/api/personal/inactividad/revisada', 'POST', { cedulas, nota: nota.value });
+            cedulas.forEach((c) => {
+                const fila = capa.querySelector('li[data-cedula="' + CSS.escape(c) + '"]');
+                if (fila) fila.remove();
+            });
+            if (!capa.querySelector('li')) capa.remove();
+        } catch (error) { avisar(error.message, 'malo'); boton.disabled = false; }
+    };
+    capa.querySelectorAll('.in-revisada').forEach((b) => {
+        b.onclick = () => enviar([b.closest('li').dataset.cedula], b);
+    });
+    capa.querySelector('.ps-luego').onclick = () => {
+        lista.forEach((a) => inactivasPospuestas.add(a.cedula));
+        capa.remove();
+    };
+    capa.querySelector('.entendido').onclick = (e) =>
+        enviar([...capa.querySelectorAll('li')].map((li) => li.dataset.cedula), e.target);
 }
 
 function tarjetaTarea(t, recibida, alCambiar) {
