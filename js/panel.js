@@ -702,7 +702,7 @@ async function subirCapturaTiempo(archivo) {
     if (!/^image\//.test(archivo.type)) { avisar('Sube una imagen (captura de pantalla).', 'malo'); return; }
     boton.disabled = true;
     boton.classList.add('girando');
-    avisar('Leyendo tu captura… espera unos segundos.');
+    avisar('Leyendo tus horas… espera unos segundos.');
     try {
         const imagen = await achicarImagen(archivo);
         const r = await pedir('/api/tiempo-en-linea/captura', 'POST', { imagen: imagen, tipo: 'image/jpeg' });
@@ -832,8 +832,8 @@ function abrirHojaTiempo() {
         '<button class="x" aria-label="Cerrar">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>' +
         (nicks.length
             ? '<div class="ayuda">' + (automatica
-                ? 'Cuando se vean las <b>barras amarillas</b> de tus horas, toca <b>Tomar captura</b>. Chrome te preguntará si compartes esta pestaña: elige <b>Compartir</b> y se lee sola.'
-                : 'Cuando se vean las <b>barras amarillas</b> de tus horas, toma un pantallazo donde se vean las fechas y súbelo aquí abajo.') +
+                ? 'Cuando se vean las <b>barras amarillas</b> de tus horas, toca <b>Leer horas</b>: Claude las lee y las actualiza. Chrome te preguntará si compartes esta pestaña: elige <b>Compartir</b>.'
+                : 'Cuando se vean las <b>barras amarillas</b> de tus horas, toma un pantallazo donde se vean las fechas y toca <b>Leer horas</b> para elegirlo.') +
               ' Si no las ves, desliza dentro del recuadro.</div>' +
               (nicks.length > 1 ? '<div class="tabs">' + nicks.map((n, i) => '<button data-n="' + i + '"' + (i ? '' : ' class="on"') + '>' + escapar(n) + '</button>').join('') + '</div>' : '') +
               '<div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager" style="height:' + ALTO_MARCO + 'px"></iframe></div>' +
@@ -841,7 +841,7 @@ function abrirHojaTiempo() {
             : '<div class="ayuda">No tienes un nick de Stripchat en Plataformas. Pídele a tu monitor que lo agregue para ver aquí tus horas.</div>') +
         '<div class="ayuda">Para <b>Streamate</b>, sube la captura de «Horario de transmisión de esta semana»' +
         (automatica ? ' con <button type="button" class="subir-archivo">subir una imagen</button>' : '') + '.</div>' +
-        '<div class="acciones"><button class="guardar subir">' + (automatica ? '📷 Tomar captura' : '📷 Subir captura') + '</button></div></div>';
+        '<div class="acciones"><button class="guardar subir">' + '📊 Leer horas' + '</button></div></div>';
     document.body.appendChild(capa);
 
     const caja = capa.querySelector('.marco-sh');
