@@ -308,6 +308,13 @@ button { font-family: inherit; cursor: pointer; }
 .hp .restablecer { border: 1px solid #D8C8B7; background: transparent; color: #2B211E; }
 .hp .guardar { flex: 1.6 !important; border: 0; background: #2B211E; color: #F6F1EA; font-weight: 800 !important; }
 .hp .nota { font-size: 11.5px; color: #7A685C; margin-top: 10px; line-height: 1.45; }
+/* hoja ⟳ Tiempo en línea: su página de Striphours dentro (2026-12-18) */
+.hoja-tiempo .tabs { flex-wrap: wrap; }
+.hoja-tiempo .marco-sh { margin-top: 12px; height: 52vh; border-radius: 18px; overflow: hidden; background: #1d1640; }
+.hoja-tiempo .marco-sh iframe { width: 100%; height: 100%; border: 0; display: block; }
+.hoja-tiempo .acciones { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); background: #F6F1EA; padding: 10px 0 12px; margin-top: 10px; }
+.hoja-tiempo .otra-pestana { display: block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #A8602F; text-align: center; }
+@media (min-width: 760px) { .hp.hoja-tiempo { width: 760px; } }
 
 .sugerencia-clave {
     background: var(--t-tarjeta); box-shadow: var(--t-sombra); border-radius: 18px; padding: 13px 15px;
@@ -385,7 +392,7 @@ button { font-family: inherit; cursor: pointer; }
                 <!-- Actualizar (2026-12-17): captura de Stripchat (barras) o Streamate (total de la semana). -->
                 <div class="fila-linea">
                 <div class="en-linea oculto" id="stats-linea" title="Tiempo en línea esta semana (app de Modelos)"><svg class="ico" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg><b></b></div>
-                <button type="button" class="btn-actualizar-linea" id="stats-actualizar" title="Actualizar el tiempo en línea con una captura de Stripchat o Streamate" aria-label="Actualizar tiempo en línea con una captura"><svg class="ico" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
+                <button type="button" class="btn-actualizar-linea" id="stats-actualizar" title="Actualizar el tiempo en línea: abre tus horas de Striphours y sube la captura" aria-label="Actualizar tiempo en línea con una captura"><svg class="ico" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></button>
                 <input type="file" id="stats-captura" accept="image/*" hidden>
                 </div>
                 <span class="var oculto" id="stats-var"></span>

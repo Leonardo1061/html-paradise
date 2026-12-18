@@ -721,7 +721,83 @@ async function subirCapturaTiempo(archivo) {
     }
 }
 
-$('stats-actualizar').addEventListener('click', () => $('stats-captura').click());
+// =======================================================================
+// ⟳ ABRE SU PÁGINA DE STRIPHOURS (Leonardo, 2026-12-18): en vez de buscarla, la hoja
+// muestra striphours.com/user/<nick>.html (sus nicks de Stripchat, de /api/nomina/mio)
+// dentro de la web. La web no puede fotografiar otra página (el navegador no lo deja):
+// la modelo hace el pantallazo y lo sube, o en el PC lo pega con Ctrl+V. Striphours no
+// prohíbe que lo abran dentro de otra página (sin X-Frame-Options ni CSP, revisado el
+// 2026-12-17); si algún día lo prohíbe, queda «Abrir en otra pestaña».
+// Streamate pide iniciar sesión: ahí solo se sube la captura, como antes.
+// =======================================================================
+function nicksStripchat() {
+    const vistos = new Set(), nicks = [];
+    const paginas = (statsDatos && statsDatos.mio && statsDatos.mio.paginas) || [];
+    paginas.forEach((f) => {
+        const nick = String(f.nick || '').trim();
+        if (!nick || String(f.plataforma || f.pagina || '').toLowerCase().indexOf('stripchat') < 0) return;
+        if (vistos.has(nick.toLowerCase())) return;
+        vistos.add(nick.toLowerCase());
+        nicks.push(nick);
+    });
+    return nicks;
+}
+
+function urlStriphours(nick) {
+    return 'https://www.striphours.com/user/' + encodeURIComponent(nick.toLowerCase()) + '.html';
+}
+
+function abrirHojaTiempo() {
+    if ($('stats-actualizar').disabled) return;
+    const nicks = nicksStripchat();
+    const capa = document.createElement('div');
+    capa.innerHTML = '<div class="hp-velo"></div><div class="hp hoja-tiempo" role="dialog" aria-label="Actualizar tiempo en línea">' +
+        '<div class="asa"></div><div class="cab"><h3>Tiempo en línea</h3>' +
+        '<button class="x" aria-label="Cerrar">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>' +
+        (nicks.length
+            ? '<div class="ayuda">Espera a que salgan las <b>barras amarillas</b> de tus horas, toma un pantallazo donde se vean las fechas y súbelo aquí abajo.' +
+              ' En el computador: <b>Windows + Shift + S</b> y luego <b>Ctrl + V</b> en esta ventana.</div>' +
+              (nicks.length > 1 ? '<div class="tabs">' + nicks.map((n, i) => '<button data-n="' + i + '"' + (i ? '' : ' class="on"') + '>' + escapar(n) + '</button>').join('') + '</div>' : '') +
+              '<div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager"></iframe></div>' +
+              '<a class="otra-pestana" target="_blank" rel="noopener noreferrer">¿No carga? Ábrela en otra pestaña ↗</a>'
+            : '<div class="ayuda">No tienes un nick de Stripchat en Plataformas. Pídele a tu monitor que lo agregue para ver aquí tus horas.</div>') +
+        '<div class="ayuda">Para <b>Streamate</b>, sube la captura de «Horario de transmisión de esta semana».</div>' +
+        '<div class="acciones"><button class="guardar subir">📷 Subir captura</button></div></div>';
+    document.body.appendChild(capa);
+
+    const marco = capa.querySelector('iframe');
+    const enlace = capa.querySelector('.otra-pestana');
+    function mostrar(i) {
+        if (!marco) return;
+        marco.src = urlStriphours(nicks[i]);
+        enlace.href = marco.src;
+        capa.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === i));
+    }
+    capa.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => mostrar(Number(b.dataset.n)); });
+    if (nicks.length) mostrar(0);
+
+    function cerrar() {
+        capa.remove();
+        document.removeEventListener('keydown', tecla);
+        document.removeEventListener('paste', pegar);
+    }
+    const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+    // Ctrl+V con el pantallazo en el portapapeles (Windows + Shift + S).
+    const pegar = (e) => {
+        const item = Array.from((e.clipboardData && e.clipboardData.items) || []).find((x) => /^image\//.test(x.type));
+        if (!item) return;
+        e.preventDefault();
+        cerrar();
+        subirCapturaTiempo(item.getAsFile());
+    };
+    document.addEventListener('keydown', tecla);
+    document.addEventListener('paste', pegar);
+    capa.querySelector('.hp-velo').onclick = cerrar;
+    capa.querySelector('.x').onclick = cerrar;
+    capa.querySelector('.subir').onclick = () => { cerrar(); $('stats-captura').click(); };
+}
+
+$('stats-actualizar').addEventListener('click', abrirHojaTiempo);
 $('stats-captura').addEventListener('change', (e) => {
     const archivo = e.target.files && e.target.files[0];
     e.target.value = '';
