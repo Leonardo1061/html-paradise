@@ -696,29 +696,32 @@ function horasTexto(seg) {
     return h + ' h ' + String(m).padStart(2, '0') + ' min';
 }
 
-async function subirCapturaTiempo(archivo) {
+async function subirCapturaTiempo(archivo, enHoja) {
     const boton = $('stats-actualizar');
-    if (!archivo || boton.disabled) return;
-    if (!/^image\//.test(archivo.type)) { avisar('Sube una imagen (captura de pantalla).', 'malo'); return; }
+    if (!archivo || boton.disabled) return false;
+    if (!/^image\//.test(archivo.type)) { avisar('Sube una imagen (captura de pantalla).', 'malo'); return false; }
     boton.disabled = true;
     boton.classList.add('girando');
-    avisar('Leyendo tus horas… espera unos segundos.');
+    if (!enHoja) avisar('Leyendo tus horas… espera unos segundos.');
+    let ok = false;
     try {
         const imagen = await achicarImagen(archivo);
         const r = await pedir('/api/tiempo-en-linea/captura', 'POST', { imagen: imagen, tipo: 'image/jpeg' });
         const l = r.lectura || {};
         const leido = l.dias ? Object.values(l.dias).reduce((n, s) => n + s, 0) : (l.semana || 0);
-        avisar('Listo: ' + (l.plataforma || 'la captura') + ' marca ' + horasTexto(leido) +
+        ok = true;
+        avisar('Listo: Striphours marca ' + horasTexto(leido) +
             ' esta semana. Tu tiempo en línea: ' + horasTexto(r.segundos_en_linea_semana || 0) + '.', 'bueno');
         try { localStorage.removeItem(CLAVE_STATS); } catch (err) { /* nada */ }
         statsDatos = null;
         await pintarEstadisticas();
     } catch (error) {
-        avisar(error.message || 'No se pudo leer la captura.', 'malo');
+        avisar(error.message || 'No se pudo leer las horas.', 'malo');
     } finally {
         boton.disabled = false;
         boton.classList.remove('girando');
     }
+    return ok;
 }
 
 // =======================================================================
@@ -728,7 +731,9 @@ async function subirCapturaTiempo(archivo) {
 // la modelo hace el pantallazo y lo sube, o en el PC lo pega con Ctrl+V. Striphours no
 // prohíbe que lo abran dentro de otra página (sin X-Frame-Options ni CSP, revisado el
 // 2026-12-17); si algún día lo prohíbe, queda «Abrir en otra pestaña».
-// Streamate pide iniciar sesión: ahí solo se sube la captura, como antes.
+// SOLO STRIPHOURS (Leonardo, 2026-12-18): ya no se leen horas de Streamate ni se sube
+// nada de la galería; «Leer horas» fotografía el recuadro, muestra «Leyendo…» en la
+// hoja y al terminar la cierra y repinta Estadísticas.
 // =======================================================================
 function nicksStripchat() {
     const vistos = new Set(), nicks = [];
@@ -825,23 +830,23 @@ async function capturarCaja(caja) {
 function abrirHojaTiempo() {
     if ($('stats-actualizar').disabled) return;
     const nicks = nicksStripchat();
-    const automatica = nicks.length && puedeCapturarPestana();
+    const automatica = !!nicks.length && puedeCapturarPestana();
     const capa = document.createElement('div');
     capa.innerHTML = '<div class="hp-velo"></div><div class="hp hoja-tiempo" role="dialog" aria-label="Actualizar tiempo en línea">' +
         '<div class="asa"></div><div class="cab"><h3>Tiempo en línea</h3>' +
         '<button class="x" aria-label="Cerrar">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>' +
         (nicks.length
             ? '<div class="ayuda">' + (automatica
-                ? 'Cuando se vean las <b>barras amarillas</b> de tus horas, toca <b>Leer horas</b>: Claude las lee y las actualiza. Chrome te preguntará si compartes esta pestaña: elige <b>Compartir</b>.'
-                : 'Cuando se vean las <b>barras amarillas</b> de tus horas, toma un pantallazo donde se vean las fechas y toca <b>Leer horas</b> para elegirlo.') +
-              ' Si no las ves, desliza dentro del recuadro.</div>' +
+                ? 'Cuando se vean las <b>barras amarillas</b> de tus horas, toca <b>Leer horas</b>: Claude las lee y las actualiza. Chrome te preguntará si compartes esta pestaña: elige <b>Compartir</b>.' +
+                  ' Si no ves las barras, desliza dentro del recuadro.'
+                : 'Aquí puedes ver tus horas. Para <b>Leer horas</b> y actualizarlas, abre esta página en el <b>computador</b> (Chrome o Edge): el celular no deja tomar la imagen.') +
+              '</div>' +
               (nicks.length > 1 ? '<div class="tabs">' + nicks.map((n, i) => '<button data-n="' + i + '"' + (i ? '' : ' class="on"') + '>' + escapar(n) + '</button>').join('') + '</div>' : '') +
-              '<div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager" style="height:' + ALTO_MARCO + 'px"></iframe></div>' +
+              '<div class="marco-env"><div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager" style="height:' + ALTO_MARCO + 'px"></iframe></div>' +
+              '<div class="leyendo oculto"><span>Leyendo…</span></div></div>' +
               '<a class="otra-pestana" target="_blank" rel="noopener noreferrer">¿No carga? Ábrela en otra pestaña ↗</a>'
             : '<div class="ayuda">No tienes un nick de Stripchat en Plataformas. Pídele a tu monitor que lo agregue para ver aquí tus horas.</div>') +
-        '<div class="ayuda">Para <b>Streamate</b>, sube la captura de «Horario de transmisión de esta semana»' +
-        (automatica ? ' con <button type="button" class="subir-archivo">subir una imagen</button>' : '') + '.</div>' +
-        '<div class="acciones"><button class="guardar subir">' + '📊 Leer horas' + '</button></div></div>';
+        '<div class="acciones"><button class="guardar subir"' + (automatica ? '' : ' disabled') + '>📊 Leer horas</button></div></div>';
     document.body.appendChild(capa);
 
     const caja = capa.querySelector('.marco-sh');
@@ -876,38 +881,31 @@ function abrirHojaTiempo() {
     function cerrar() {
         capa.remove();
         document.removeEventListener('keydown', tecla);
-        document.removeEventListener('paste', pegar);
     }
-    const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
-    // Ctrl+V con un pantallazo en el portapapeles (Windows + Shift + S) sigue sirviendo.
-    const pegar = (e) => {
-        const item = Array.from((e.clipboardData && e.clipboardData.items) || []).find((x) => /^image\//.test(x.type));
-        if (!item) return;
-        e.preventDefault();
-        cerrar();
-        subirCapturaTiempo(item.getAsFile());
-    };
+    let leyendo = false;
+    const tecla = (e) => { if (e.key === 'Escape' && !leyendo) cerrar(); };
     document.addEventListener('keydown', tecla);
-    document.addEventListener('paste', pegar);
-    capa.querySelector('.hp-velo').onclick = cerrar;
-    capa.querySelector('.x').onclick = cerrar;
-    const archivo = capa.querySelector('.subir-archivo');
-    if (archivo) archivo.onclick = () => { cerrar(); $('stats-captura').click(); };
+    capa.querySelector('.hp-velo').onclick = () => { if (!leyendo) cerrar(); };
+    capa.querySelector('.x').onclick = () => { if (!leyendo) cerrar(); };
     const boton = capa.querySelector('.subir');
+    const letrero = capa.querySelector('.leyendo');
     boton.onclick = async () => {
-        if (!automatica) { cerrar(); $('stats-captura').click(); return; }
+        if (!automatica || leyendo) return;
         boton.disabled = true;
+        let imagen;
         try {
-            const imagen = await capturarCaja(caja);
-            cerrar();
-            subirCapturaTiempo(imagen);
+            imagen = await capturarCaja(caja);
         } catch (error) {
             boton.disabled = false;
-            if (error && error.name === 'NotAllowedError') return;   // dijo «Cancelar»
-            cerrar();
-            avisar('No se pudo tomar la captura aquí. Sube el pantallazo a mano.', 'malo');
-            $('stats-captura').click();
+            if (!(error && error.name === 'NotAllowedError')) avisar('No se pudo tomar la imagen de tus horas. Inténtalo otra vez.', 'malo');
+            return;   // «Cancelar» en el aviso de Chrome: la hoja sigue abierta
         }
+        leyendo = true;
+        boton.textContent = 'Leyendo…';
+        letrero.classList.remove('oculto');
+        await subirCapturaTiempo(imagen, true);
+        leyendo = false;
+        cerrar();
     };
 }
 
