@@ -731,8 +731,8 @@ async function subirCapturaTiempo(archivo, enHoja) {
 // la modelo hace el pantallazo y lo sube, o en el PC lo pega con Ctrl+V. Striphours no
 // prohíbe que lo abran dentro de otra página (sin X-Frame-Options ni CSP, revisado el
 // 2026-12-17); si algún día lo prohíbe, queda «Abrir en otra pestaña».
-// SOLO STRIPHOURS (Leonardo, 2026-12-18): ya no se leen horas de Streamate ni se sube
-// nada de la galería; «Leer horas» fotografía el recuadro, muestra «Leyendo…» en la
+// SOLO STRIPHOURS (Leonardo, 2026-12-18): ya no se leen horas de Streamate. En el PC no
+// se usa la galería (en el celular sí: ella toma el pantallazo y lo elige); «Leer horas» fotografía el recuadro, muestra «Leyendo…» en la
 // hoja y al terminar la cierra y repinta Estadísticas.
 // =======================================================================
 function nicksStripchat() {
@@ -839,14 +839,16 @@ function abrirHojaTiempo() {
             ? '<div class="ayuda">' + (automatica
                 ? 'Cuando se vean las <b>barras amarillas</b> de tus horas, toca <b>Leer horas</b>: Claude las lee y las actualiza. Chrome te preguntará si compartes esta pestaña: elige <b>Compartir</b>.' +
                   ' Si no ves las barras, desliza dentro del recuadro.'
-                : 'Aquí puedes ver tus horas. Para <b>Leer horas</b> y actualizarlas, abre esta página en el <b>computador</b> (Chrome o Edge): el celular no deja tomar la imagen.') +
+                : 'Cuando se vean las <b>barras amarillas</b> de tus horas: <b>1.</b> toma un pantallazo con los botones del teléfono (encendido + bajar volumen); <b>2.</b> toca <b>Leer horas</b> y elige ese pantallazo (sale de primero). Claude las lee y las actualiza.' +
+                  ' Si no ves las barras, desliza dentro del recuadro.') +
               '</div>' +
               (nicks.length > 1 ? '<div class="tabs">' + nicks.map((n, i) => '<button data-n="' + i + '"' + (i ? '' : ' class="on"') + '>' + escapar(n) + '</button>').join('') + '</div>' : '') +
               '<div class="marco-env"><div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager" style="height:' + ALTO_MARCO + 'px"></iframe></div>' +
               '<div class="leyendo oculto"><span>Leyendo…</span></div></div>' +
               '<a class="otra-pestana" target="_blank" rel="noopener noreferrer">¿No carga? Ábrela en otra pestaña ↗</a>'
             : '<div class="ayuda">No tienes un nick de Stripchat en Plataformas. Pídele a tu monitor que lo agregue para ver aquí tus horas.</div>') +
-        '<div class="acciones"><button class="guardar subir"' + (automatica ? '' : ' disabled') + '>📊 Leer horas</button></div></div>';
+        '<input type="file" class="foto-celular" accept="image/*" hidden>' +
+        '<div class="acciones"><button class="guardar subir"' + (nicks.length ? '' : ' disabled') + '>📊 Leer horas</button></div></div>';
     document.body.appendChild(capa);
 
     const caja = capa.querySelector('.marco-sh');
@@ -889,8 +891,26 @@ function abrirHojaTiempo() {
     capa.querySelector('.x').onclick = () => { if (!leyendo) cerrar(); };
     const boton = capa.querySelector('.subir');
     const letrero = capa.querySelector('.leyendo');
+    async function leer(imagen) {
+        leyendo = true;
+        boton.disabled = true;
+        boton.textContent = 'Leyendo…';
+        letrero.classList.remove('oculto');
+        await subirCapturaTiempo(imagen, true);
+        leyendo = false;
+        cerrar();
+    }
+    // Celular (2026-12-18, Leonardo «opción 1»): el pantallazo lo toma ella con los botones
+    // del teléfono y aquí solo lo elige; lo demás es igual que en el computador.
+    const foto = capa.querySelector('.foto-celular');
+    foto.addEventListener('change', () => {
+        const archivo = foto.files && foto.files[0];
+        foto.value = '';
+        if (archivo) leer(archivo);
+    });
     boton.onclick = async () => {
-        if (!automatica || leyendo) return;
+        if (!nicks.length || leyendo) return;
+        if (!automatica) { foto.click(); return; }
         boton.disabled = true;
         let imagen;
         try {
@@ -900,12 +920,7 @@ function abrirHojaTiempo() {
             if (!(error && error.name === 'NotAllowedError')) avisar('No se pudo tomar la imagen de tus horas. Inténtalo otra vez.', 'malo');
             return;   // «Cancelar» en el aviso de Chrome: la hoja sigue abierta
         }
-        leyendo = true;
-        boton.textContent = 'Leyendo…';
-        letrero.classList.remove('oculto');
-        await subirCapturaTiempo(imagen, true);
-        leyendo = false;
-        cerrar();
+        await leer(imagen);
     };
 }
 
