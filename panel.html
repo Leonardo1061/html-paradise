@@ -310,11 +310,12 @@ button { font-family: inherit; cursor: pointer; }
 .hp .nota { font-size: 11.5px; color: #7A685C; margin-top: 10px; line-height: 1.45; }
 /* hoja ⟳ Tiempo en línea: su página de Striphours dentro (2026-12-18) */
 .hoja-tiempo .tabs { flex-wrap: wrap; }
-.hoja-tiempo .marco-sh { margin-top: 12px; height: 52vh; border-radius: 18px; overflow: hidden; background: #1d1640; }
-.hoja-tiempo .marco-sh iframe { width: 100%; height: 100%; border: 0; display: block; }
+.hoja-tiempo .marco-sh { margin-top: 12px; height: 52vh; border-radius: 18px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #1d1640; }
+.hoja-tiempo .marco-sh iframe { width: 100%; border: 0; display: block; }
+.hoja-tiempo .subir-archivo { background: none; border: 0; padding: 0; color: #A8602F; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .hoja-tiempo .acciones { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom)); background: #F6F1EA; padding: 10px 0 12px; margin-top: 10px; }
 .hoja-tiempo .otra-pestana { display: block; margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #A8602F; text-align: center; }
-@media (min-width: 760px) { .hp.hoja-tiempo { width: 760px; } }
+@media (min-width: 760px) { .hp.hoja-tiempo { width: calc(100vw - 40px); max-width: 860px; } }
 
 .sugerencia-clave {
     background: var(--t-tarjeta); box-shadow: var(--t-sombra); border-radius: 18px; padding: 13px 15px;

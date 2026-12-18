@@ -747,33 +747,130 @@ function urlStriphours(nick) {
     return 'https://www.striphours.com/user/' + encodeURIComponent(nick.toLowerCase()) + '.html';
 }
 
+/* BAJAR HASTA LAS BARRAS (Leonardo, 2026-12-18): la página de otro sitio no deja que la
+   movamos por dentro, así que el marco es ALTO (ALTO_MARCO px, Striphours no necesita su
+   propio scroll y su barra de arriba queda fuera de vista) y lo que se desliza es la caja
+   de afuera, que sí es nuestra. Dónde empiezan las barras depende del ancho: en el
+   computador la hoja es ancha (dos columnas en Striphours, barras a ~345 px) y en el
+   celular las tarjetas van una debajo de otra (~720 px). Son estimaciones: si la modelo
+   ajusta la caja, ese punto se guarda para ese ancho y se usa la próxima vez. */
+const ALTO_MARCO = 1600;
+const CLAVE_BAJADA_SH = 'pdz_striphours_bajada';
+function bajadaStriphours(ancho) {
+    const tramo = Math.round(ancho / 50) * 50;
+    try {
+        const g = JSON.parse(localStorage.getItem(CLAVE_BAJADA_SH) || '{}');
+        if (g[tramo] != null) return Number(g[tramo]);
+    } catch (e) { /* nada */ }
+    return ancho >= 760 ? 345 : 720;
+}
+function guardarBajadaStriphours(ancho, y) {
+    const tramo = Math.round(ancho / 50) * 50;
+    try {
+        const g = JSON.parse(localStorage.getItem(CLAVE_BAJADA_SH) || '{}');
+        g[tramo] = Math.round(y);
+        localStorage.setItem(CLAVE_BAJADA_SH, JSON.stringify(g));
+    } catch (e) { /* nada */ }
+}
+
+/* 📷 CAPTURA DE UNA VEZ (Leonardo, 2026-12-18): el navegador no deja leer los píxeles de
+   otra página, salvo con «Compartir pantalla» de la PROPIA pestaña (getDisplayMedia,
+   preferCurrentTab): Chrome pregunta una vez «¿Compartir esta pestaña?», se toma un solo
+   cuadro y se apaga enseguida. Con Region Capture (CropTarget, Chrome/Edge) el cuadro sale
+   recortado a la caja de Striphours; sin eso, se recorta con su posición en pantalla.
+   Celulares (no tienen getDisplayMedia): se elige el pantallazo de la galería, como antes. */
+function puedeCapturarPestana() {
+    return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) &&
+        !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+async function capturarCaja(caja) {
+    const flujo = await navigator.mediaDevices.getDisplayMedia({
+        video: { displaySurface: 'browser', frameRate: 5 }, audio: false,
+        preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude',
+    });
+    const [pista] = flujo.getVideoTracks();
+    try {
+        let recortada = false;
+        if (window.CropTarget && pista.cropTo) {
+            try { await pista.cropTo(await CropTarget.fromElement(caja)); recortada = true; } catch (e) { recortada = false; }
+        }
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.srcObject = flujo;
+        await video.play();
+        // Unos cuadros para que se vaya el aviso de Chrome y llegue la imagen recortada.
+        await new Promise((r) => setTimeout(r, 700));
+        const vw = video.videoWidth, vh = video.videoHeight;
+        let sx = 0, sy = 0, sw = vw, sh = vh;
+        if (!recortada) {
+            const r = caja.getBoundingClientRect();
+            const ex = vw / window.innerWidth, ey = vh / window.innerHeight;
+            sx = Math.max(0, r.left * ex); sy = Math.max(0, r.top * ey);
+            sw = Math.min(vw - sx, r.width * ex); sh = Math.min(vh - sy, r.height * ey);
+        }
+        const lienzo = document.createElement('canvas');
+        lienzo.width = Math.round(sw);
+        lienzo.height = Math.round(sh);
+        lienzo.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, lienzo.width, lienzo.height);
+        const blob = await new Promise((r) => lienzo.toBlob(r, 'image/png'));
+        if (!blob) throw new Error('No se pudo tomar la captura.');
+        return new File([blob], 'striphours.png', { type: 'image/png' });
+    } finally {
+        flujo.getTracks().forEach((t) => t.stop());
+    }
+}
+
 function abrirHojaTiempo() {
     if ($('stats-actualizar').disabled) return;
     const nicks = nicksStripchat();
+    const automatica = nicks.length && puedeCapturarPestana();
     const capa = document.createElement('div');
     capa.innerHTML = '<div class="hp-velo"></div><div class="hp hoja-tiempo" role="dialog" aria-label="Actualizar tiempo en línea">' +
         '<div class="asa"></div><div class="cab"><h3>Tiempo en línea</h3>' +
         '<button class="x" aria-label="Cerrar">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>' +
         (nicks.length
-            ? '<div class="ayuda">Espera a que salgan las <b>barras amarillas</b> de tus horas, toma un pantallazo donde se vean las fechas y súbelo aquí abajo.' +
-              ' En el computador: <b>Windows + Shift + S</b> y luego <b>Ctrl + V</b> en esta ventana.</div>' +
+            ? '<div class="ayuda">' + (automatica
+                ? 'Cuando se vean las <b>barras amarillas</b> de tus horas, toca <b>Tomar captura</b>. Chrome te preguntará si compartes esta pestaña: elige <b>Compartir</b> y se lee sola.'
+                : 'Cuando se vean las <b>barras amarillas</b> de tus horas, toma un pantallazo donde se vean las fechas y súbelo aquí abajo.') +
+              ' Si no las ves, desliza dentro del recuadro.</div>' +
               (nicks.length > 1 ? '<div class="tabs">' + nicks.map((n, i) => '<button data-n="' + i + '"' + (i ? '' : ' class="on"') + '>' + escapar(n) + '</button>').join('') + '</div>' : '') +
-              '<div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager"></iframe></div>' +
+              '<div class="marco-sh"><iframe title="Tus horas en Striphours" referrerpolicy="no-referrer" loading="eager" style="height:' + ALTO_MARCO + 'px"></iframe></div>' +
               '<a class="otra-pestana" target="_blank" rel="noopener noreferrer">¿No carga? Ábrela en otra pestaña ↗</a>'
             : '<div class="ayuda">No tienes un nick de Stripchat en Plataformas. Pídele a tu monitor que lo agregue para ver aquí tus horas.</div>') +
-        '<div class="ayuda">Para <b>Streamate</b>, sube la captura de «Horario de transmisión de esta semana».</div>' +
-        '<div class="acciones"><button class="guardar subir">📷 Subir captura</button></div></div>';
+        '<div class="ayuda">Para <b>Streamate</b>, sube la captura de «Horario de transmisión de esta semana»' +
+        (automatica ? ' con <button type="button" class="subir-archivo">subir una imagen</button>' : '') + '.</div>' +
+        '<div class="acciones"><button class="guardar subir">' + (automatica ? '📷 Tomar captura' : '📷 Subir captura') + '</button></div></div>';
     document.body.appendChild(capa);
 
+    const caja = capa.querySelector('.marco-sh');
     const marco = capa.querySelector('iframe');
     const enlace = capa.querySelector('.otra-pestana');
+    let colocando = false;
+    function bajar() {
+        if (!caja) return;
+        colocando = true;
+        caja.scrollTop = bajadaStriphours(caja.clientWidth);
+        setTimeout(() => { colocando = false; }, 300);
+    }
     function mostrar(i) {
         if (!marco) return;
         marco.src = urlStriphours(nicks[i]);
         enlace.href = marco.src;
         capa.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', Number(b.dataset.n) === i));
+        bajar();
     }
     capa.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => mostrar(Number(b.dataset.n)); });
+    if (caja) {
+        marco.addEventListener('load', bajar);
+        let espera = 0;
+        caja.addEventListener('scroll', () => {
+            if (colocando) return;
+            clearTimeout(espera);
+            espera = setTimeout(() => guardarBajadaStriphours(caja.clientWidth, caja.scrollTop), 600);
+        });
+    }
     if (nicks.length) mostrar(0);
 
     function cerrar() {
@@ -782,7 +879,7 @@ function abrirHojaTiempo() {
         document.removeEventListener('paste', pegar);
     }
     const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
-    // Ctrl+V con el pantallazo en el portapapeles (Windows + Shift + S).
+    // Ctrl+V con un pantallazo en el portapapeles (Windows + Shift + S) sigue sirviendo.
     const pegar = (e) => {
         const item = Array.from((e.clipboardData && e.clipboardData.items) || []).find((x) => /^image\//.test(x.type));
         if (!item) return;
@@ -794,7 +891,24 @@ function abrirHojaTiempo() {
     document.addEventListener('paste', pegar);
     capa.querySelector('.hp-velo').onclick = cerrar;
     capa.querySelector('.x').onclick = cerrar;
-    capa.querySelector('.subir').onclick = () => { cerrar(); $('stats-captura').click(); };
+    const archivo = capa.querySelector('.subir-archivo');
+    if (archivo) archivo.onclick = () => { cerrar(); $('stats-captura').click(); };
+    const boton = capa.querySelector('.subir');
+    boton.onclick = async () => {
+        if (!automatica) { cerrar(); $('stats-captura').click(); return; }
+        boton.disabled = true;
+        try {
+            const imagen = await capturarCaja(caja);
+            cerrar();
+            subirCapturaTiempo(imagen);
+        } catch (error) {
+            boton.disabled = false;
+            if (error && error.name === 'NotAllowedError') return;   // dijo «Cancelar»
+            cerrar();
+            avisar('No se pudo tomar la captura aquí. Sube el pantallazo a mano.', 'malo');
+            $('stats-captura').click();
+        }
+    };
 }
 
 $('stats-actualizar').addEventListener('click', abrirHojaTiempo);
