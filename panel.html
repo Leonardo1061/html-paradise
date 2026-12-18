@@ -133,6 +133,21 @@ button { font-family: inherit; cursor: pointer; }
 .dias .c { width: 38px; height: 38px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
 .dias .hoy .c { box-shadow: 0 0 0 3px var(--t-tarjeta), 0 0 0 5px var(--t-acento); }
 
+/* ------------------------------------------------------------ beneficios por horas (2026-12-18) */
+.beneficios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.beneficios.uno { grid-template-columns: minmax(0, 1fr); }
+.benef { padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.benef .caps { color: var(--tenue); font-size: 12px; }
+.anillo { position: relative; width: 110px; height: 110px; margin: 4px 0 2px; }
+.anillo svg.aro { width: 110px; height: 110px; transform: rotate(-90deg); display: block; }
+.anillo .pista { stroke: rgba(var(--t-acento-rgb), .2); }
+.anillo .avance { stroke: var(--t-acento); transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { .anillo .avance { transition: none; } }
+.anillo .icono { position: absolute; inset: 0; display: grid; place-items: center; color: var(--t-acento-texto, var(--t-acento)); }
+.benef .horas { font-size: 22px; font-weight: 800; color: var(--texto); }
+.benef .sub { font-size: 12px; color: var(--tenue); line-height: 1.35; }
+.benef .sello { margin-top: 2px; white-space: normal; }
+
 /* ------------------------------------------------------------ estadísticas */
 .stats { padding: 18px; }
 .stats .cifra { font-size: 32px; font-weight: 800; letter-spacing: -.02em; margin-top: 10px; }
@@ -409,6 +424,26 @@ button { font-family: inherit; cursor: pointer; }
         <!-- Editor de USD a mano: sale al tocar el nombre de una página (2026-12-13) -->
         <div class="editor-manual oculto" id="stats-editor"></div>
         <div class="nota oculto" id="stats-nota"></div>
+    </div>
+
+    <!-- BENEFICIOS POR HORAS (2026-12-18, Leonardo): Gimnasio = promedio de las últimas 4
+         semanas (36 h → $50.000, 42 h → gratis), todas; Almuerzo = 48 h la semana pasada,
+         solo Paradise Mañana/Tarde/Noche. Datos: /api/beneficios/mios (beneficios_horas.py). -->
+    <div class="beneficios oculto" id="beneficios">
+        <div class="card benef oculto" id="benef-gym" title="Descuento de Mérito: promedio de 36 h semanales en las últimas 4 semanas → mensualidad $50.000. Promedio de 42 h o más → gimnasio gratis.">
+            <span class="caps">Gimnasio</span>
+            <div class="anillo"><svg class="aro" viewBox="0 0 110 110" aria-hidden="true"><circle class="pista" cx="55" cy="55" r="49.5" fill="none" stroke-width="11"/><circle class="avance" cx="55" cy="55" r="49.5" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="311" stroke-dashoffset="311"/></svg><span class="icono"><svg class="ico" aria-hidden="true" width="34" height="34" viewBox="0 0 24 24"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/></svg></span></div>
+            <b class="horas" id="benef-gym-h">—</b>
+            <span class="sub">promedio 4 semanas<br>meta 42 h</span>
+            <span class="sello" id="benef-gym-chip"></span>
+        </div>
+        <div class="card benef oculto" id="benef-alm" title="Con 48 horas o más en la semana ganas el almuerzo de la semana siguiente.">
+            <span class="caps">Almuerzo</span>
+            <div class="anillo"><svg class="aro" viewBox="0 0 110 110" aria-hidden="true"><circle class="pista" cx="55" cy="55" r="49.5" fill="none" stroke-width="11"/><circle class="avance" cx="55" cy="55" r="49.5" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="311" stroke-dashoffset="311"/></svg><span class="icono"><svg class="ico" aria-hidden="true" width="34" height="34" viewBox="0 0 24 24"><path d="m13 2-3 11"/><path d="m22 2-8 11"/><ellipse cx="12" cy="13" rx="10" ry="2"/><path d="M2 13a10 10 0 0 0 20 0"/></svg></span></div>
+            <b class="horas" id="benef-alm-h">—</b>
+            <span class="sub">esta semana<br>meta 48 h</span>
+            <span class="sello" id="benef-alm-chip"></span>
+        </div>
     </div>
 
     <!-- BITÁCORA (2026-12-12, Leonardo: debajo de Estadísticas, sin «Sigue tu proceso») -->

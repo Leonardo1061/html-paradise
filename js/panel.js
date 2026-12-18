@@ -114,6 +114,7 @@ async function cargar() {
     pintarRank();
     pintarPlan();
     pintarEstadisticas();
+    pintarBeneficios();
     // 📰 Las noticias ancladas en Novedades (js/publicaciones.js).
     PUBLICACIONES.noticias($('noticias-inicio')).then(revisarNovedades);
 }
@@ -691,6 +692,63 @@ function achicarImagen(archivo) {
     });
 }
 
+// =======================================================================
+// BENEFICIOS POR HORAS (Leonardo, 2026-12-18): dos anillos debajo de Estadísticas.
+//   Gimnasio: promedio de las últimas 4 semanas cerradas; anillo hasta 42 h (gratis),
+//             36 h deja la mensualidad en $50.000. Todas las modelos activas.
+//   Almuerzo: anillo de la semana en curso hasta 48 h; 48 h o más la semana pasada =
+//             almuerzo ganado. Solo Paradise Mañana/Tarde/Noche (la api decide: null).
+// Se guarda 30 minutos como Estadísticas; con una captura nueva se vuelve a pedir.
+// =======================================================================
+const CLAVE_BENEF = 'pdz_beneficios_1';
+const ARO = 2 * Math.PI * 49.5;
+
+function horasCortas(seg) {
+    const h = Number(seg || 0) / 3600;
+    return (Math.round(h * 10) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' h';
+}
+
+function llenarAnillo(tarjeta, fraccion) {
+    const aro = tarjeta.querySelector('.avance');
+    aro.setAttribute('stroke-dasharray', ARO.toFixed(1));
+    const off = ARO * (1 - Math.max(0, Math.min(1, fraccion)));
+    requestAnimationFrame(() => aro.setAttribute('stroke-dashoffset', off.toFixed(1)));
+}
+
+async function pintarBeneficios(fresco) {
+    const quien = localStorage.getItem('modelo_actual') || '';
+    let datos = null, guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem(CLAVE_BENEF) || 'null'); } catch (e) { guardado = null; }
+    if (!fresco && guardado && guardado.quien === quien && Date.now() - guardado.cuando < DURA_STATS) datos = guardado.datos;
+    else {
+        try {
+            datos = await pedir('/api/beneficios/mios');
+            try { localStorage.setItem(CLAVE_BENEF, JSON.stringify({ quien: quien, cuando: Date.now(), datos: datos })); } catch (e) { /* sin espacio */ }
+        } catch (e) {
+            if (guardado && guardado.quien === quien) datos = guardado.datos; else return;
+        }
+    }
+    const caja = $('beneficios'), gym = $('benef-gym'), alm = $('benef-alm');
+    const g = datos && datos.gimnasio, a = datos && datos.almuerzo;
+    gym.classList.toggle('oculto', !g);
+    alm.classList.toggle('oculto', !a);
+    caja.classList.toggle('oculto', !g && !a);
+    caja.classList.toggle('uno', !(g && a));
+    if (g) {
+        $('benef-gym-h').textContent = horasCortas(g.promedio_seg);
+        llenarAnillo(gym, g.promedio_seg / (g.meta_h * 3600));
+        $('benef-gym-chip').textContent = g.nivel === 'gratis' ? '¡Gratis! Hoy: $0'
+            : g.nivel === 'descuento' ? 'Hoy: $' + Number(g.mensualidad).toLocaleString('es-CO')
+            : 'Faltan ' + horasCortas(g.faltan_seg_semana) + ' por semana';
+    }
+    if (a) {
+        $('benef-alm-h').textContent = horasCortas(a.semana_actual_seg);
+        llenarAnillo(alm, a.semana_actual_seg / (a.meta_h * 3600));
+        $('benef-alm-chip').textContent = a.ganado ? '¡Almuerzo ganado!'
+            : a.faltan_seg > 0 ? 'Faltan ' + horasCortas(a.faltan_seg) : '¡Meta lograda!';
+    }
+}
+
 function horasTexto(seg) {
     const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
     return h + ' h ' + String(m).padStart(2, '0') + ' min';
@@ -715,6 +773,7 @@ async function subirCapturaTiempo(archivo, enHoja) {
         try { localStorage.removeItem(CLAVE_STATS); } catch (err) { /* nada */ }
         statsDatos = null;
         await pintarEstadisticas();
+        pintarBeneficios(true);
     } catch (error) {
         avisar(error.message || 'No se pudo leer las horas.', 'malo');
     } finally {
