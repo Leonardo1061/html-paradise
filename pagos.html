@@ -459,6 +459,15 @@ table.pagos tr:last-child td { border-bottom: 0; }
         izq += '<tr class="total"><td>Total</td><td></td><td class="der">' + dolares(r.total_usd) +
             '</td><td class="der">' + pesos(r.bruto) + '</td></tr></table>';
 
+        // 🤝 De dónde sale cada bonificación (2026-12-18): comisión por cada referida, con su nombre.
+        const bonif = r.bonificaciones || [];
+        if (bonif.length) {
+            izq += '<h3>Bonificaciones</h3><table class="tabla">' +
+                cabeza([['Concepto'], ['Detalle'], ['Valor', 'der']]);
+            bonif.forEach((b) => { izq += filaTabla([[e(b.texto)], [e(b.detalle || '')], [pesos(b.valor), 'der']]); });
+            izq += '<tr class="total"><td>Total</td><td></td><td class="der">' + pesos(r.bonos) + '</td></tr></table>';
+        }
+
         izq += '<h3>Deducciones</h3><h4>Préstamos</h4><table class="tabla">' +
             cabeza([['Préstamo'], ['Debía', 'der'], ['Abona', 'der'], ['Pendiente', 'der']]);
         r.prestamos.forEach((p) => {
@@ -519,6 +528,7 @@ table.pagos tr:last-child td { border-bottom: 0; }
             total('Total bruto', pesos(r.bruto)) +
             (r.salario ? total('Salario fijo', pesos(r.salario)) : '') +
             total('Bonificaciones', pesos(r.bonos)) +
+            bonif.map((b) => total('· ' + e(b.texto), pesos(b.valor), 'sangria')).join('') +
             total('Deducciones', menos(r.deducciones)) +
             total('· Préstamos', menos(r.d_prestamos), 'sangria') +
             total('· Productos', menos(r.d_productos), 'sangria') +
