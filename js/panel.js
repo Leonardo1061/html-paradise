@@ -766,7 +766,7 @@ async function pintarBeneficios(fresco) {
 // =======================================================================
 // 🍽 MENÚ DEL DÍA (Leonardo, 2026-12-19): tocando el anillo «Almuerzo», la modelo con
 // almuerzo disponible (48 h la semana pasada; la semana del 13-dic, la lista inicial) ve
-// el menú que subió la Admin (vale hasta las 7:00 p. m.) y escribe su pedido, que va por
+// el menú que subió la Admin (vale hasta las 2:30 p. m.) y escribe su pedido, que va por
 // el chat de Soporte de siempre (/api/chat/enviar, canal soporte). La api decide quién
 // puede verlo: /api/beneficios/menu-almuerzo.
 // =======================================================================
@@ -818,7 +818,7 @@ async function abrirMenuAlmuerzo() {
     boton.onclick = async () => {
         const pedido = texto.value.trim();
         if (!pedido) { texto.focus(); avisar('Escribe lo que vas a pedir.', 'malo'); return; }
-        if (new Date() >= vence) { avisar('El menú de hoy ya cerró (7:00 p. m.).', 'malo'); cerrar(); return; }
+        if (new Date() >= vence) { avisar('El menú de hoy ya cerró (2:30 p. m.).', 'malo'); cerrar(); return; }
         boton.disabled = true;
         boton.textContent = 'Enviando…';
         try {
