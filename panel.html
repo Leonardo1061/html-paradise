@@ -323,6 +323,13 @@ button { font-family: inherit; cursor: pointer; }
 .hp .restablecer { border: 1px solid #D8C8B7; background: transparent; color: #2B211E; }
 .hp .guardar { flex: 1.6 !important; border: 0; background: #2B211E; color: #F6F1EA; font-weight: 800 !important; }
 .hp .nota { font-size: 11.5px; color: #7A685C; margin-top: 10px; line-height: 1.45; }
+/* 🍽 menú del día (2026-12-19): se abre tocando el anillo Almuerzo */
+#benef-alm { cursor: pointer; }
+.hoja-menu .menu-img { display: block; width: 100%; max-height: 58vh; object-fit: contain; border-radius: 18px; margin-top: 12px; background: #fff; }
+.hoja-menu .pedido-lbl { display: block; margin-top: 14px; font-size: 10px; color: #5B4538; letter-spacing: .12em; }
+.hoja-menu .pedido { width: 100%; box-sizing: border-box; margin-top: 6px; border-radius: 14px; border: 1.5px solid #D8C8B7; background: #fff; padding: 10px 12px; font: 500 14px 'Manrope', sans-serif; color: #2B211E; resize: vertical; }
+.hoja-menu .pedido:focus { outline: 0; border-color: #A8602F; }
+.hoja-menu .enviar:disabled { opacity: .55; }
 /* hoja ⟳ Tiempo en línea: su página de Striphours dentro (2026-12-18) */
 .hoja-tiempo .tabs { flex-wrap: wrap; }
 .hoja-tiempo .marco-sh { height: 52vh; border-radius: 18px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; background: #1d1640; }
@@ -437,7 +444,7 @@ button { font-family: inherit; cursor: pointer; }
             <span class="sub">promedio 4 semanas<br>meta 42 h</span>
             <span class="sello" id="benef-gym-chip"></span>
         </div>
-        <div class="card benef oculto" id="benef-alm" title="Con 48 horas o más en la semana ganas el almuerzo de la semana siguiente.">
+        <div class="card benef oculto" id="benef-alm" title="Con 48 horas o más en la semana ganas el almuerzo de la semana siguiente. Toca para ver el menú del día." role="button" tabindex="0">
             <span class="caps">Almuerzo</span>
             <div class="anillo"><svg class="aro" viewBox="0 0 110 110" aria-hidden="true"><circle class="pista" cx="55" cy="55" r="49.5" fill="none" stroke-width="11"/><circle class="avance" cx="55" cy="55" r="49.5" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="311" stroke-dashoffset="311"/></svg><span class="icono"><svg class="ico" aria-hidden="true" width="34" height="34" viewBox="0 0 24 24"><path d="m13 2-3 11"/><path d="m22 2-8 11"/><ellipse cx="12" cy="13" rx="10" ry="2"/><path d="M2 13a10 10 0 0 0 20 0"/></svg></span></div>
             <b class="horas" id="benef-alm-h">—</b>

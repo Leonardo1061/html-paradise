@@ -763,6 +763,81 @@ async function pintarBeneficios(fresco) {
     }
 }
 
+// =======================================================================
+// 🍽 MENÚ DEL DÍA (Leonardo, 2026-12-19): tocando el anillo «Almuerzo», la modelo con
+// almuerzo disponible (48 h la semana pasada; la semana del 13-dic, la lista inicial) ve
+// el menú que subió la Admin (vale hasta las 7:00 p. m.) y escribe su pedido, que va por
+// el chat de Soporte de siempre (/api/chat/enviar, canal soporte). La api decide quién
+// puede verlo: /api/beneficios/menu-almuerzo.
+// =======================================================================
+let abriendoMenu = false;
+
+async function abrirMenuAlmuerzo() {
+    if (abriendoMenu) return;
+    abriendoMenu = true;
+    let r;
+    try {
+        r = await pedir('/api/beneficios/menu-almuerzo');
+    } catch (error) {
+        avisar(error.message || 'No se pudo abrir el menú.', 'malo');
+        return;
+    } finally {
+        abriendoMenu = false;
+    }
+    if (!r.disponible) {
+        avisar('El menú es para quien ganó el almuerzo: 48 horas o más en línea la semana pasada.');
+        return;
+    }
+    if (!r.menu) {
+        avisar('Todavía no hay menú del día. Vuelve a mirar en un rato.');
+        return;
+    }
+    const vence = new Date(r.menu.vence);
+    const capa = document.createElement('div');
+    capa.innerHTML = '<div class="hp-velo"></div><div class="hp hoja-menu" role="dialog" aria-label="Menú del día">' +
+        '<div class="asa"></div><div class="cab"><h3>Menú del día</h3>' +
+        '<button class="x" aria-label="Cerrar">' + ICO('<path d="M6 6l12 12M18 6L6 18"/>', 18) + '</button></div>' +
+        '<div class="ayuda">Disponible hoy hasta las ' + escapar(vence.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' })) + '</div>' +
+        '<img class="menu-img" alt="Menú del día">' +
+        '<label class="caps pedido-lbl" for="pedido-almuerzo">¿Qué vas a pedir?</label>' +
+        '<textarea id="pedido-almuerzo" class="pedido" rows="3" maxlength="500" placeholder="Escribe aquí tu pedido para Soporte…"></textarea>' +
+        '<div class="nota">Tu pedido le llega a Soporte por el chat de siempre.</div>' +
+        '<div class="acciones"><button class="guardar enviar">Enviar a Soporte</button></div></div>';
+    document.body.appendChild(capa);
+    capa.querySelector('.menu-img').src = 'data:' + (r.menu.tipo || 'image/jpeg') + ';base64,' + r.menu.imagen;
+    const texto = capa.querySelector('.pedido');
+    const boton = capa.querySelector('.enviar');
+    function cerrar() {
+        capa.remove();
+        document.removeEventListener('keydown', tecla);
+    }
+    const tecla = (e) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', tecla);
+    capa.querySelector('.hp-velo').onclick = cerrar;
+    capa.querySelector('.x').onclick = cerrar;
+    boton.onclick = async () => {
+        const pedido = texto.value.trim();
+        if (!pedido) { texto.focus(); avisar('Escribe lo que vas a pedir.', 'malo'); return; }
+        if (new Date() >= vence) { avisar('El menú de hoy ya cerró (7:00 p. m.).', 'malo'); cerrar(); return; }
+        boton.disabled = true;
+        boton.textContent = 'Enviando…';
+        try {
+            await pedir('/api/chat/enviar', 'POST', { canal: 'soporte', texto: '🍽 Pedido de almuerzo: ' + pedido });
+            avisar('Listo: tu pedido le llegó a Soporte.', 'bueno');
+            cerrar();
+        } catch (error) {
+            boton.disabled = false;
+            boton.textContent = 'Enviar a Soporte';
+            avisar(error.message || 'No se pudo enviar el pedido.', 'malo');
+        }
+    };
+}
+
+$('benef-alm').addEventListener('click', abrirMenuAlmuerzo);
+$('benef-alm').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirMenuAlmuerzo(); }
+});
+
 function horasTexto(seg) {
     const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
     return h + ' h ' + String(m).padStart(2, '0') + ' min';
