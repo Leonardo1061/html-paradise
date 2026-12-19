@@ -514,6 +514,17 @@ table.pagos tr:last-child td { border-bottom: 0; }
             }
             izq += '</table>';
         }
+        // 🍽 Seguimiento Almuerzos (Admin 2.5.9, 2026-12-19): cuántos pidió en la semana,
+        // sus horas de la semana anterior y si fueron gratis (+48 h) o cuánto se descuenta.
+        if (r.almuerzos && r.almuerzos.cantidad) {
+            const al = r.almuerzos;
+            izq += '<h4>Almuerzos</h4><table class="tabla">' + cabeza([['Concepto'], ['Valor', 'der']]) +
+                filaTabla([['Almuerzos pedidos en la semana'], [e(al.cantidad), 'der']]) +
+                filaTabla([['Horas en línea la semana anterior (' + e(al.semana_anterior) + ')'],
+                           [e(al.horas_semana_anterior) + ' / ' + e(al.meta_h) + ' h', 'der']]) +
+                '<tr class="total"><td>' + e(al.estado) + '</td><td class="der">' +
+                (al.total ? pesos(-al.total) : 'Gratis') + '</td></tr></table>';
+        }
         if (r.otros.length) {
             izq += '<h4>Otros descuentos</h4><table class="tabla">' + cabeza([['Motivo'], ['Valor', 'der']]);
             r.otros.forEach((o) => { izq += filaTabla([[e(o.motivo)], [pesos(o.valor), 'der']]); });
