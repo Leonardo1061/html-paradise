@@ -807,6 +807,10 @@ async function abrirMenuAlmuerzo() {
     capa.querySelector('.menu-img').src = 'data:' + (r.menu.tipo || 'image/jpeg') + ';base64,' + r.menu.imagen;
     const texto = capa.querySelector('.pedido');
     const boton = capa.querySelector('.enviar');
+    if (r.pedido) {   // ya pidió hoy: lo ve y lo puede cambiar
+        texto.value = r.pedido;
+        capa.querySelector('.nota').textContent = 'Ya pediste hoy. Si lo cambias, Soporte recibe el nuevo pedido.';
+    }
     function cerrar() {
         capa.remove();
         document.removeEventListener('keydown', tecla);
@@ -822,13 +826,22 @@ async function abrirMenuAlmuerzo() {
         boton.disabled = true;
         boton.textContent = 'Enviando…';
         try {
-            await pedir('/api/chat/enviar', 'POST', { canal: 'soporte', texto: '🍽 Pedido de almuerzo: ' + pedido });
-            avisar('Listo: tu pedido le llegó a Soporte.', 'bueno');
-            cerrar();
+            // 1) Queda marcado su almuerzo de hoy en la Admin con el pedido (Seguimiento Almuerzos).
+            await pedir('/api/beneficios/pedido-almuerzo', 'POST', { pedido: pedido });
         } catch (error) {
             boton.disabled = false;
             boton.textContent = 'Enviar a Soporte';
             avisar(error.message || 'No se pudo enviar el pedido.', 'malo');
+            return;
+        }
+        try {
+            // 2) Y le llega a Soporte por el chat de siempre.
+            await pedir('/api/chat/enviar', 'POST', { canal: 'soporte', texto: '🍽 Pedido de almuerzo: ' + pedido });
+            avisar('Listo: tu pedido le llegó a Soporte.', 'bueno');
+            cerrar();
+        } catch (error) {
+            avisar('Tu pedido quedó anotado. El chat de Soporte no respondió, pero ya lo tienen.', 'bueno');
+            cerrar();
         }
     };
 }
