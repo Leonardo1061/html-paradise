@@ -766,9 +766,9 @@ async function pintarBeneficios(fresco) {
 // =======================================================================
 // 🍽 MENÚ DEL DÍA (Leonardo, 2026-12-19): tocando el anillo «Almuerzo», la modelo con
 // almuerzo disponible (48 h la semana pasada; la semana del 13-dic, la lista inicial) ve
-// el menú que subió la Admin (vale hasta las 2:30 p. m.) y escribe su pedido, que va por
-// el chat de Soporte de siempre (/api/chat/enviar, canal soporte). La api decide quién
-// puede verlo: /api/beneficios/menu-almuerzo.
+// el menú que subió la Admin (vale hasta las 2:30 p. m.) y escribe su pedido, que queda
+// anotado en Seguimiento Almuerzos de la Admin (/api/beneficios/pedido-almuerzo). Ya no va
+// al chat de Soporte. La api decide quién puede verlo: /api/beneficios/menu-almuerzo.
 // =======================================================================
 let abriendoMenu = false;
 
@@ -800,16 +800,16 @@ async function abrirMenuAlmuerzo() {
         '<div class="ayuda">Disponible hoy hasta las ' + escapar(vence.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' })) + '</div>' +
         '<img class="menu-img" alt="Menú del día">' +
         '<label class="caps pedido-lbl" for="pedido-almuerzo">¿Qué vas a pedir?</label>' +
-        '<textarea id="pedido-almuerzo" class="pedido" rows="3" maxlength="500" placeholder="Escribe aquí tu pedido para Soporte…"></textarea>' +
-        '<div class="nota">Tu pedido le llega a Soporte por el chat de siempre.</div>' +
-        '<div class="acciones"><button class="guardar enviar">Enviar a Soporte</button></div></div>';
+        '<textarea id="pedido-almuerzo" class="pedido" rows="3" maxlength="500" placeholder="Escribe aquí lo que vas a pedir…"></textarea>' +
+        '<div class="nota">Tu pedido queda anotado para Soporte.</div>' +
+        '<div class="acciones"><button class="guardar enviar">Enviar pedido</button></div></div>';
     document.body.appendChild(capa);
     capa.querySelector('.menu-img').src = 'data:' + (r.menu.tipo || 'image/jpeg') + ';base64,' + r.menu.imagen;
     const texto = capa.querySelector('.pedido');
     const boton = capa.querySelector('.enviar');
     if (r.pedido) {   // ya pidió hoy: lo ve y lo puede cambiar
         texto.value = r.pedido;
-        capa.querySelector('.nota').textContent = 'Ya pediste hoy. Si lo cambias, Soporte recibe el nuevo pedido.';
+        capa.querySelector('.nota').textContent = 'Ya pediste hoy. Si lo cambias y lo envías, queda el nuevo.';
     }
     function cerrar() {
         capa.remove();
@@ -826,22 +826,15 @@ async function abrirMenuAlmuerzo() {
         boton.disabled = true;
         boton.textContent = 'Enviando…';
         try {
-            // 1) Queda marcado su almuerzo de hoy en la Admin con el pedido (Seguimiento Almuerzos).
+            // Solo queda anotado en la Admin (Seguimiento Almuerzos › columna «Pedido»).
+            // Ya NO va al chat de Soporte (Leonardo, 2026-12-19): Soporte manda todos juntos por WhatsApp.
             await pedir('/api/beneficios/pedido-almuerzo', 'POST', { pedido: pedido });
+            avisar('Listo: tu pedido quedó anotado.', 'bueno');
+            cerrar();
         } catch (error) {
             boton.disabled = false;
-            boton.textContent = 'Enviar a Soporte';
+            boton.textContent = 'Enviar pedido';
             avisar(error.message || 'No se pudo enviar el pedido.', 'malo');
-            return;
-        }
-        try {
-            // 2) Y le llega a Soporte por el chat de siempre.
-            await pedir('/api/chat/enviar', 'POST', { canal: 'soporte', texto: '🍽 Pedido de almuerzo: ' + pedido });
-            avisar('Listo: tu pedido le llegó a Soporte.', 'bueno');
-            cerrar();
-        } catch (error) {
-            avisar('Tu pedido quedó anotado. El chat de Soporte no respondió, pero ya lo tienen.', 'bueno');
-            cerrar();
         }
     };
 }
