@@ -493,6 +493,17 @@ function nombrePartible(nombre) {
     return escapar(texto).replace(/([a-z])(?=[A-Z0-9])/g, '$1<wbr>');
 }
 
+async function refrescarHorasSemana() {
+    try {
+        const r = await pedir('/api/tiempo-en-linea/semana');
+        if (!r || r.segundos_en_linea_semana == null) return;
+        if (statsDatos && statsDatos.hoy) statsDatos.hoy.segundos_en_linea_semana = r.segundos_en_linea_semana;
+        const linea = $('stats-linea');
+        linea.querySelector('b').textContent = horasTexto(r.segundos_en_linea_semana);
+        linea.classList.remove('oculto');
+    } catch (e) { /* se queda lo guardado */ }
+}
+
 async function pintarEstadisticas(soloColores) {
     if (!soloColores || !statsDatos) {
         let guardado = null;
@@ -522,6 +533,9 @@ async function pintarEstadisticas(soloColores) {
         linea.querySelector('b').textContent = horasTexto(seg);
         linea.classList.remove('oculto');
     } else linea.classList.add('oculto');
+    // Las horas sin los 30 min guardados (Leonardo, 2026-12-19): si leyó Striphours en otro
+    // equipo, aquí salían las de antes. /api/tiempo-en-linea/semana es liviano.
+    if (!soloColores) refrescarHorasSemana();
     // El % solo con las páginas que tienen las dos semanas: así no sube o baja por una página sin lectura.
     const comparables = filas.filter((f) => f.act != null && f.prev != null);
     const antes = comparables.reduce((n, f) => n + f.prev, 0);
