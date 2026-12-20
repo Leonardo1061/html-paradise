@@ -15,7 +15,7 @@
   colores que gira, Plan de trabajo de la semana (círculos), Estadísticas
   (/api/nomina/hoy como la app de Modelos + /api/nomina/mio, guardadas 30 min), Bitácora, carrusel
   «Para ti» (2026-12-13, diseño D: Convenios, SexShop, Capacitaciones, Psicología, Rank, Bot Nohe-IA,
-  Tus Accesos; en pantallas anchas se reparte en filas) y Novedades (noticias
+  Tus Referidas, Tus Accesos; en pantallas anchas se reparte en filas) y Novedades (noticias
   ancladas + capacitaciones y reuniones). js/panel.js lo pinta todo.
 
   Antes (2026-11-15), en negro y dorado:
@@ -454,7 +454,7 @@ button { font-family: inherit; cursor: pointer; }
     </div>
 
     <!-- ACCESOS: carrusel «Para ti» (diseño D, 2026-12-13). Cada tarjeta abre su página;
-         la frase larga queda en el title. Rank, Bot Nohe-IA y Tus Accesos van al final. -->
+         la frase larga queda en el title. Rank, Bot Nohe-IA, Tus Referidas (2026-12-20) y Tus Accesos van al final. -->
     <div class="cab-para"><h2>Para ti</h2><button type="button" id="para-mas" aria-controls="accesos">Desliza ›</button></div>
     <section class="accesos" id="accesos" aria-label="Opciones">
         <a class="card acceso" href="convenios.html" title="Disfruta los beneficios por ser Modelo Paradise">
@@ -475,6 +475,9 @@ button { font-family: inherit; cursor: pointer; }
         <a class="card acceso" href="bot_nohe.html" title="Enséñale a Nohelia sobre tu estilo, gustos y preferencias">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
             <h3>Bot Nohe-IA</h3><p>Enséñale tu estilo</p></a>
+        <a class="card acceso" href="referidas.html" title="Refiere modelos al estudio y mira en qué va cada una">
+            <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M19 16v6"/><path d="M22 19h-6"/></svg></span>
+            <h3>Tus Referidas</h3><p>Refiere y consulta a tus chic@s</p></a>
         <a class="card acceso" href="accesos.html" title="Revisa tus correos y contraseñas de todas tus páginas">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M19 11v6"/><path d="M19 13h2"/><path d="M2 21a8 8 0 0 1 12.868-6.349"/><circle cx="10" cy="8" r="5"/><circle cx="19" cy="19" r="2"/></svg></span>
             <h3>Tus Accesos</h3><p>Correos y contraseñas</p></a>
