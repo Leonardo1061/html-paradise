@@ -217,7 +217,21 @@ button { font-family: inherit; cursor: pointer; }
    largas a un carrusel que se desliza de lado, para que el Inicio no quede tan largo. */
 .cab-para { display: flex; align-items: baseline; justify-content: space-between; margin: 2px 4px -6px; }
 .cab-para h2 { margin: 0; font: italic 500 22px 'Fraunces', Georgia, serif; color: var(--t-fondo-texto); }
-.cab-para button { border: 0; background: none; padding: 8px 0 8px 12px; font: 700 13px 'Manrope', sans-serif; color: var(--t-fondo-texto); opacity: .85; }
+.cab-para { align-items: center; }
+/* 2026-12-20 (Leonardo eligió la opción D): en vez del texto «Desliza ›», un botón redondo
+   con flecha arriba y las propias tarjetas que asoman: se corren un poco a la izquierda y
+   vuelven, con un dedo fantasma encima. Se detiene cuando ella desliza o toca la flecha. */
+.cab-para button { width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center;
+    background: var(--t-tarjeta, #fff); color: var(--t-acento, #d9b44a); box-shadow: 0 2px 8px rgba(43,33,30,.15); cursor: pointer; }
+.cab-para button svg { display: block; }
+.accesos-caja { position: relative; }
+@keyframes pdz-asoma { 0%, 55%, 100% { transform: translateX(0); } 68%, 80% { transform: translateX(-46px); } }
+@keyframes pdz-dedo { 0%, 52% { transform: translateX(40px); opacity: 0; } 58% { opacity: .9; } 70% { transform: translateX(-20px); opacity: .9; } 78%, 100% { transform: translateX(-20px); opacity: 0; } }
+.accesos.asoma .acceso { animation: pdz-asoma 3.6s ease-in-out infinite; }
+.dedo-pista { position: absolute; left: 150px; top: 52px; width: 28px; height: 28px; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: rgba(var(--t-acento-rgb, 169,79,98), .35); border: 2px solid #fff; }
+.accesos.asoma + .dedo-pista { animation: pdz-dedo 3.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .accesos.asoma .acceso, .accesos.asoma + .dedo-pista { animation: none; } }
 .accesos { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none;
     margin: 0 -16px; padding: 2px 16px 14px; }
 .accesos::-webkit-scrollbar { display: none; }
@@ -229,7 +243,7 @@ button { font-family: inherit; cursor: pointer; }
 .puntos { display: flex; gap: 5px; justify-content: center; margin-top: -10px; }
 .puntos span { width: 6px; height: 6px; border-radius: 3px; background: var(--t-fondo-texto); opacity: .25; transition: width .2s, opacity .2s; }
 .puntos span.on { width: 18px; opacity: 1; background: var(--t-acento); }
-@media (min-width: 760px) { .cab-para button, .puntos { display: none; } .accesos { flex-wrap: wrap; overflow: visible; margin: 0; padding: 2px 0 0; } .acceso { flex: 1 1 150px; } }
+@media (min-width: 760px) { .cab-para button, .puntos, .dedo-pista { display: none; } .accesos.asoma .acceso { animation: none; } .accesos { flex-wrap: wrap; overflow: visible; margin: 0; padding: 2px 0 0; } .acceso { flex: 1 1 150px; } }
 
 /* ------------------------------------------------------------ bitácora */
 .seccion { margin: 6px 4px 10px; }
@@ -455,8 +469,9 @@ button { font-family: inherit; cursor: pointer; }
 
     <!-- ACCESOS: carrusel «Para ti» (diseño D, 2026-12-13). Cada tarjeta abre su página;
          la frase larga queda en el title. Rank, Bot Nohe-IA, Tus Referidas (2026-12-20) y Tus Accesos van al final. -->
-    <div class="cab-para"><h2>Para ti</h2><button type="button" id="para-mas" aria-controls="accesos">Desliza ›</button></div>
-    <section class="accesos" id="accesos" aria-label="Opciones">
+    <div class="cab-para"><h2>Para ti</h2><button type="button" id="para-mas" aria-controls="accesos" aria-label="Ver más opciones" title="Desliza para ver más"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+    <div class="accesos-caja">
+    <section class="accesos asoma" id="accesos" aria-label="Opciones">
         <a class="card acceso" href="convenios.html" title="Disfruta los beneficios por ser Modelo Paradise">
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg></span>
             <h3>Convenios</h3><p>Beneficios Paradise</p></a>
@@ -482,6 +497,8 @@ button { font-family: inherit; cursor: pointer; }
             <span class="ic tex"><svg class="ico" aria-hidden="true" width="21" height="21" viewBox="0 0 24 24"><path d="M19 11v6"/><path d="M19 13h2"/><path d="M2 21a8 8 0 0 1 12.868-6.349"/><circle cx="10" cy="8" r="5"/><circle cx="19" cy="19" r="2"/></svg></span>
             <h3>Tus Accesos</h3><p>Correos y contraseñas</p></a>
     </section>
+    <span class="dedo-pista" aria-hidden="true"></span>
+    </div>
     <div class="puntos" id="accesos-puntos" aria-hidden="true"></div>
 
 

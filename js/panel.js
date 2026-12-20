@@ -1220,7 +1220,8 @@ if (window.location.hash === '#perfil') {
 }
 
 // Carrusel «Para ti» (diseño D, 2026-12-13): puntos que siguen el deslizado y
-// «Desliza ›» que avanza una pantalla (al final vuelve al principio).
+// la flecha redonda que avanza una pantalla (al final vuelve al principio).
+// 2026-12-20: las tarjetas «asoman» (clase .asoma) hasta que ella desliza o toca la flecha.
 (function carrusel() {
     const caja = document.getElementById('accesos'), puntos = document.getElementById('accesos-puntos'), mas = document.getElementById('para-mas');
     if (!caja || !puntos) return;
@@ -1233,10 +1234,15 @@ if (window.location.hash === '#perfil') {
         puntos.querySelectorAll('span').forEach((p, k) => p.classList.toggle('on', k === i));
         puntos.style.visibility = n > 1 ? '' : 'hidden';
         if (mas) mas.style.visibility = n > 1 ? '' : 'hidden';
+        if (n <= 1) quieto();
     };
+    const quieto = () => caja.classList.remove('asoma');
     caja.addEventListener('scroll', pintar, { passive: true });
+    caja.addEventListener('scroll', () => { if (caja.scrollLeft > 8) quieto(); }, { passive: true });
+    caja.addEventListener('pointerdown', quieto, { once: true });
     window.addEventListener('resize', pintar);
     if (mas) mas.addEventListener('click', () => {
+        quieto();
         const fin = caja.scrollWidth - caja.clientWidth;
         caja.scrollTo({ left: caja.scrollLeft >= fin - 4 ? 0 : caja.scrollLeft + caja.clientWidth - 40, behavior: 'smooth' });
     });
