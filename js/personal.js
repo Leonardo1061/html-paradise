@@ -506,6 +506,7 @@ async function revisarTareas(forzar) {
         avisarCumpleanos(datos.cumpleanos);
         avisarPsicologia(datos.psicologia);
         avisarInactivas(datos.inactivas);
+        avisarApelaciones(datos.apelaciones_inasistencia);
         const presentacionesAntes = new Set((campana.presentaciones || []).map((p) => p.cedula));
         campana.presentaciones = datos.presentaciones || [];
         const nuevasModelos = campana.presentaciones.filter((p) => !presentacionesAntes.has(p.cedula));
@@ -773,6 +774,66 @@ function avisarInactivas(lista) {
     };
     capa.querySelector('.entendido').onclick = (e) =>
         enviar([...capa.querySelectorAll('li')].map((li) => li.dataset.cedula), e.target);
+}
+
+/* 📵 Multas por inasistencia que la modelo apeló con un ticket (api/inasistencias.py): solo al
+ * CEO, que es el único que las anula. «Anular multa» pide el motivo y la saca de la nómina
+ * (la Admin la quita de la liquidación abierta); «Mantener» deja la multa y se lo dice a la
+ * modelo; «Más tarde», solo por ahora. */
+const apelacionesPospuestas = new Set();
+function avisarApelaciones(lista) {
+    lista = (lista || []).filter((a) => !apelacionesPospuestas.has(a.id));
+    if (!lista.length || document.querySelector('.aviso-apelaciones')) return;
+    const capa = document.createElement('div');
+    capa.className = 'aviso-cumpleanos aviso-psicologia aviso-inactivas aviso-apelaciones';
+    const dia = (iso) => {
+        const d = new Date(iso + 'T12:00:00');
+        return isNaN(d) ? iso : d.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'short' });
+    };
+    capa.innerHTML = '<div class="caja-cumpleanos" role="alertdialog" aria-live="assertive">' +
+        '<div class="icono-cumpleanos">⚖️</div>' +
+        '<h2>APELACIONES DE MULTAS POR INASISTENCIA</h2>' +
+        '<p class="in-intro">Estas modelos apelaron la multa de 15 USD por no asistir estando programadas en el ' +
+            'Status Room. Revisa su ticket y decide: solo tú puedes anularla.</p>' +
+        '<ul>' + lista.map((a) => '<li data-id="' + escapar(a.id) + '"><b>' + escapar(a.nombre) +
+            ' <em class="in-dias">' + escapar(a.usd_multa || 15) + ' USD</em></b><span>' +
+            escapar(a.jornada || '') + ' · CC ' + escapar(a.cedula) + ' · programada el ' + escapar(dia(a.fecha)) +
+            ' (' + escapar((a.jornadas || []).join(', ')) + ')</span><span>Su caso: ' + escapar(a.apelacion_texto) +
+            '</span><span>El ticket con sus soportes está en tu 🔔 (Tickets).</span>' +
+            '<textarea class="in-nota ap-motivo" rows="2" maxlength="1000" placeholder="Motivo (obligatorio para anular)"></textarea>' +
+            '<div class="ps-botones"><button class="boton-secundario ap-anular">🚫 Anular multa</button>' +
+            '<button class="boton-secundario ap-mantener">Mantener multa</button></div></li>').join('') + '</ul>' +
+        '<button class="boton-secundario ps-luego">Más tarde</button></div>';
+    document.body.appendChild(capa);
+    pitar();
+    const quitar = (li) => { li.remove(); if (!capa.querySelector('li')) capa.remove(); };
+    capa.querySelectorAll('li').forEach((li) => {
+        const id = li.dataset.id;
+        const motivo = li.querySelector('.ap-motivo');
+        li.querySelector('.ap-anular').onclick = async (e) => {
+            if (!motivo.value.trim()) { avisar('Escribe el motivo de la anulación.', 'malo'); motivo.focus(); return; }
+            e.target.disabled = true;
+            try {
+                await pedir('/api/personal/inasistencias/' + encodeURIComponent(id) + '/anular', 'POST',
+                    { motivo: motivo.value });
+                avisar('Multa anulada.');
+                quitar(li);
+            } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+        };
+        li.querySelector('.ap-mantener').onclick = async (e) => {
+            e.target.disabled = true;
+            try {
+                await pedir('/api/personal/inasistencias/' + encodeURIComponent(id) + '/mantener', 'POST',
+                    { nota: motivo.value });
+                avisar('La multa se mantiene. La modelo lo verá en su Inicio.');
+                quitar(li);
+            } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+        };
+    });
+    capa.querySelector('.ps-luego').onclick = () => {
+        lista.forEach((a) => apelacionesPospuestas.add(a.id));
+        capa.remove();
+    };
 }
 
 function tarjetaTarea(t, recibida, alCambiar) {

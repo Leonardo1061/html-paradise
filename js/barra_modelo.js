@@ -1182,7 +1182,7 @@ function abrirNuevo(opciones) {
     // «Reportar» de Mis pagos lo abre con el asunto y el detalle ya escritos.
     const pre = (opciones && !(opciones instanceof Event)) ? opciones : {};
     const A = window.Adjuntos;
-    const hoja = abrirHoja('nuevo', '🎫 Ticket al CEO');
+    const hoja = abrirHoja('nuevo', pre.titulo || '🎫 Ticket al CEO');
     const fotos = [];                // {archivo, vista}
     const archivos = [];             // File (video o PDF)
     hoja.cuerpo.innerHTML =
@@ -1208,12 +1208,19 @@ function abrirNuevo(opciones) {
         'pendiente hasta que te responda, y te aviso en el teléfono cuando lo haga.</p>';
     const $ = (s) => hoja.cuerpo.querySelector(s);
     let otra = 'OTRA';
+    // 📵 La apelación de una multa por inasistencia (js/inasistencias.js): tipo fijo y su
+    // propia ruta (api inasistencias.apelar), que también crea el ticket al CEO.
+    const tiposListos = pre.tipoFijo ? Promise.resolve({ tipos: [pre.tipoFijo], otra: '' })
+        : pedir('/api/tickets/tipos');
     // La lista la maneja el CEO: se pide cada vez.
-    pedir('/api/tickets/tipos').then((datos) => {
+    tiposListos.then((datos) => {
         otra = datos.otra || otra;
         $('.t-tipo').innerHTML = '<option value="">Elige el tipo…</option>' +
             (datos.tipos || []).map((t) => '<option>' + escapar(t) + '</option>').join('');
-        if (pre.tipo) {
+        if (pre.tipoFijo) {
+            $('.t-tipo').value = pre.tipoFijo;
+            $('.t-tipo').disabled = true;
+        } else if (pre.tipo) {
             const tipo = (datos.tipos || []).find((t) => pre.tipo.test(t));
             if (tipo) $('.t-tipo').value = tipo;
             $('.t-tipo').onchange();
@@ -1226,6 +1233,7 @@ function abrirNuevo(opciones) {
 
     if (pre.asunto) $('.t-asunto').value = pre.asunto;
     if (pre.detalle) $('.t-detalle').value = pre.detalle;
+    if (pre.etiquetaDetalle) $('.t-detalle').previousElementSibling.textContent = pre.etiquetaDetalle;
 
     const pintarAdjuntos = () => {
         const caja = $('.bm-adjuntos');
@@ -1294,6 +1302,9 @@ function abrirNuevo(opciones) {
         if (tipo === otra && !asunto) {
             avisar('Con «OTRA», escribe el asunto del ticket.', 'malo'); $('.t-asunto').focus(); return;
         }
+        if (pre.detalleObligatorio && !$('.t-detalle').value.trim()) {
+            avisar(pre.detalleObligatorio, 'malo'); $('.t-detalle').focus(); return;
+        }
         const formulario = new FormData();
         formulario.append('tipo', tipo);
         formulario.append('asunto', asunto);
@@ -1307,11 +1318,12 @@ function abrirNuevo(opciones) {
         enviar.textContent = 'Enviando…';
         if (fotos.length || archivos.length) barra.classList.remove('bm-oculto');
         try {
-            const r = await subir('/api/tickets', formulario, (p) => {
+            const r = await subir(pre.ruta || '/api/tickets', formulario, (p) => {
                 barra.firstChild.style.width = Math.round(p * 100) + '%';
                 if (p >= 1) enviar.textContent = 'Guardando en Drive…';
             });
             avisar(r.mensaje || 'Ticket enviado al CEO.', 'bueno');
+            if (pre.alEnviar) pre.alEnviar(r);
             await revisar(true);
             abrirCampana();
         } catch (error) {
@@ -2407,9 +2419,21 @@ function cargarRevisionCuartos() {
     document.head.appendChild(s);
 }
 
+/* 📵 Inasistencia estando programada en el Status Room (2026-12-20): la advertencia en
+   pantalla completa en cualquier página y la multa con su apelación en el Inicio
+   (js/inasistencias.js). */
+function cargarInasistencias() {
+    if (window.Inasistencias || document.getElementById('ina-script')) return;
+    const s = document.createElement('script');
+    s.id = 'ina-script';
+    s.src = 'js/inasistencias.js?v=1';
+    document.head.appendChild(s);
+}
+
 function montar() {
     estilos();
     cargarRevisionCuartos();
+    cargarInasistencias();
     montarCabecera();
     montarBurbuja();
     montarPestanasChat();
