@@ -707,15 +707,21 @@ function achicarImagen(archivo) {
 }
 
 // =======================================================================
-// BENEFICIOS POR HORAS (Leonardo, 2026-12-18): dos anillos debajo de Estadísticas.
-//   Gimnasio: promedio de las últimas 4 semanas cerradas; anillo hasta 42 h (gratis),
-//             36 h deja la mensualidad en $50.000. Todas las modelos activas.
-//   Almuerzo: anillo de la semana en curso hasta 48 h; 48 h o más la semana pasada =
-//             almuerzo ganado. Solo Paradise Mañana/Tarde/Noche (la api decide: null).
+// BENEFICIOS POR HORAS (Leonardo, 2026-12-18; DINÁMICOS desde 2026-12-20).
+// El CEO los administra en la Admin (Administración › Beneficios): nombre, descripción, meta
+// de horas, periodo (semanal, quincenal, mensual o promedio de 4 semanas) y categorías. La api
+// manda solo los activos de su categoría con su avance (/api/beneficios/mios → beneficios):
+// una tarjeta con anillo por cada uno. Estado: «En progreso» o «Beneficio desbloqueado»;
+// los de vigencia «siguiente» (almuerzo) dicen además si lo ganó con el periodo anterior.
 // Se guarda 30 minutos como Estadísticas; con una captura nueva se vuelve a pedir.
 // =======================================================================
-const CLAVE_BENEF = 'pdz_beneficios_1';
+const CLAVE_BENEF = 'pdz_beneficios_2';
 const ARO = 2 * Math.PI * 49.5;
+const ICONOS_BENEF = {
+    gimnasio: '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>',
+    almuerzo: '<path d="m13 2-3 11"/><path d="m22 2-8 11"/><ellipse cx="12" cy="13" rx="10" ry="2"/><path d="M2 13a10 10 0 0 0 20 0"/>',
+    regalo: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+};
 
 function horasCortas(seg) {
     const h = Number(seg || 0) / 3600;
@@ -727,6 +733,40 @@ function llenarAnillo(tarjeta, fraccion) {
     aro.setAttribute('stroke-dasharray', ARO.toFixed(1));
     const off = ARO * (1 - Math.max(0, Math.min(1, fraccion)));
     requestAnimationFrame(() => aro.setAttribute('stroke-dashoffset', off.toFixed(1)));
+}
+
+function estadoBeneficio(b) {
+    if (b.vigencia === 'siguiente' && b.disfruta) {
+        return { texto: b.tipo === 'almuerzo' ? '¡Almuerzo ganado!' : '¡Ganado con el periodo anterior!', listo: true };
+    }
+    if (b.estado === 'desbloqueado') return { texto: 'Beneficio desbloqueado', listo: true };
+    return { texto: 'En progreso · ' + (b.porcentaje || 0) + ' % · faltan ' + horasCortas(b.faltan_seg), listo: false };
+}
+
+function tarjetaBeneficio(b) {
+    const div = document.createElement('div');
+    div.className = 'card benef';
+    const meta = Number(b.meta_h || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 });
+    const est = estadoBeneficio(b);
+    div.title = b.descripcion || '';
+    div.innerHTML = '<span class="caps">' + escapar(b.nombre) + '</span>' +
+        '<div class="anillo"><svg class="aro" viewBox="0 0 110 110" aria-hidden="true"><circle class="pista" cx="55" cy="55" r="49.5" fill="none" stroke-width="11"/><circle class="avance" cx="55" cy="55" r="49.5" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="311" stroke-dashoffset="311"/></svg>' +
+        '<span class="icono">' + ICO(ICONOS_BENEF[b.icono] || ICONOS_BENEF[b.tipo] || ICONOS_BENEF.regalo, 34) + '</span></div>' +
+        '<b class="horas">' + escapar(horasCortas(b.progreso_seg)) + '</b>' +
+        '<span class="sub">' + escapar(b.periodo_texto || '') + '<br>meta ' + escapar(meta) + ' h</span>' +
+        (b.premio ? '<span class="premio">' + escapar(b.premio) + '</span>' : '') +
+        '<span class="sello' + (est.listo ? ' listo' : '') + '">' + escapar(est.texto) + '</span>';
+    if (b.tipo === 'almuerzo') {
+        div.setAttribute('role', 'button');
+        div.tabIndex = 0;
+        div.title = (b.descripcion || '') + ' Toca para ver el menú del día.';
+        div.addEventListener('click', abrirMenuAlmuerzo);
+        div.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirMenuAlmuerzo(); }
+        });
+    }
+    llenarAnillo(div, b.meta_seg ? b.progreso_seg / b.meta_seg : 1);
+    return div;
 }
 
 async function pintarBeneficios(fresco) {
@@ -742,25 +782,12 @@ async function pintarBeneficios(fresco) {
             if (guardado && guardado.quien === quien) datos = guardado.datos; else return;
         }
     }
-    const caja = $('beneficios'), gym = $('benef-gym'), alm = $('benef-alm');
-    const g = datos && datos.gimnasio, a = datos && datos.almuerzo;
-    gym.classList.toggle('oculto', !g);
-    alm.classList.toggle('oculto', !a);
-    caja.classList.toggle('oculto', !g && !a);
-    caja.classList.toggle('uno', !(g && a));
-    if (g) {
-        $('benef-gym-h').textContent = horasCortas(g.promedio_seg);
-        llenarAnillo(gym, g.promedio_seg / (g.meta_h * 3600));
-        $('benef-gym-chip').textContent = g.nivel === 'gratis' ? '¡Gratis! Hoy: $0'
-            : g.nivel === 'descuento' ? 'Hoy: $' + Number(g.mensualidad).toLocaleString('es-CO')
-            : 'Faltan ' + horasCortas(g.faltan_seg_semana) + ' por semana';
-    }
-    if (a) {
-        $('benef-alm-h').textContent = horasCortas(a.semana_actual_seg);
-        llenarAnillo(alm, a.semana_actual_seg / (a.meta_h * 3600));
-        $('benef-alm-chip').textContent = a.ganado ? '¡Almuerzo ganado!'
-            : a.faltan_seg > 0 ? 'Faltan ' + horasCortas(a.faltan_seg) : '¡Meta lograda!';
-    }
+    const caja = $('beneficios');
+    const lista = (datos && datos.beneficios) || [];
+    caja.innerHTML = '';
+    lista.forEach((b) => caja.appendChild(tarjetaBeneficio(b)));
+    caja.classList.toggle('oculto', !lista.length);
+    caja.classList.toggle('uno', lista.length === 1);
 }
 
 // =======================================================================
@@ -785,7 +812,7 @@ async function abrirMenuAlmuerzo() {
         abriendoMenu = false;
     }
     if (!r.disponible) {
-        avisar('El menú es para quien ganó el almuerzo: 48 horas o más en línea la semana pasada.');
+        avisar('El menú es para quien ganó el almuerzo con sus horas en línea de la semana pasada.');
         return;
     }
     if (!r.menu) {
@@ -839,10 +866,6 @@ async function abrirMenuAlmuerzo() {
     };
 }
 
-$('benef-alm').addEventListener('click', abrirMenuAlmuerzo);
-$('benef-alm').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirMenuAlmuerzo(); }
-});
 
 function horasTexto(seg) {
     const h = Math.floor(Number(seg) / 3600), m = Math.floor((Number(seg) % 3600) / 60);
