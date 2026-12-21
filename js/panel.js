@@ -595,6 +595,12 @@ function diasDeLaSemana() {
     const hoyIso = (statsDatos && statsDatos.hoy && statsDatos.hoy.dia) || new Date().toLocaleDateString('en-CA');
     const hoy = new Date(hoyIso + 'T12:00:00Z');
     const salida = [];
+    // El domingo también el sábado anterior: la Noche del sábado sube lo suyo hasta el
+    // domingo a las 9:00 a. m. (api inasistencias.py e ingresos_manuales.dia_permitido).
+    if (hoy.getUTCDay() === 0) {
+        const s = new Date(hoy.getTime() - 86400000);
+        salida.push({ iso: s.toISOString().slice(0, 10), inicial: 'S', num: s.getUTCDate(), anterior: true });
+    }
     for (let i = 0; i <= hoy.getUTCDay(); i++) {
         const d = new Date(hoy.getTime() - (hoy.getUTCDay() - i) * 86400000);
         salida.push({ iso: d.toISOString().slice(0, 10), inicial: INICIALES[i], num: d.getUTCDate() });
@@ -625,7 +631,13 @@ function pintarEditorManual() {
     const caja = $('stats-editor');
     if (!editorManual) { cerrarEditorManual(); return; }
     const e = editorManual, m = manualDe(e.pagina) || {}, dias = diasDeLaSemana();
-    const valorDia = (iso) => (m.dias && m.dias[iso] != null ? Number(m.dias[iso]) : null);
+    const sabado = (statsDatos && statsDatos.hoy && statsDatos.hoy.manuales_sabado) || {};
+    const llaveSabado = Object.keys(sabado).find((k) => k.toLowerCase() === e.pagina.toLowerCase());
+    const valorDia = (iso) => {
+        const d = dias.find((x) => x.iso === iso);
+        if (d && d.anterior) return llaveSabado != null ? Number(sabado[llaveSabado]) : null;
+        return m.dias && m.dias[iso] != null ? Number(m.dias[iso]) : null;
+    };
     const actual = e.modo === 'dia' ? valorDia(e.dia) : (m.semana != null ? Number(m.semana) : null);
     caja.innerHTML =
         '<div class="em-cab"><b>' + escapar(e.pagina) + '</b><span>Escribe tus USD</span>' +
