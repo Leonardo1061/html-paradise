@@ -134,23 +134,30 @@ button { font-family: inherit; cursor: pointer; }
 .dias .hoy .c { box-shadow: 0 0 0 3px var(--t-tarjeta), 0 0 0 5px var(--t-acento); }
 
 /* ------------------------------------------------------------ beneficios por horas (2026-12-18) */
-.beneficios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.beneficios.uno { grid-template-columns: minmax(0, 1fr); }
-.benef { padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.benef .caps { color: var(--tenue); font-size: 12px; }
-.anillo { position: relative; width: 110px; height: 110px; margin: 4px 0 2px; }
-.anillo svg.aro { width: 110px; height: 110px; transform: rotate(-90deg); display: block; }
-.anillo .pista { stroke: rgba(var(--t-acento-rgb), .2); }
+/* 2026-12-21 (Leonardo eligió el diseño A): una sola tarjeta con una fila por beneficio
+   (anillo pequeño con ícono, horas / meta · periodo, premio y a la derecha % o «¡Ganado!»),
+   para que 3, 4 o más beneficios no ocupen tanto espacio. */
+.benef-caja { display: flex; flex-direction: column; gap: 8px; }
+.benef-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 4px 0; }
+.benef-cab h2 { margin: 0; font: italic 500 22px 'Fraunces', Georgia, serif; color: var(--t-fondo-texto, var(--texto)); }
+.benef-cab span { font-size: 12px; font-weight: 600; color: var(--t-fondo-tenue, var(--tenue)); }
+.benef-lista { padding: 4px 14px; }
+.benef { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; box-sizing: border-box; padding: 12px 2px; background: none; border: 0; text-align: left; font: inherit; color: inherit; }
+.benef + .benef { border-top: 1px solid var(--t-borde, rgba(var(--t-acento-rgb), .14)); }
+button.benef { cursor: pointer; }
+.anillo { position: relative; width: 48px; height: 48px; flex: none; }
+.anillo svg.aro { width: 48px; height: 48px; transform: rotate(-90deg); display: block; }
+.anillo .pista { stroke: rgba(var(--t-acento-rgb), .18); }
 .anillo .avance { stroke: var(--t-acento); transition: stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1); }
 @media (prefers-reduced-motion: reduce) { .anillo .avance { transition: none; } }
 .anillo .icono { position: absolute; inset: 0; display: grid; place-items: center; color: var(--t-acento-texto, var(--t-acento)); }
-.benef .horas { font-size: 22px; font-weight: 800; color: var(--texto); }
+.benef .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.benef .nom { font-size: 14px; font-weight: 800; color: var(--texto); line-height: 1.25; }
 .benef .sub { font-size: 12px; color: var(--tenue); line-height: 1.35; }
-.benef .sello { margin-top: 2px; white-space: normal; }
+.benef .sub b { color: var(--texto); }
+.benef .premio { font-size: 11.5px; font-weight: 600; color: var(--t-acento-texto, var(--t-acento)); line-height: 1.3; }
+.benef .sello { flex: none; font-size: 12px; font-weight: 800; }
 .benef .sello.listo { color: var(--t-sobre-acento); background: var(--t-acento); }
-.benef .premio { font-size: 11.5px; font-weight: 600; color: var(--texto); line-height: 1.3; }
-.benef[role="button"] { cursor: pointer; }
-.beneficios > .benef:last-child:nth-child(odd):not(:first-child) { grid-column: 1 / -1; }
 
 /* ------------------------------------------------------------ estadísticas */
 .stats { padding: 18px; }
@@ -342,7 +349,6 @@ button { font-family: inherit; cursor: pointer; }
 .hp .guardar { flex: 1.6 !important; border: 0; background: #2B211E; color: #F6F1EA; font-weight: 800 !important; }
 .hp .nota { font-size: 11.5px; color: #7A685C; margin-top: 10px; line-height: 1.45; }
 /* 🍽 menú del día (2026-12-19): se abre tocando el anillo Almuerzo */
-#benef-alm { cursor: pointer; }
 .hoja-menu .menu-img { display: block; width: 100%; max-height: 58vh; object-fit: contain; border-radius: 18px; margin-top: 12px; background: #fff; }
 .hoja-menu .pedido-lbl { display: block; margin-top: 14px; font-size: 10px; color: #5B4538; letter-spacing: .12em; }
 .hoja-menu .pedido { width: 100%; box-sizing: border-box; margin-top: 6px; border-radius: 14px; border: 1.5px solid #D8C8B7; background: #fff; padding: 10px 12px; font: 500 14px 'Manrope', sans-serif; color: #2B211E; resize: vertical; }
@@ -453,10 +459,13 @@ button { font-family: inherit; cursor: pointer; }
 
     <!-- BENEFICIOS POR HORAS (2026-12-18, Leonardo). Desde 2026-12-20 son DINÁMICOS: el CEO los crea,
          edita y activa en la Admin (Administración › Beneficios) con meta de horas, periodo y categorías
-         (Studio, Satélites, Tropic, Imperio…). Aquí salen solo los de su categoría, cada uno con su anillo
-         (horas del periodo vs. meta, %) y su estado. Datos: /api/beneficios/mios → `beneficios`.
+         (Studio, Satélites, Tropic, Imperio…). Aquí salen solo los de su categoría, una fila por beneficio (diseño A,
+         2026-12-21): anillo pequeño, horas del periodo vs. meta, premio y su estado. Datos: /api/beneficios/mios → `beneficios`.
          La tarjeta del almuerzo (tipo «almuerzo») abre el menú del día. js/panel.js pintarBeneficios. -->
-    <div class="beneficios oculto" id="beneficios"></div>
+    <section class="benef-caja oculto" id="beneficios" aria-labelledby="benef-titulo">
+        <div class="benef-cab"><h2 id="benef-titulo">Tus beneficios</h2><span id="benef-resumen"></span></div>
+        <div class="card benef-lista" id="benef-lista"></div>
+    </section>
 
     <!-- BITÁCORA (2026-12-12, Leonardo: debajo de Estadísticas, sin «Sigue tu proceso») -->
     <div>

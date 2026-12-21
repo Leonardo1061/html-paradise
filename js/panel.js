@@ -723,12 +723,12 @@ function achicarImagen(archivo) {
 // El CEO los administra en la Admin (Administración › Beneficios): nombre, descripción, meta
 // de horas, periodo (semanal, quincenal, mensual o promedio de 4 semanas) y categorías. La api
 // manda solo los activos de su categoría con su avance (/api/beneficios/mios → beneficios):
-// una tarjeta con anillo por cada uno. Estado: «En progreso» o «Beneficio desbloqueado»;
+// una fila por cada uno (diseño A, 2026-12-21). Estado: % o «¡Ganado!»/«¡Logrado!»;
 // los de vigencia «siguiente» (almuerzo) dicen además si lo ganó con el periodo anterior.
 // Se guarda 30 minutos como Estadísticas; con una captura nueva se vuelve a pedir.
 // =======================================================================
 const CLAVE_BENEF = 'pdz_beneficios_2';
-const ARO = 2 * Math.PI * 49.5;
+const ARO = 2 * Math.PI * 21.5;
 const ICONOS_BENEF = {
     gimnasio: '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>',
     almuerzo: '<path d="m13 2-3 11"/><path d="m22 2-8 11"/><ellipse cx="12" cy="13" rx="10" ry="2"/><path d="M2 13a10 10 0 0 0 20 0"/>',
@@ -748,37 +748,34 @@ function llenarAnillo(tarjeta, fraccion) {
 }
 
 function estadoBeneficio(b) {
-    if (b.vigencia === 'siguiente' && b.disfruta) {
-        return { texto: b.tipo === 'almuerzo' ? '¡Almuerzo ganado!' : '¡Ganado con el periodo anterior!', listo: true };
-    }
-    if (b.estado === 'desbloqueado') return { texto: 'Beneficio desbloqueado', listo: true };
-    return { texto: 'En progreso · ' + (b.porcentaje || 0) + ' % · faltan ' + horasCortas(b.faltan_seg), listo: false };
+    if (b.vigencia === 'siguiente' && b.disfruta) return { texto: '¡Ganado!', listo: true, ganado: true };
+    if (b.estado === 'desbloqueado') return { texto: '¡Logrado!', listo: true, ganado: true };
+    return { texto: (b.porcentaje || 0) + ' %', listo: false, ganado: false };
 }
 
+/* Una fila de la lista (diseño A, 2026-12-21): anillo de 48 px con el ícono, nombre,
+   «30,6 / 36 h · promedio 4 semanas», el premio y a la derecha el % o «¡Ganado!». */
 function tarjetaBeneficio(b) {
-    const div = document.createElement('div');
-    div.className = 'card benef';
+    const esAlmuerzo = b.tipo === 'almuerzo';
+    const fila = document.createElement(esAlmuerzo ? 'button' : 'div');
+    if (esAlmuerzo) fila.type = 'button';
+    fila.className = 'benef';
+    const num = (seg) => (Math.round(Number(seg || 0) / 360) / 10).toLocaleString('es-CO', { maximumFractionDigits: 1 });
     const meta = Number(b.meta_h || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 });
     const est = estadoBeneficio(b);
-    div.title = b.descripcion || '';
-    div.innerHTML = '<span class="caps">' + escapar(b.nombre) + '</span>' +
-        '<div class="anillo"><svg class="aro" viewBox="0 0 110 110" aria-hidden="true"><circle class="pista" cx="55" cy="55" r="49.5" fill="none" stroke-width="11"/><circle class="avance" cx="55" cy="55" r="49.5" fill="none" stroke-width="11" stroke-linecap="round" stroke-dasharray="311" stroke-dashoffset="311"/></svg>' +
-        '<span class="icono">' + ICO(ICONOS_BENEF[b.icono] || ICONOS_BENEF[b.tipo] || ICONOS_BENEF.regalo, 34) + '</span></div>' +
-        '<b class="horas">' + escapar(horasCortas(b.progreso_seg)) + '</b>' +
-        '<span class="sub">' + escapar(b.periodo_texto || '') + '<br>meta ' + escapar(meta) + ' h</span>' +
-        (b.premio ? '<span class="premio">' + escapar(b.premio) + '</span>' : '') +
+    const periodo = (b.periodo_texto || '').toLowerCase();
+    let detalle = b.descripcion || '';
+    if (!est.ganado && b.faltan_seg) detalle = (detalle ? detalle + ' · ' : '') + 'Faltan ' + horasCortas(b.faltan_seg);
+    fila.title = detalle + (esAlmuerzo ? (detalle ? ' · ' : '') + 'Toca para ver el menú del día.' : '');
+    fila.innerHTML = '<span class="anillo"><svg class="aro" viewBox="0 0 48 48" aria-hidden="true"><circle class="pista" cx="24" cy="24" r="21.5" fill="none" stroke-width="5"/><circle class="avance" cx="24" cy="24" r="21.5" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="135" stroke-dashoffset="135"/></svg>' +
+        '<span class="icono">' + ICO(ICONOS_BENEF[b.icono] || ICONOS_BENEF[b.tipo] || ICONOS_BENEF.regalo, 20) + '</span></span>' +
+        '<span class="txt"><span class="nom">' + escapar(b.nombre) + '</span>' +
+        '<span class="sub"><b>' + escapar(num(b.progreso_seg)) + '</b> / ' + escapar(meta) + ' h' + (periodo ? ' · ' + escapar(periodo) : '') + '</span>' +
+        (b.premio ? '<span class="premio">' + escapar(b.premio) + '</span>' : '') + '</span>' +
         '<span class="sello' + (est.listo ? ' listo' : '') + '">' + escapar(est.texto) + '</span>';
-    if (b.tipo === 'almuerzo') {
-        div.setAttribute('role', 'button');
-        div.tabIndex = 0;
-        div.title = (b.descripcion || '') + ' Toca para ver el menú del día.';
-        div.addEventListener('click', abrirMenuAlmuerzo);
-        div.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirMenuAlmuerzo(); }
-        });
-    }
-    llenarAnillo(div, b.meta_seg ? b.progreso_seg / b.meta_seg : 1);
-    return div;
+    if (esAlmuerzo) fila.addEventListener('click', abrirMenuAlmuerzo);
+    llenarAnillo(fila, b.meta_seg ? b.progreso_seg / b.meta_seg : 1);
+    return fila;
 }
 
 async function pintarBeneficios(fresco) {
@@ -796,10 +793,16 @@ async function pintarBeneficios(fresco) {
     }
     const caja = $('beneficios');
     const lista = (datos && datos.beneficios) || [];
-    caja.innerHTML = '';
-    lista.forEach((b) => caja.appendChild(tarjetaBeneficio(b)));
+    const filas = $('benef-lista');
+    filas.innerHTML = '';
+    lista.forEach((b) => filas.appendChild(tarjetaBeneficio(b)));
+    const ganados = lista.filter((b) => estadoBeneficio(b).ganado).length;
+    const camino = lista.length - ganados;
+    const partes = [];
+    if (ganados) partes.push(ganados + (ganados === 1 ? ' ganado' : ' ganados'));
+    if (camino) partes.push(camino + ' en camino');
+    $('benef-resumen').textContent = partes.join(' · ');
     caja.classList.toggle('oculto', !lista.length);
-    caja.classList.toggle('uno', lista.length === 1);
 }
 
 // =======================================================================
