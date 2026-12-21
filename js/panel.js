@@ -764,6 +764,10 @@ function tarjetaBeneficio(b) {
     const meta = Number(b.meta_h || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 });
     const est = estadoBeneficio(b);
     const periodo = (b.periodo_texto || '').toLowerCase();
+    // Leonardo (2026-12-21): si ya lo ganó con la semana pasada, lo disfruta ESTA semana
+    // (la que empezó el domingo), no «la semana siguiente».
+    let premio = b.premio || '';
+    if (est.ganado && b.vigencia === 'siguiente' && b.tipo === 'almuerzo') premio = 'Almuerzo gratis esta semana';
     let detalle = b.descripcion || '';
     if (!est.ganado && b.faltan_seg) detalle = (detalle ? detalle + ' · ' : '') + 'Faltan ' + horasCortas(b.faltan_seg);
     fila.title = detalle + (esAlmuerzo ? (detalle ? ' · ' : '') + 'Toca para ver el menú del día.' : '');
@@ -771,7 +775,7 @@ function tarjetaBeneficio(b) {
         '<span class="icono">' + ICO(ICONOS_BENEF[b.icono] || ICONOS_BENEF[b.tipo] || ICONOS_BENEF.regalo, 20) + '</span></span>' +
         '<span class="txt"><span class="nom">' + escapar(b.nombre) + '</span>' +
         '<span class="sub"><b>' + escapar(num(b.progreso_seg)) + '</b> / ' + escapar(meta) + ' h' + (periodo ? ' · ' + escapar(periodo) : '') + '</span>' +
-        (b.premio ? '<span class="premio">' + escapar(b.premio) + '</span>' : '') + '</span>' +
+        (premio ? '<span class="premio">' + escapar(premio) + '</span>' : '') + '</span>' +
         '<span class="sello' + (est.listo ? ' listo' : '') + '">' + escapar(est.texto) + '</span>';
     if (esAlmuerzo) fila.addEventListener('click', abrirMenuAlmuerzo);
     llenarAnillo(fila, b.meta_seg ? b.progreso_seg / b.meta_seg : 1);
