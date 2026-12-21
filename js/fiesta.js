@@ -119,6 +119,7 @@ function htmlAviso(cfg) {
 '<div class="fi-sec"><h1>🌺 Fiesta de Fin de Año 2026: The Paradise 🌴</h1>' +
 '<p class="fi-p">¡Llegó el momento de celebrar! Todo el esfuerzo, la dedicación y los logros de este 2026 merecen un cierre inolvidable. Te invitamos a vivir una experiencia tropical única en nuestra gran fiesta de fin de año.</p></div>' +
 '<div class="fi-tarjeta">' +
+'<div class="fi-li"><span><b>📅 Fecha:</b> martes 29 de diciembre de 2026</span></div>' +
 '<div class="fi-li"><span><b>📍 Lugar:</b> ' + esc(cfg.lugar) + ' (100% reservado exclusivamente para nosotros)</span></div>' +
 '<div class="fi-li"><span><b>🕐 Horario:</b> apertura desde la 1:00 p.m. hasta las 2:00 a.m.</span></div>' +
 '<div class="fi-li"><span><b>🛏️ Hospedaje:</b> quienes deseen quedarse después de las 2:00 a.m. deberán consultarlo previamente con el CEO, ya que contamos con espacio disponible, pero el cupo es limitado.</span></div>' +
@@ -330,7 +331,7 @@ function pintarInicio() {
     const chip = r.estado === 'confirma' ? '<span class="fi-chip" style="background:#E3F1E6;color:#1F5A2E">✓ Confirmaste</span>'
         : r.estado === 'cancela' ? '<span class="fi-chip" style="background:#FBE4DF;color:#9A2F1F">No asistes</span>'
         : '<span class="fi-chip" style="background:#2A1D16;color:#F6F1EA">Responder</span>';
-    caja.innerHTML = '<img src="' + IMAGEN + '" alt=""><span><b>🌺 Fiesta de Fin de Año 2026</b>Ver invitación y ubicación</span>' + chip;
+    caja.innerHTML = '<img src="' + IMAGEN + '" alt=""><span><b>🌺 Fiesta de Fin de Año 2026</b>Martes 29 de diciembre · ver invitación</span>' + chip;
 }
 
 // =====================================================================

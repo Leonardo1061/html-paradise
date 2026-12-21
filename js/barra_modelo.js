@@ -2436,7 +2436,7 @@ function cargarFiesta() {
     if (window.FiestaFinAno || document.getElementById('fi-script')) return;
     const s = document.createElement('script');
     s.id = 'fi-script';
-    s.src = 'js/fiesta.js?v=1';
+    s.src = 'js/fiesta.js?v=2';
     document.head.appendChild(s);
 }
 
