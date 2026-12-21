@@ -1183,7 +1183,8 @@ const PREGUNTAS_NOHE = [
     '¿Cuánto me van a pagar la próxima nómina?',
     '¿Qué no puedo hacer en Stripchat?',
     '¿Cuánto tengo ahorrado hasta la fecha?',
-    'Cuádrame un plan de trabajo con acciones suaves',
+    'Ayúdame a organizar un plan de trabajo',
+    'Un usuario me pide JOI, ¿qué puedo hacer?',
 ];
 (function rotarPreguntas() {
     const caja = $('nohe-pregunta');
