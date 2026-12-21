@@ -26,6 +26,8 @@ html.pdz-tema body::after {
     mask: url(../img/flor.png) right top / contain no-repeat;
 }
 html.pdz-tema body.pd-inicio::after { opacity: .8; background: var(--t-flor); }
+/* En el Inicio la flor empieza debajo de la portada, sin tocar la foto (2026-12-21, Leonardo). */
+html.pdz-tema body.pd-inicio::after { top: 440px; max-height: none; }
 html.pdz-tema body.pd-ingreso::after { background: var(--t-flor); }
 html.pdz-tema.pdz-sin-flor body::after { display: none; }
 
