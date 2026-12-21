@@ -140,7 +140,6 @@ button { font-family: inherit; cursor: pointer; }
 .benef-caja { display: flex; flex-direction: column; gap: 8px; }
 .benef-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 4px 0; }
 .benef-cab h2 { margin: 0; font: italic 500 22px 'Fraunces', Georgia, serif; color: var(--t-fondo-texto, var(--texto)); }
-.benef-cab span { font-size: 12px; font-weight: 600; color: var(--t-fondo-tenue, var(--tenue)); }
 .benef-lista { padding: 4px 14px; }
 .benef { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; box-sizing: border-box; padding: 12px 2px; background: none; border: 0; text-align: left; font: inherit; color: inherit; }
 .benef + .benef { border-top: 1px solid var(--t-borde, rgba(var(--t-acento-rgb), .14)); }
@@ -463,7 +462,7 @@ button.benef { cursor: pointer; }
          2026-12-21): anillo pequeño, horas del periodo vs. meta, premio y su estado. Datos: /api/beneficios/mios → `beneficios`.
          La tarjeta del almuerzo (tipo «almuerzo») abre el menú del día. js/panel.js pintarBeneficios. -->
     <section class="benef-caja oculto" id="beneficios" aria-labelledby="benef-titulo">
-        <div class="benef-cab"><h2 id="benef-titulo">Tus beneficios</h2><span id="benef-resumen"></span></div>
+        <div class="benef-cab"><h2 id="benef-titulo">Tus beneficios</h2></div>
         <div class="card benef-lista" id="benef-lista"></div>
     </section>
 

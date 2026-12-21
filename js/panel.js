@@ -800,12 +800,6 @@ async function pintarBeneficios(fresco) {
     const filas = $('benef-lista');
     filas.innerHTML = '';
     lista.forEach((b) => filas.appendChild(tarjetaBeneficio(b)));
-    const ganados = lista.filter((b) => estadoBeneficio(b).ganado).length;
-    const camino = lista.length - ganados;
-    const partes = [];
-    if (ganados) partes.push(ganados + (ganados === 1 ? ' ganado' : ' ganados'));
-    if (camino) partes.push(camino + ' en camino');
-    $('benef-resumen').textContent = partes.join(' · ');
     caja.classList.toggle('oculto', !lista.length);
 }
 
