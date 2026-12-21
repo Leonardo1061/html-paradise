@@ -2430,10 +2430,21 @@ function cargarInasistencias() {
     document.head.appendChild(s);
 }
 
+/* 🌺 Confirmación Fiesta de Fin de Año 2026 (2026-12-21): el aviso al entrar hasta que
+   responda y su tarjeta en el Inicio (js/fiesta.js). */
+function cargarFiesta() {
+    if (window.FiestaFinAno || document.getElementById('fi-script')) return;
+    const s = document.createElement('script');
+    s.id = 'fi-script';
+    s.src = 'js/fiesta.js?v=1';
+    document.head.appendChild(s);
+}
+
 function montar() {
     estilos();
     cargarRevisionCuartos();
     cargarInasistencias();
+    cargarFiesta();
     montarCabecera();
     montarBurbuja();
     montarPestanasChat();
