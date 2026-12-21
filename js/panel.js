@@ -1185,6 +1185,7 @@ const PREGUNTAS_NOHE = [
     '¿Cuánto tengo ahorrado hasta la fecha?',
     'Ayúdame a organizar un plan de trabajo',
     'Un usuario me pide JOI, ¿qué puedo hacer?',
+    '¿Cómo son los pagos?',
 ];
 (function rotarPreguntas() {
     const caja = $('nohe-pregunta');
