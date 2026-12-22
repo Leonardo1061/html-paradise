@@ -142,6 +142,11 @@ const MODULOS = [
     { id: 'status', texto: 'Room', titulo: 'Status Room', icono: 'room', pagina: 'personal_status.html', barra: true },
     // Solo el CEO: la API se lo añade a sus módulos (personal.es_ceo).
     { id: 'tickets', texto: 'Tickets', titulo: 'Mis tickets', icono: 'ticket-ceo', pagina: 'personal_tickets.html', barra: true },
+    // 🏦🧾 Solo el rol Contable (Leonardo, 2026-12-21; api/contabilidad_personal.py).
+    { id: 'bancos', texto: 'Bancos', icono: 'svg:bancos', mosaico: 'inicio-bancos',
+      pie: 'Inscribe cuentas', pagina: 'personal_bancos.html' },
+    { id: 'facturas', texto: 'Facturas', icono: 'svg:facturas', mosaico: 'inicio-facturas',
+      pie: 'Descarga las facturas pagadas', pagina: 'personal_facturas.html' },
     // 📝 La Bitácora de cada modelo, la misma de la Admin (personal_bitacora.html).
     { id: 'bitacora', texto: 'Bitácora', icono: 'bitacora', mosaico: 'bloc-de-notas',
       pie: 'Agrega observaciones y Tareas a Modelos', pagina: 'personal_bitacora.html' },
@@ -158,6 +163,8 @@ const ICONOS_SVG = {
     inicio: SVG_ABRE + '<path d="M9 15 22 4l13 11"/><path d="M12.5 13v15h19V13"/><path d="M19 28v-8h6v8"/></svg>',
     cronograma: SVG_ABRE + '<rect x="9" y="6" width="26" height="22" rx="3"/><path d="M9 13h26M16 3v6M28 3v6"/>' +
         '<path d="M15 18h3M21 18h3M27 18h3M15 23h3M21 23h3"/></svg>',
+    bancos: SVG_ABRE + '<path d="M8 12 22 4l14 8z"/><path d="M12 12v11M19 12v11M25 12v11M32 12v11M8 28h28M10 23h24"/></svg>',
+    facturas: SVG_ABRE + '<path d="M12 3h20v26l-4-3-3 3-3-3-3 3-3-3-4 3z"/><path d="M17 10h10M17 15h10M17 20h6"/></svg>',
 };
 
 function icono(nombre) {
@@ -412,7 +419,7 @@ function pintarGlobo() {
         campana.misTickets.filter((t) => t.nuevo).length +
         (campana.descanso && campana.descanso.pendiente ? 1 : 0) +
         (campana.misDatos ? 1 : 0) + (campana.faltas || 0) + (campana.productos || 0) +
-        (campana.presentaciones || []).length +
+        (campana.presentaciones || []).length + (campana.facturas || []).length +
         campana.actividades.filter(actividadSuena).length +
         (hayAlertasSinVer() ? 1 : 0);
     globo.textContent = n > 99 ? '99+' : String(n);
@@ -507,6 +514,8 @@ async function revisarTareas(forzar) {
         avisarPsicologia(datos.psicologia);
         avisarInactivas(datos.inactivas);
         avisarApelaciones(datos.apelaciones_inasistencia);
+        campana.facturas = datos.facturas_pagadas || [];
+        avisarFacturas(campana.facturas);
         const presentacionesAntes = new Set((campana.presentaciones || []).map((p) => p.cedula));
         campana.presentaciones = datos.presentaciones || [];
         const nuevasModelos = campana.presentaciones.filter((p) => !presentacionesAntes.has(p.cedula));
@@ -774,6 +783,126 @@ function avisarInactivas(lista) {
     };
     capa.querySelector('.entendido').onclick = (e) =>
         enviar([...capa.querySelectorAll('li')].map((li) => li.dataset.cedula), e.target);
+}
+
+/* 🧾 Las facturas que se pagaron en la Admin (api/contabilidad_personal.py): solo al rol
+ * Contable. Cada una se descarga desde aquí; «Marcar como leído» las quita; «Más tarde»
+ * solo cierra el aviso (siguen contando en la 🔔 campana). */
+const facturasPospuestas = new Set();
+const pesosFactura = (n) => '$' + Number(n || 0).toLocaleString('es-CO');
+
+function avisarFacturas(lista) {
+    lista = (lista || []).filter((a) => !facturasPospuestas.has(a.id));
+    if (lista.length) abrirAvisoFacturas(lista, true);
+}
+
+function abrirAvisoFacturas(lista, sonar) {
+    if (document.querySelector('.aviso-facturas')) return;
+    const capa = document.createElement('div');
+    capa.className = 'aviso-cumpleanos aviso-psicologia aviso-facturas';
+    const dia = (iso) => String(iso || '').split('-').reverse().join('/');
+    capa.innerHTML = '<div class="caja-cumpleanos" role="alertdialog" aria-live="assertive">' +
+        '<div class="icono-cumpleanos">🧾</div>' +
+        '<h2>' + (lista.length === 1 ? 'FACTURA PAGADA' : lista.length + ' FACTURAS PAGADAS') + '</h2>' +
+        '<ul>' + lista.map((a, i) => '<li><b>' + escapar(a.detalle) + '</b><span>' + pesosFactura(a.valor) +
+            ' · pagada el ' + escapar(dia(a.fecha)) + (a.por ? ' · registró ' + escapar(a.por) : '') + '</span>' +
+            '<div class="ps-botones" data-i="' + i + '"></div></li>').join('') +
+        '</ul><button class="boton-principal entendido">Marcar como leído</button>' +
+        '<button class="boton-secundario ps-luego">Más tarde</button></div>';
+    document.body.appendChild(capa);
+    if (sonar) pitar();
+    capa.querySelectorAll('.ps-botones').forEach((zona) => {
+        const a = lista[Number(zona.dataset.i)];
+        botonesArchivo(zona, a.gasto_id, a.archivos);
+        if (!(a.archivos || []).length) zona.innerHTML = '<span>Sin archivo adjunto.</span>';
+    });
+    capa.querySelector('.ps-luego').onclick = () => {
+        lista.forEach((a) => facturasPospuestas.add(a.id));
+        capa.remove();
+    };
+    capa.querySelector('.entendido').onclick = async (e) => {
+        e.target.disabled = true;
+        try {
+            const ids = lista.map((a) => a.id);
+            await pedir('/api/personal/contabilidad/avisos/leidos', 'POST', { ids: ids });
+            campana.facturas = (campana.facturas || []).filter((a) => ids.indexOf(a.id) < 0);
+            pintarGlobo();
+            capa.remove();
+            if (campana.abierta && campana.abierta.pestana === 'recibidas') campana.abierta.pintar();
+        } catch (error) { avisar(error.message, 'malo'); e.target.disabled = false; }
+    };
+}
+
+/* En la campana: las que dejó para «Más tarde». */
+function tarjetaFacturas(lista) {
+    const caja = document.createElement('div');
+    caja.className = 'tarjeta tarjeta-falta';
+    caja.innerHTML = '<div class="cabeza-falta"><b>🧾 ' + (lista.length === 1 ? 'Factura pagada' :
+        lista.length + ' facturas pagadas') + '</b></div><div class="detalle-falta">' +
+        lista.slice(0, 5).map((a) => escapar(a.detalle) + ' · ' + pesosFactura(a.valor)).join('<br>') +
+        (lista.length > 5 ? '<br>…' : '') + '</div><div class="botones-falta">' +
+        '<button class="boton-secundario">Ver y descargar</button></div>';
+    caja.querySelector('button').onclick = () => abrirAvisoFacturas(lista, false);
+    return caja;
+}
+
+/* Un botón ⬇ por archivo de un pago: el de Drive se baja por la API; el que solo es un
+ * enlace (historial del Excel) se abre. */
+function botonesArchivo(zona, gastoId, archivos) {
+    (archivos || []).forEach((a) => {
+        if (a.enlace) {
+            const enlace = document.createElement('a');
+            enlace.className = 'boton-secundario';
+            enlace.href = a.enlace;
+            enlace.target = '_blank';
+            enlace.rel = 'noopener';
+            enlace.textContent = '🔗 ' + a.texto;
+            zona.appendChild(enlace);
+            return;
+        }
+        const boton = document.createElement('button');
+        boton.className = 'boton-secundario';
+        boton.textContent = '⬇ ' + a.texto;
+        boton.onclick = () => descargar(boton, '/api/personal/contabilidad/archivo/' + encodeURIComponent(gastoId) +
+            '/' + a.cual, a.nombre);
+        zona.appendChild(boton);
+    });
+}
+
+/* Baja un archivo de la API y lo guarda con su nombre. `cuerpo`: va por POST. Devuelve si pudo. */
+async function descargar(boton, ruta, nombre, cuerpo) {
+    const texto = boton.textContent;
+    boton.disabled = true;
+    boton.textContent = 'Descargando…';
+    try {
+        const respuesta = await fetch(API + ruta, {
+            method: cuerpo ? 'POST' : 'GET', cache: 'no-store',
+            headers: Object.assign({ 'Authorization': 'Bearer ' + token() },
+                                   cuerpo ? { 'Content-Type': 'application/json' } : {}),
+            body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+        });
+        if (!respuesta.ok) {
+            let datos = {};
+            try { datos = await respuesta.json(); } catch (e) { datos = {}; }
+            if (respuesta.status === 401) salirPorSesion();
+            throw new Error(textoDetalle(datos.detail) || 'No se pudo descargar.');
+        }
+        const url = URL.createObjectURL(await respuesta.blob());
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = nombre || 'archivo';
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return true;
+    } catch (error) {
+        avisar(error.message, 'malo');
+        return false;
+    } finally {
+        boton.disabled = false;
+        boton.textContent = texto;
+    }
 }
 
 /* 📵 Multas por inasistencia que la modelo apeló con un ticket (api/inasistencias.py): solo al
@@ -2087,6 +2216,7 @@ function abrirCampana(pestanaInicial) {
         if (campana.misDatos) cuerpo.appendChild(tarjetaMisDatos(() => revisarTareas(true)));
         (campana.presentaciones || []).forEach((p) =>
             cuerpo.appendChild(tarjetaPresentacion(p, () => revisarTareas(true).then(() => hoja.pintar()))));
+        if ((campana.facturas || []).length) cuerpo.appendChild(tarjetaFacturas(campana.facturas));
         if (esCeo()) seguimientoPresentaciones(cuerpo);
         if (campana.descanso) cuerpo.appendChild(tarjetaDescanso(campana.descanso, () => revisarTareas(true)));
         if (campana.actividades.length) {
@@ -2869,9 +2999,12 @@ function modulosVisibles(yo) {
     return MODULOS.filter((m) => permitidos.indexOf(m.id) >= 0);
 }
 
-/* Los mosaicos del Inicio que su rol le deja ver (Bitácora, Fotografía, Seguimiento, Cronograma). */
+/* Los mosaicos del Inicio que su rol le deja ver (Bitácora, Fotografía, Seguimiento, Cronograma).
+ * `mosaicos_ocultos`: los que la API quita de su Inicio (el Contable ve Bancos y Facturas en su
+ * lugar); siguen en el menú ☰. */
 function mosaicosInicio(yo) {
-    return modulosVisibles(yo).filter((m) => m.mosaico);
+    const ocultos = yo.mosaicos_ocultos || [];
+    return modulosVisibles(yo).filter((m) => m.mosaico && ocultos.indexOf(m.id) < 0);
 }
 
 /* El menú ☰ (Leonardo, 2026-11-27): ya no repite los módulos de la barra de abajo
@@ -2879,6 +3012,8 @@ function mosaicosInicio(yo) {
  * CEO: la API se lo pone en `modulos`) y lo de la cuenta. */
 const MENU_LATERAL = [
     { id: 'inicio', texto: 'Inicio', icono: 'svg:inicio', pagina: 'personal_panel.html' },
+    { id: 'bancos', texto: 'Bancos', icono: 'svg:bancos', pagina: 'personal_bancos.html' },
+    { id: 'facturas', texto: 'Facturas', icono: 'svg:facturas', pagina: 'personal_facturas.html' },
     { id: 'bitacora', texto: 'Bitácora', icono: 'bitacora', pagina: 'personal_bitacora.html' },
     { id: 'fotografia', texto: 'Fotografía', icono: 'fotografia', pagina: 'personal_fotografia.html' },
     { id: 'seguimiento', texto: 'Seguimiento', icono: 'lupa', pagina: 'personal_seguimiento.html' },
@@ -3216,7 +3351,7 @@ function selectorModelos(contenedor, modelos, alElegir) {
 }
 
 window.Personal = {
-    selectorModelos: selectorModelos,
+    selectorModelos: selectorModelos, descargar: descargar, botonesArchivo: botonesArchivo,
     iniciar: iniciar, pedir: pedir, pedirArchivo: pedirArchivo, pedirFormulario: pedirFormulario,
     adjuntosDeFalta: adjuntosDeFalta, ACEPTA_ARCHIVOS: ACEPTA_ARCHIVOS, avisar: avisar,
     escapar: escapar, abrirVisor: abrirVisor, abrirConversacion: abrirConversacion, aDataUrl: aDataUrl, comprimir: comprimir,

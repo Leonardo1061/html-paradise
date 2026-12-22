@@ -25,6 +25,7 @@ Las cuatro piezas hablan con la MISMA base de Firestore.
 | `seguimiento.html` | **Seguimiento**: los números y la gráfica de su semana (lo que antes era el inicio). La bitácora está pendiente |
 | `pagos.html` | **Pagos**: pestañas 💳 Recibos y 💵 Mi producido (`js/producido.js`) |
 | `convenios.html` | **Convenios** (`js/convenios.js`, `/api/convenios`): los descuentos con empresas aliadas que carga el CEO, en tarjetas como la SexShop con buscador y «Más info» (foto grande, descripción, requisitos y contacto) (teléfonos, @instagram y enlaces se pueden tocar) |
+| `personal_bancos.html`, `personal_facturas.html` | Web del personal, solo rol **Contable** (2026-12-21, `js/bancos_personal.js`, `js/facturas_personal.js`, `/api/personal/contabilidad/…`): inscripción de cuentas de banco, y Gastos y presupuesto de la Admin en solo lectura con descarga de facturas y comprobantes. Cada factura pagada le llega como aviso (push y campana) |
 | `personal_convenios.html` | Web del personal › ☰ › **Convenios** (solo el CEO, `js/convenios_personal.js`, `/api/personal/convenios`): crear, editar, ocultar y borrar. El menú ☰ ya no repite los módulos de la barra de abajo: Inicio, Convenios (CEO) y lo de la cuenta |
 | `sexshop.html`, `capacitaciones.html`, `rank.html` | Pantallas nuevas del rediseño. Todavía sin API: muestran «Próximamente» (Capacitaciones sí lista las reuniones del cronograma) |
 | `css/tema_dorado.css` | El tema negro y dorado común a todas las páginas de la modelo. Va después del `<style>` de cada página |

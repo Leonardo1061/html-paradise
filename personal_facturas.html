@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Facturas · PARADISE</title>
+
+<!--
+  🧾 FACTURAS (rol Contable, Leonardo 2026-12-21)
+  ===============================================
+  Lo de Contabilidad › Gastos y presupuesto de la Admin, solo para ver y descargar:
+  las facturas del mes (con la factura y el comprobante de cada una pagada), los
+  gastos, el presupuesto y los gastos fijos. Datos: /api/personal/contabilidad/facturas
+  (api/contabilidad_personal.py, 403 si no es Contable). Lógica en
+  js/facturas_personal.js; estilos `cb-` al final de css/personal.css.
+-->
+
+<link rel="manifest" href="manifest_personal.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE Staff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/personal.css">
+<link rel="stylesheet" href="css/tema_dorado.css">
+</head>
+
+<body>
+
+<main class="contenido">
+    <div class="titulo-pagina">
+        <h1>Facturas</h1>
+        <p>Las facturas y los gastos del estudio, con su soporte para descargar.</p>
+    </div>
+    <div class="cb-barra">
+        <select class="filtro-persona" id="mes" aria-label="Mes"></select>
+        <button class="boton-secundario" id="exportar">📤 Exportar Excel</button></div>
+    <div class="pestanas" id="pestanas"></div>
+    <div id="lista"><div class="cargando"><span class="girando">◌</span> Cargando…</div></div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/push.js"></script>
+<script src="js/personal.js"></script>
+<script src="js/facturas_personal.js"></script>
+</body>
+</html>

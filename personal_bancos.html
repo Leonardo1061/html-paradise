@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<title>Bancos · PARADISE</title>
+
+<!--
+  🏦 BANCOS (rol Contable, Leonardo 2026-12-21)
+  =============================================
+  «Inscribe cuentas»: lo de Contabilidad › Cuentas de banco de la Admin. Cada cuenta
+  de cada modelo por el estado de su inscripción en el banco. Datos:
+  /api/personal/contabilidad/bancos (api/contabilidad_personal.py, 403 si no es
+  Contable). Lógica en js/bancos_personal.js; estilos `cb-` al final de css/personal.css.
+-->
+
+<link rel="manifest" href="manifest_personal.webmanifest">
+<link rel="apple-touch-icon" href="iconos/icono-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PARADISE Staff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/personal.css">
+<link rel="stylesheet" href="css/tema_dorado.css">
+</head>
+
+<body>
+
+<main class="contenido">
+    <div class="titulo-pagina">
+        <h1>Bancos</h1>
+        <p>Inscribe en el banco las cuentas de las modelos y marca cómo va cada una.</p>
+    </div>
+    <div class="filtros-tareas" id="estados"></div>
+    <label class="bit-buscar">
+        <span aria-hidden="true">🔎</span>
+        <input id="buscar" type="search" placeholder="Modelo, cédula, cuenta o titular" autocomplete="off">
+    </label>
+    <div class="cb-barra"><span id="cuantas"></span>
+        <button class="boton-secundario" id="exportar">📤 Exportar Bancolombia</button></div>
+    <div id="lista"><div class="cargando"><span class="girando">◌</span> Cargando…</div></div>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/push.js"></script>
+<script src="js/personal.js"></script>
+<script src="js/bancos_personal.js"></script>
+</body>
+</html>

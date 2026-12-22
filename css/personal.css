@@ -721,3 +721,36 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
     align-self: center; background: none; border: 0; color: var(--oro-claro); font: inherit; font-size: 13px;
     padding: 2px 8px; cursor: pointer; text-decoration: underline;
 }
+
+/* 🏦🧾 BANCOS y FACTURAS del rol Contable (2026-12-21; personal_bancos.html, personal_facturas.html). */
+.cb-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13px; color: var(--tenue); }
+.cb-tarjeta { margin-bottom: 10px; padding: 14px; }
+.cb-cabeza { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cb-cabeza > div:first-child { min-width: 0; }
+.cb-cabeza b { display: block; font-size: 15px; overflow-wrap: anywhere; }
+.cb-cabeza small { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--tenue); }
+.cb-cabeza .pildora { flex: none; }
+.cb-valor { flex: none; text-align: right; max-width: 45%; }
+.cb-valor b { color: var(--oro-claro); margin-bottom: 4px; }
+.cb-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+.cb-dato {
+    text-align: left; background: var(--panel-alto); border: 1px solid var(--borde); border-radius: 10px;
+    padding: 8px 10px; color: var(--texto); min-width: 0;
+}
+.cb-dato:hover { border-color: var(--oro-hondo); }
+.cb-dato small { display: block; font-size: 11px; color: var(--tenue); }
+.cb-dato b { font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+.cb-nota { margin-top: 10px; font-size: 13px; color: #fecaca; }
+.cb-sin { margin-top: 8px; font-size: 12.5px; color: var(--apagado); }
+.cb-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cb-botones .boton-secundario { text-decoration: none; }
+.cb-lineas { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--tenue); }
+.cb-mas { width: 100%; }
+.cb-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.cb-cifras .tarjeta { padding: 10px 12px; }
+.cb-cifras small { display: block; font-size: 11.5px; color: var(--tenue); }
+.cb-cifras b { display: block; font-size: 18px; margin: 3px 0; color: var(--oro-claro); }
+.cb-total { margin-bottom: 10px; font-size: 13.5px; color: var(--tenue); }
+.cb-total b { color: var(--oro-claro); }
+.cb-anulado { opacity: .55; }
+.cb-anulado .cb-cabeza b { text-decoration: line-through; }
