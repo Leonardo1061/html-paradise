@@ -450,14 +450,26 @@ table.pagos tr:last-child td { border-bottom: 0; }
             dato('Porcentaje', e(r.porcentaje) + ' %' + (r.cumpleanos ? ' (semana de cumpleaños)' : '')) +
             dato('Bonificaciones', pesos(r.bonos)) + '</table>';
 
-        izq += '<h3>Detalle ingresos por plataforma</h3><table class="tabla">' +
-            cabeza([['Plataforma'], ['Usuario'], ['Total USD', 'der'], ['Total en pesos', 'der']]);
-        r.plataformas.forEach((p) => {
-            izq += filaTabla([[e(p.plataforma)], [e(p.usuario)], [dolares(p.usd), 'der'], [pesos(p.cop), 'der']]);
-        });
-        if (!r.plataformas.length) izq += filaTabla([['Sin producción en este periodo'], [''], [''], ['']]);
-        izq += '<tr class="total"><td>Total</td><td></td><td class="der">' + dolares(r.total_usd) +
-            '</td><td class="der">' + pesos(r.bruto) + '</td></tr></table>';
+        const modelos = r.participacion_modelos || [];      // 💵 Participación Tropic Studio (2026-12-21)
+        izq += '<h3>Detalle ingresos por plataforma</h3>';
+        if (r.plataformas.length || !modelos.length) {
+            izq += '<table class="tabla">' +
+                cabeza([['Plataforma'], ['Usuario'], ['Total USD', 'der'], ['Total en pesos', 'der']]);
+            r.plataformas.forEach((p) => {
+                izq += filaTabla([[e(p.plataforma)], [e(p.usuario)], [dolares(p.usd), 'der'], [pesos(p.cop), 'der']]);
+            });
+            if (!r.plataformas.length) izq += filaTabla([['Sin producción en este periodo'], [''], [''], ['']]);
+            izq += '<tr class="total"><td>Total</td><td></td><td class="der">' + dolares(r.total_usd) +
+                '</td><td class="der">' + pesos(r.bruto) + '</td></tr></table>';
+        }
+        if (modelos.length) {
+            const suma = (campo) => modelos.reduce((t, m) => t + Number(m[campo] || 0), 0);
+            izq += '<table class="tabla">' +
+                cabeza([['Modelo de Tropic Studio'], ['USD generados', 'der'], ['Tu participación', 'der']]);
+            modelos.forEach((m) => { izq += filaTabla([[e(m.nombre)], [dolares(m.usd), 'der'], [pesos(m.cop), 'der']]); });
+            izq += '<tr class="total"><td>Total</td><td class="der">' + dolares(suma('usd')) + '</td><td class="der">' +
+                pesos(suma('cop')) + '</td></tr></table><p>Tu participación se paga en Bonificaciones.</p>';
+        }
 
         // 🤝 De dónde sale cada bonificación (2026-12-18): comisión por cada referida, con su nombre.
         const bonif = r.bonificaciones || [];
