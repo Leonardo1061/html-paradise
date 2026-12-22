@@ -4,7 +4,8 @@
  * Contabilidad › Cuentas de banco de la Admin, en la web: las cuentas de las
  * modelos por el estado de su inscripción. Se cambia el estado, se baja la
  * certificación y se exporta el archivo de Bancolombia (las Nuevas pasan a En
- * proceso). Crear o editar una cuenta sigue en la Admin.
+ * proceso). También se agregan, editan, desactivan y borran cuentas y se elige a cuál
+ * paga la nómina (PAB), como en la Admin › Modelos › ··· › Configuración › Bancos.
  */
 (function () {
 'use strict';
@@ -18,25 +19,32 @@ const ESTADOS = [
     { id: 'en_proceso', texto: '⏳ En proceso', uno: 'En proceso', clase: 'alta' },
     { id: 'inscrita', texto: '✅ Inscritas', uno: 'Inscrita', clase: 'bien' },
     { id: 'con_errores', texto: '⛔ Con errores', uno: 'Con errores', clase: 'urgente' },
+    { id: 'desactivada', texto: '⏸ Desactivadas', uno: 'Desactivada', clase: '' },
     { id: '', texto: 'Todas' },
 ];
+const CAMBIABLES = ['nueva', 'en_proceso', 'inscrita', 'con_errores'];
 const POR_PAGINA = 40;
 let cuentas = [];
+let modelos = [];
+let bancos = [];
 let ver = 'nueva';
 let tope = POR_PAGINA;
 
 const sinTildes = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+/* La pestaña de una cuenta: una desactivada solo sale en la suya. */
+const pestana = (c) => (c.activa ? c.estado : 'desactivada');
+
 function visibles() {
     const f = sinTildes($('buscar').value.trim());
-    return cuentas.filter((c) => (!ver || c.estado === ver) && (!f ||
+    return cuentas.filter((c) => (ver ? pestana(c) === ver : c.activa) && (!f ||
         sinTildes([c.nombre, c.cedula, c.cuenta, c.beneficiario, c.documento].join(' ')).indexOf(f) >= 0));
 }
 
 function pintarEstados() {
     $('estados').innerHTML = ESTADOS.map((e) => '<button class="filtro-tarea' + (e.id === ver ? ' activo' : '') +
         '" data-e="' + e.id + '">' + e.texto + ' (' +
-        (e.id ? cuentas.filter((c) => c.estado === e.id).length : cuentas.length) + ')</button>').join('');
+        cuentas.filter((c) => (e.id ? pestana(c) === e.id : c.activa)).length + ')</button>').join('');
     $('estados').querySelectorAll('button').forEach((b) => {
         b.onclick = () => { ver = b.dataset.e; tope = POR_PAGINA; pintar(); };
     });
@@ -49,22 +57,27 @@ function dato(rotulo, valor) {
 }
 
 function tarjeta(c) {
-    const estado = ESTADOS.find((e) => e.id === c.estado);
+    const estado = ESTADOS.find((e) => e.id === pestana(c));
     const caja = document.createElement('div');
     caja.className = 'tarjeta cb-tarjeta';
     caja.innerHTML =
         '<div class="cb-cabeza"><div><b>' + esc(c.nombre) + '</b><small>' +
-            (c.principal ? 'Cuenta de la nómina' : 'Otra cuenta') + '</small></div>' +
-            '<span class="pildora ' + estado.clase + '">' + esc(c.estado_texto) + '</span></div>' +
+            (c.principal ? '★ Recibe la nómina (PAB)' : 'Otra cuenta') + '</small></div>' +
+            '<span class="pildora ' + estado.clase + '">' + esc(estado.uno) + '</span></div>' +
         '<div class="cb-datos">' + dato('Banco', c.banco_texto) + dato(c.tipo_cuenta_texto || 'Cuenta', c.cuenta) +
             dato('Titular', c.beneficiario) + dato(c.tipo_documento_texto || 'Documento', c.documento) +
             dato('Llave Bre-B', c.llave_breb) + '</div>' +
         (c.nota ? '<div class="cb-nota">' + esc(c.nota) + '</div>' : '') +
-        '<div class="cb-botones"><select class="filtro-persona" aria-label="Cambiar estado"><option value="">Cambiar estado…</option>' +
-            ESTADOS.filter((e) => e.id && e.id !== c.estado).map((e) =>
-                '<option value="' + e.id + '">' + e.uno + '</option>').join('') + '</select>' +
+        '<div class="cb-botones">' + (c.activa ? '<select class="filtro-persona" aria-label="Cambiar estado">' +
+            '<option value="">Cambiar estado…</option>' +
+            ESTADOS.filter((e) => CAMBIABLES.includes(e.id) && e.id !== c.estado).map((e) =>
+                '<option value="' + e.id + '">' + e.uno + '</option>').join('') + '</select>' : '') +
+            '<button class="boton-secundario cb-editar">✏ Editar</button>' +
+            (c.activa && !c.principal ? '<button class="boton-secundario" data-accion="nomina">★ Pagar la nómina aquí</button>' : '') +
             (c.certificacion ? '<button class="boton-secundario cb-cert">⬇ Certificación</button>' : '') +
-            (c.historial.length ? '<button class="boton-secundario cb-historial">🕑 Historial</button>' : '') + '</div>' +
+            (c.historial.length ? '<button class="boton-secundario cb-historial">🕑 Historial</button>' : '') +
+            '<button class="boton-secundario" data-accion="' + (c.activa ? 'desactivar">⏸ Desactivar' : 'activar">▶ Activar') + '</button>' +
+            '<button class="boton-secundario" data-accion="borrar">🗑 Borrar</button></div>' +
         '<div class="cb-lineas oculto">' + c.historial.map((h) => '<div>' + esc(h.cuando) + ' · ' + esc(h.por) + ': ' +
             esc(h.de) + ' → ' + esc(h.a) + (h.nota ? ' (' + esc(h.nota) + ')' : '') + '</div>').join('') + '</div>';
     caja.querySelectorAll('[data-copiar]').forEach((b) => {
@@ -73,7 +86,9 @@ function tarjeta(c) {
             .catch(() => P.avisar('No se pudo copiar.', 'malo'));
     });
     const selector = caja.querySelector('select');
-    selector.onchange = () => { if (selector.value) cambiar(c, selector); };
+    if (selector) selector.onchange = () => { if (selector.value) cambiar(c, selector); };
+    caja.querySelector('.cb-editar').onclick = () => formulario(c, c);
+    caja.querySelectorAll('[data-accion]').forEach((b) => { b.onclick = () => actuar(c, b); });
     const cert = caja.querySelector('.cb-cert');
     if (cert) {
         cert.onclick = () => P.descargar(cert, RUTA + '/certificacion?cedula=' + encodeURIComponent(c.cedula) +
@@ -102,11 +117,132 @@ async function cambiar(c, selector) {
     }
 }
 
+/* Lo que se pregunta antes de cada acción sobre una cuenta. */
+function pregunta(c, accion) {
+    const cual = c.banco_texto + ' ' + c.cuenta;
+    const sinPab = c.principal ? '\n\nEs la que recibe la nómina: ' + c.nombre + ' queda SIN cuenta para el PAB hasta que elijas otra.' : '';
+    if (accion === 'nomina') {
+        const ahora = cuentas.find((o) => o.cedula === c.cedula && o.principal);
+        return '¿Pagarle la nómina de ' + c.nombre + ' a esta cuenta?\n\n' + cual + '\nTitular: ' + c.beneficiario +
+            (ahora ? '\n\nLa de ahora (' + ahora.banco_texto + ' ' + ahora.cuenta + ') queda guardada como otra cuenta.' : '');
+    }
+    if (accion === 'desactivar') return '¿Desactivar ' + cual + ' de ' + c.nombre + '? Queda guardada y se puede activar otra vez.' + sinPab;
+    if (accion === 'borrar') return '¿Borrar ' + cual + ' de ' + c.nombre + '? No se puede deshacer.' + sinPab;
+    return '';
+}
+
+async function actuar(c, boton) {
+    const accion = boton.dataset.accion;
+    const texto = pregunta(c, accion);
+    if (texto && !confirm(texto)) return;
+    boton.disabled = true;
+    try {
+        const r = await P.pedir(RUTA + '/accion', 'POST',
+                                { cedula: c.cedula, id: c.id, accion: accion, banco: String(c.banco), cuenta: c.cuenta });
+        P.avisar(r.mensaje, 'bueno');
+        await leer();
+    } catch (error) {
+        P.avisar(error.message, 'malo');
+        boton.disabled = false;
+        if (error.codigo === 409) leer();
+    }
+}
+
+function abrirHoja(titulo) {
+    const capa = document.createElement('div');
+    capa.className = 'capa-conversacion';
+    capa.innerHTML = '<div class="velo"></div><div class="hoja"><div class="hoja-cabecera"><h3>' + esc(titulo) +
+        '</h3><button class="cerrar" title="Cerrar">✕</button></div><div class="hoja-cuerpo"></div></div>';
+    document.body.appendChild(capa);
+    capa.querySelector('.cerrar').onclick = () => capa.remove();
+    return { cuerpo: capa.querySelector('.hoja-cuerpo'), cerrar: () => capa.remove() };
+}
+
+function elegirModelo() {
+    const hoja = abrirHoja('Agregar cuenta: elige la modelo');
+    P.selectorModelos(hoja.cuerpo, modelos, async (m) => {
+        try {
+            const r = await P.pedir(RUTA + '/modelo?cedula=' + encodeURIComponent(m.cedula));
+            hoja.cerrar();
+            formulario({ cedula: m.cedula, nombre: m.nombre, documento: m.cedula, beneficiario: r.titular,
+                         tiene_nomina: r.tiene_nomina }, null);
+        } catch (error) { P.avisar(error.message, 'malo'); }
+    });
+}
+
+/* `c`: con qué se llena; `antes`: la cuenta que se edita, o null si es nueva. */
+function formulario(c, antes) {
+    const hoja = abrirHoja((antes ? 'Editar cuenta de ' : 'Agregar cuenta a ') + c.nombre);
+    hoja.cuerpo.classList.add('cb-formulario');
+    const opcion = (valor, texto, elegido) => '<option value="' + valor + '"' + (String(valor) === String(elegido) ? ' selected' : '') +
+        '>' + esc(texto) + '</option>';
+    const campo = (rotulo, clase, valor, extra) => '<div class="campo"><label>' + rotulo + '<input class="' + clase + '" value="' +
+        esc(valor || '') + '" autocomplete="off" ' + (extra || '') + '></label></div>';
+    // La de la nómina deja de serlo eligiendo otra, no desmarcando; la primera de la modelo lo es siempre.
+    const hayNomina = antes ? cuentas.some((o) => o.cedula === c.cedula && o.principal) : c.tiene_nomina;
+    const fija = antes ? antes.principal || !antes.activa : !hayNomina;
+    const marcada = antes ? antes.principal : !hayNomina;
+    hoja.cuerpo.innerHTML =
+        '<div class="campo"><label>Banco o wallet *<select class="f-banco"><option value="">Elige el banco</option>' +
+            bancos.map((b) => opcion(b[0], b[1], c.banco)).join('') + '</select></label></div>' +
+        '<div class="fila-campos"><div class="campo"><label>Tipo de cuenta *<select class="f-tipo">' +
+            opcion('S', 'Ahorros', c.tipo_cuenta) + opcion('D', 'Corriente', c.tipo_cuenta) + '</select></label></div>' +
+            campo('Número de cuenta *', 'f-cuenta', c.cuenta, 'inputmode="numeric" maxlength="20" placeholder="En Nequi, el celular"') + '</div>' +
+        campo('Nombre del titular *', 'f-titular', c.beneficiario, 'maxlength="60"') +
+        '<div class="fila-campos"><div class="campo"><label>Documento del titular *<select class="f-tipodoc">' +
+            opcion(1, 'Cédula de ciudadanía', c.tipo_documento) + opcion(2, 'Cédula de extranjería', c.tipo_documento) +
+            opcion(3, 'NIT', c.tipo_documento) + '</select></label></div>' +
+            campo('Número *', 'f-documento', c.documento, 'inputmode="numeric" maxlength="20" placeholder="NIT sin dígito de verificación"') + '</div>' +
+        campo('Llave Bre-B', 'f-llave', c.llave_breb, 'maxlength="60" placeholder="Opcional: celular, correo, documento o @llave"') +
+        '<div class="campo"><label>Certificación bancaria (PDF o foto, hasta 15 MB)<input class="f-archivo" type="file" ' +
+            'accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.heif"></label>' +
+            (antes && antes.certificacion ? '<small class="cb-actual">Adjunta: ' + esc(antes.certificacion) + '</small>' : '') + '</div>' +
+        (antes && antes.certificacion ? '<label class="casilla-repetir"><input type="checkbox" class="f-quitar"> Quitar la certificación</label>' : '') +
+        '<label class="casilla-repetir"><input type="checkbox" class="f-nomina"' + (marcada ? ' checked' : '') + (fija ? ' disabled' : '') +
+            '> La nómina (PAB) le paga a esta cuenta</label>' +
+        '<button class="boton-principal f-guardar">' + (antes ? 'Guardar' : 'Agregar cuenta') + '</button>';
+    const q = (clase) => hoja.cuerpo.querySelector(clase);
+    q('.f-guardar').onclick = async (e) => {
+        const faltan = [['.f-banco', 'Elige el banco.'], ['.f-cuenta', 'Escribe el número de cuenta.'],
+                        ['.f-titular', 'Escribe el nombre del titular.'], ['.f-documento', 'Escribe el documento del titular.']];
+        const falta = faltan.find((f) => !q(f[0]).value.trim());
+        if (falta) { P.avisar(falta[1], 'malo'); q(falta[0]).focus(); return; }
+        const banco = q('.f-banco').selectedOptions[0].textContent;
+        const numero = q('.f-cuenta').value.replace(/\D/g, '');
+        const pagaAqui = q('.f-nomina').checked;
+        const otra = !antes || String(antes.banco) !== q('.f-banco').value || antes.cuenta !== numero;
+        if (pagaAqui && (otra || !antes.principal) &&
+            !confirm('La nómina de ' + c.nombre + ' se va a pagar a:\n\n' + banco + ' ' + numero + '\nTitular: ' +
+                     q('.f-titular').value.trim() + '\n\n¿Está bien escrito?')) return;
+        const datos = new FormData();
+        const poner = { cedula: c.cedula, id: antes ? antes.id : '', banco: q('.f-banco').value, tipo_cuenta: q('.f-tipo').value,
+                        cuenta: numero, beneficiario: q('.f-titular').value, tipo_documento: q('.f-tipodoc').value,
+                        documento: q('.f-documento').value, llave_breb: q('.f-llave').value, nomina: pagaAqui ? '1' : '',
+                        quitar_certificacion: q('.f-quitar') && q('.f-quitar').checked ? '1' : '',
+                        antes_banco: antes ? antes.banco : '', antes_cuenta: antes ? antes.cuenta : '' };
+        Object.keys(poner).forEach((k) => datos.append(k, poner[k]));
+        if (q('.f-archivo').files[0]) datos.append('archivo', q('.f-archivo').files[0]);
+        e.target.disabled = true;
+        e.target.textContent = 'Guardando…';
+        try {
+            const r = await P.pedirFormulario(RUTA + '/cuenta', datos);
+            hoja.cerrar();
+            P.avisar(r.mensaje, 'bueno');
+            if (!antes) { ver = 'nueva'; $('buscar').value = ''; }
+            await leer();
+        } catch (error) {
+            P.avisar(error.message, 'malo');
+            e.target.disabled = false;
+            e.target.textContent = antes ? 'Guardar' : 'Agregar cuenta';
+        }
+    };
+}
+
 function pintar() {
     pintarEstados();
     const lista = visibles();
     $('cuantas').textContent = lista.length + (lista.length === 1 ? ' cuenta' : ' cuentas');
-    $('exportar').disabled = !lista.length;
+    $('exportar').disabled = !lista.length || ver === 'desactivada';
     $('lista').innerHTML = lista.length ? '' : '<div class="vacio">No hay cuentas aquí.</div>';
     lista.slice(0, tope).forEach((c) => $('lista').appendChild(tarjeta(c)));
     if (lista.length > tope) {
@@ -120,7 +256,12 @@ function pintar() {
 
 async function leer() {
     try {
-        cuentas = (await P.pedir(RUTA)).cuentas || [];
+        const r = await P.pedir(RUTA);
+        cuentas = r.cuentas || [];
+        // La cédula también se ve y se busca: una modelo recién creada aún no tiene nombre.
+        modelos = (r.modelos || []).map((m) => Object.assign({}, m, { jornada: m.cedula + ' · ' + m.jornada }));
+        bancos = r.bancos || [];
+        $('agregar').disabled = false;
         pintar();
     } catch (error) {
         $('lista').innerHTML = '<div class="vacio">' + esc(error.message) + '</div>';
@@ -128,6 +269,7 @@ async function leer() {
 }
 
 $('exportar').disabled = true;
+$('agregar').onclick = elegirModelo;
 $('buscar').oninput = () => { tope = POR_PAGINA; pintar(); };
 $('exportar').onclick = async () => {
     const lista = visibles();

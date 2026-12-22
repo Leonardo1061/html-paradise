@@ -12,7 +12,8 @@
   «Inscribe cuentas»: lo de Contabilidad › Cuentas de banco de la Admin. Cada cuenta
   de cada modelo por el estado de su inscripción en el banco. Datos:
   /api/personal/contabilidad/bancos (api/contabilidad_personal.py, 403 si no es
-  Contable). Lógica en js/bancos_personal.js; estilos `cb-` al final de css/personal.css.
+  Contable). También se agregan, editan, desactivan y borran
+  cuentas y se elige la de la nómina (PAB). Lógica en js/bancos_personal.js; estilos `cb-` al final de css/personal.css.
 -->
 
 <link rel="manifest" href="manifest_personal.webmanifest">
@@ -33,8 +34,9 @@
 <main class="contenido">
     <div class="titulo-pagina">
         <h1>Bancos</h1>
-        <p>Inscribe en el banco las cuentas de las modelos y marca cómo va cada una.</p>
+        <p>Agrega las cuentas de las modelos, inscríbelas en el banco y elige cuál recibe la nómina.</p>
     </div>
+    <button class="boton-principal cb-agregar" id="agregar" disabled>＋ Agregar cuenta</button>
     <div class="filtros-tareas" id="estados"></div>
     <label class="bit-buscar">
         <span aria-hidden="true">🔎</span>
