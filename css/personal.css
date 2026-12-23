@@ -747,6 +747,7 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
 .cb-lineas { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--tenue); }
 .cb-mas { width: 100%; }
 .cb-agregar { margin-bottom: 12px; }
+.cb-cabeza small .cb-inactiva { display: inline; font-size: inherit; color: #fca5a5; }
 .cb-actual { display: block; margin-top: 6px; font-size: 12px; color: var(--tenue); overflow-wrap: anywhere; }
 .cb-formulario .campo label > input, .cb-formulario .campo label > select { margin-top: 6px; }
 .cb-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }

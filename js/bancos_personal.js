@@ -20,6 +20,7 @@ const ESTADOS = [
     { id: 'inscrita', texto: '✅ Inscritas', uno: 'Inscrita', clase: 'bien' },
     { id: 'con_errores', texto: '⛔ Con errores', uno: 'Con errores', clase: 'urgente' },
     { id: 'desactivada', texto: '⏸ Desactivadas', uno: 'Desactivada', clase: '' },
+    { id: 'sin_cuenta', texto: '➖ Sin cuenta', uno: 'Sin cuenta', clase: 'alta' },
     { id: '', texto: 'Todas' },
 ];
 const CAMBIABLES = ['nueva', 'en_proceso', 'inscrita', 'con_errores'];
@@ -33,20 +34,41 @@ let tope = POR_PAGINA;
 const sinTildes = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /* La pestaña de una cuenta: una desactivada solo sale en la suya. */
-const pestana = (c) => (c.activa ? c.estado : 'desactivada');
+const pestana = (c) => (c.sin_cuenta ? 'sin_cuenta' : c.activa ? c.estado : 'desactivada');
 
-function visibles() {
-    const f = sinTildes($('buscar').value.trim());
-    return cuentas.filter((c) => (ver ? pestana(c) === ver : c.activa) && (!f ||
-        sinTildes([c.nombre, c.cedula, c.cuenta, c.beneficiario, c.documento].join(' ')).indexOf(f) >= 0));
+/* Las modelos sin ninguna cuenta activa, como fichas al final de la lista. */
+function sinCuenta() {
+    const con = new Set(cuentas.filter((c) => c.activa).map((c) => c.cedula));
+    return modelos.filter((m) => !con.has(m.cedula)).map((m) => ({ sin_cuenta: true, cedula: m.cedula, nombre: m.nombre,
+        modelo: m, modelo_inactiva: m.inactiva }));
 }
 
+/* Cada pestaña muestra lo suyo; las inactivas sin cuenta solo salen al buscarlas. */
+const enPestana = (c, id) => (id ? pestana(c) === id : c.sin_cuenta || c.activa) && !(c.sin_cuenta && c.modelo_inactiva);
+
+/* Al buscar se mira TODO, sin importar la pestaña: cuentas de cualquier estado,
+ * modelos sin cuenta y modelos inactivas (Leonardo, 2026-12-23). */
+function visibles() {
+    const palabras = sinTildes($('buscar').value).split(/\s+/).filter(Boolean);
+    const todo = cuentas.concat(sinCuenta());
+    if (!palabras.length) return todo.filter((c) => enPestana(c, ver));
+    return todo.filter((c) => {
+        const texto = sinTildes([c.nombre, c.cedula, c.cuenta, c.beneficiario, c.documento].join(' '));
+        return palabras.every((x) => texto.indexOf(x) >= 0);
+    });
+}
+
+/* Lo que va al archivo de Bancolombia: cuentas activas. */
+const exportables = () => visibles().filter((c) => !c.sin_cuenta && c.activa);
+
 function pintarEstados() {
-    $('estados').innerHTML = ESTADOS.map((e) => '<button class="filtro-tarea' + (e.id === ver ? ' activo' : '') +
+    const todo = cuentas.concat(sinCuenta());
+    const buscando = $('buscar').value.trim();
+    $('estados').innerHTML = ESTADOS.map((e) => '<button class="filtro-tarea' + (e.id === ver && !buscando ? ' activo' : '') +
         '" data-e="' + e.id + '">' + e.texto + ' (' +
-        cuentas.filter((c) => (e.id ? pestana(c) === e.id : c.activa)).length + ')</button>').join('');
+        todo.filter((c) => enPestana(c, e.id)).length + ')</button>').join('');
     $('estados').querySelectorAll('button').forEach((b) => {
-        b.onclick = () => { ver = b.dataset.e; tope = POR_PAGINA; pintar(); };
+        b.onclick = () => { ver = b.dataset.e; $('buscar').value = ''; tope = POR_PAGINA; pintar(); };
     });
 }
 
@@ -56,13 +78,28 @@ function dato(rotulo, valor) {
         '</small><b>' + esc(valor) + '</b></button>' : '';
 }
 
+const INACTIVA = ' · <b class="cb-inactiva">Modelo inactiva</b>';
+
+function tarjetaSinCuenta(c) {
+    const caja = document.createElement('div');
+    caja.className = 'tarjeta cb-tarjeta';
+    caja.innerHTML = '<div class="cb-cabeza"><div><b>' + esc(c.nombre) + '</b><small>' + esc(c.cedula) +
+        (c.modelo_inactiva ? INACTIVA : '') + '</small></div><span class="pildora alta">Sin cuenta</span></div>' +
+        '<div class="cb-botones"><button class="boton-secundario">＋ Agregar cuenta</button></div>';
+    const boton = caja.querySelector('button');
+    boton.onclick = async () => { boton.disabled = true; await nuevaCuenta(c.modelo); boton.disabled = false; };
+    return caja;
+}
+
 function tarjeta(c) {
+    if (c.sin_cuenta) return tarjetaSinCuenta(c);
     const estado = ESTADOS.find((e) => e.id === pestana(c));
     const caja = document.createElement('div');
     caja.className = 'tarjeta cb-tarjeta';
     caja.innerHTML =
         '<div class="cb-cabeza"><div><b>' + esc(c.nombre) + '</b><small>' +
-            (c.principal ? '★ Recibe la nómina (PAB)' : 'Otra cuenta') + '</small></div>' +
+            (c.principal ? '★ Recibe la nómina (PAB)' : 'Otra cuenta') +
+            (c.modelo_inactiva ? INACTIVA : '') + '</small></div>' +
             '<span class="pildora ' + estado.clase + '">' + esc(estado.uno) + '</span></div>' +
         '<div class="cb-datos">' + dato('Banco', c.banco_texto) + dato(c.tipo_cuenta_texto || 'Cuenta', c.cuenta) +
             dato('Titular', c.beneficiario) + dato(c.tipo_documento_texto || 'Documento', c.documento) +
@@ -158,16 +195,21 @@ function abrirHoja(titulo) {
     return { cuerpo: capa.querySelector('.hoja-cuerpo'), cerrar: () => capa.remove() };
 }
 
+async function nuevaCuenta(m) {
+    try {
+        const r = await P.pedir(RUTA + '/modelo?cedula=' + encodeURIComponent(m.cedula));
+        formulario({ cedula: m.cedula, nombre: m.nombre, documento: m.cedula, beneficiario: r.titular,
+                     tiene_nomina: r.tiene_nomina }, null);
+        return true;
+    } catch (error) {
+        P.avisar(error.message, 'malo');
+        return false;
+    }
+}
+
 function elegirModelo() {
     const hoja = abrirHoja('Agregar cuenta: elige la modelo');
-    P.selectorModelos(hoja.cuerpo, modelos, async (m) => {
-        try {
-            const r = await P.pedir(RUTA + '/modelo?cedula=' + encodeURIComponent(m.cedula));
-            hoja.cerrar();
-            formulario({ cedula: m.cedula, nombre: m.nombre, documento: m.cedula, beneficiario: r.titular,
-                         tiene_nomina: r.tiene_nomina }, null);
-        } catch (error) { P.avisar(error.message, 'malo'); }
-    });
+    P.selectorModelos(hoja.cuerpo, modelos, async (m) => { if (await nuevaCuenta(m)) hoja.cerrar(); });
 }
 
 /* `c`: con qué se llena; `antes`: la cuenta que se edita, o null si es nueva. */
@@ -241,9 +283,10 @@ function formulario(c, antes) {
 function pintar() {
     pintarEstados();
     const lista = visibles();
-    $('cuantas').textContent = lista.length + (lista.length === 1 ? ' cuenta' : ' cuentas');
-    $('exportar').disabled = !lista.length || ver === 'desactivada';
-    $('lista').innerHTML = lista.length ? '' : '<div class="vacio">No hay cuentas aquí.</div>';
+    $('cuantas').textContent = lista.length + (lista.length === 1 ? ' resultado' : ' resultados');
+    $('exportar').disabled = !exportables().length;
+    $('lista').innerHTML = lista.length ? '' : '<div class="vacio">' + ($('buscar').value.trim() ?
+        'Ninguna modelo ni cuenta con esos datos.' : 'No hay cuentas aquí.') + '</div>';
     lista.slice(0, tope).forEach((c) => $('lista').appendChild(tarjeta(c)));
     if (lista.length > tope) {
         const mas = document.createElement('button');
@@ -254,12 +297,14 @@ function pintar() {
     }
 }
 
-async function leer() {
+async function leer(refrescar) {
     try {
-        const r = await P.pedir(RUTA);
+        const r = await P.pedir(RUTA + (refrescar ? '?refrescar=true' : ''));
         cuentas = r.cuentas || [];
         // La cédula también se ve y se busca: una modelo recién creada aún no tiene nombre.
         modelos = (r.modelos || []).map((m) => Object.assign({}, m, { jornada: m.cedula + ' · ' + m.jornada }));
+        const inactivas = new Set(modelos.filter((m) => m.inactiva).map((m) => m.cedula));
+        cuentas.forEach((c) => { c.modelo_inactiva = inactivas.has(c.cedula); });
         bancos = r.bancos || [];
         $('agregar').disabled = false;
         pintar();
@@ -272,7 +317,7 @@ $('exportar').disabled = true;
 $('agregar').onclick = elegirModelo;
 $('buscar').oninput = () => { tope = POR_PAGINA; pintar(); };
 $('exportar').onclick = async () => {
-    const lista = visibles();
+    const lista = exportables();
     const nuevas = lista.filter((c) => c.estado === 'nueva').length;
     if (!confirm('¿Exportar ' + lista.length + ' cuenta(s) para inscribirlas en Bancolombia?' +
                  (nuevas ? '\n\n' + nuevas + ' nueva(s) pasan a «En proceso».' : ''))) return;
@@ -281,5 +326,5 @@ $('exportar').onclick = async () => {
                                     { cuentas: lista.map((c) => ({ cedula: c.cedula, id: c.id })) });
     if (listo) leer();
 };
-P.iniciar('bancos').then(leer);
+P.iniciar('bancos').then(() => leer(true));
 })();
