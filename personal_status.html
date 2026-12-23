@@ -30,6 +30,10 @@
   actualizar, mover, reemplazar y dar de baja. Los artículos salen también en
   «Recibir el cuarto» (OK / Novedad / No está) y lo marcado actualiza el
   inventario. api inventario_cuartos.py.
+
+  📷 LA FOTO AL RECIBIR (Leonardo, 2026-12-23): «📷 Foto» en «Recibir el cuarto»
+  abre la CÁMARA, nunca la galería. En el celular, la del sistema (`capture`);
+  en el ordenador, donde `capture` no hace nada, una ventana con la webcam.
 -->
 
 <link rel="manifest" href="manifest_personal.webmanifest">
@@ -202,6 +206,19 @@
 .ck-act-foto { background: none; border: 0; color: #d9b44a; font-size: 12px; padding: 6px 0 0; }
 #inv-agregar svg { width: 18px; height: 18px; flex: none; }
 .inv-foto-botones svg { width: 16px; height: 16px; flex: none; }
+
+/* 📷 La cámara del ordenador al recibir el cuarto (2026-12-23). Por debajo de los avisos (90). */
+.cam-capa { position: fixed; inset: 0; z-index: 85; background: #000; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 16px; padding: 16px; }
+.cam-capa video, .cam-capa img { max-width: 100%; max-height: calc(100% - 120px); min-height: 0; border-radius: 12px; background: #111; }
+.cam-texto { color: #f3efe2; font-size: 15px; line-height: 1.5; text-align: center; max-width: 420px; }
+.cam-botones { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.cam-botones button { border: 1px solid var(--borde); background: var(--panel-alto); color: var(--texto);
+        border-radius: 12px; padding: 12px 18px; font-size: 14px; font-weight: 600; }
+.cam-botones .cam-si { background: linear-gradient(135deg, #b8901f, #8a6a12); border-color: #d9b44a; color: #fff7dc; }
+.cam-capa [hidden] { display: none; }
+/* La tarjeta «Activar avisos» (push.js) taparía los botones: vuelve al cerrar la cámara. */
+body:has(.cam-capa) #tarjeta-avisos { visibility: hidden; }
 </style>
 <!-- El fondo con el arco dorado y lo dorado del chat: el mismo tema de la web de modelos. -->
 <link rel="stylesheet" href="css/tema_dorado.css">
@@ -470,11 +487,136 @@
     }
     const idsDe = (lista) => lista.map((f) => f.id);
 
+    /* 📷 CÁMARA DIRECTA (Leonardo, 2026-12-23). Se mira el sistema y no si la pantalla es
+       táctil: un portátil táctil con Windows también ignora `capture` y abriría los archivos. */
+    const ES_MOVIL = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);      // el iPad se anuncia como Mac
+
+    function errorCamara(error) {
+        const n = (error && error.name) || '';
+        if (n === 'NotAllowedError' || n === 'SecurityError') return 'El navegador no tiene permiso para usar la cámara. ' +
+            'Toca el icono que está a la izquierda de la dirección, permite la cámara y dale a Reintentar.';
+        if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'Este equipo no tiene una cámara conectada. ' +
+            'Conéctala y dale a Reintentar, o recibe el cuarto desde el celular.';
+        if (n === 'NotReadableError' || n === 'AbortError') return 'Otro programa está usando la cámara. ' +
+            'Ciérralo y dale a Reintentar, o recibe el cuarto desde el celular.';
+        return 'No se pudo abrir la cámara en este navegador. Recibe el cuarto desde el celular.';
+    }
+
+    /* La webcam en pantalla completa. Devuelve un File JPEG, o null si la cierran. */
+    function tomarConWebcam() {
+        return new Promise((resolver) => {
+            const capa = document.createElement('div');
+            capa.className = 'cam-capa';
+            capa.innerHTML = '<video autoplay playsinline muted hidden></video><img alt="" hidden>' +
+                '<div class="cam-texto"></div><div class="cam-botones">' +
+                '<button type="button" data-b="cerrar">Cancelar</button>' +
+                '<button type="button" data-b="otra">Cambiar cámara</button>' +
+                '<button type="button" data-b="reintentar">Reintentar</button>' +
+                '<button type="button" data-b="repetir">Repetir</button>' +
+                '<button type="button" data-b="tomar" class="cam-si">📷 Tomar foto</button>' +
+                '<button type="button" data-b="usar" class="cam-si">✓ Usar foto</button></div>';
+            document.body.appendChild(capa);
+            const video = capa.querySelector('video'), img = capa.querySelector('img'), texto = capa.querySelector('.cam-texto');
+            const boton = (n) => capa.querySelector('[data-b="' + n + '"]');
+            let flujo = null, foto = null, url = '', camaras = [], cerrada = false;
+
+            function ver(modo, mensaje) {       // abriendo | vivo | foto | error
+                video.hidden = modo !== 'vivo';
+                img.hidden = modo !== 'foto';
+                texto.textContent = mensaje || '';
+                texto.hidden = !mensaje;
+                boton('tomar').hidden = modo !== 'vivo';
+                boton('otra').hidden = !(camaras.length > 1 && (modo === 'vivo' || modo === 'error'));
+                boton('reintentar').hidden = modo !== 'error';
+                boton('repetir').hidden = boton('usar').hidden = modo !== 'foto';
+            }
+            function apagar() {
+                if (flujo) flujo.getTracks().forEach((t) => t.stop());
+                flujo = null;
+                video.srcObject = null;
+            }
+            function terminar(archivo) {
+                if (cerrada) return;
+                cerrada = true;
+                apagar();
+                if (url) URL.revokeObjectURL(url);
+                document.removeEventListener('keydown', tecla, true);
+                capa.remove();
+                resolver(archivo);
+            }
+            function tecla(e) { if (e.key === 'Escape') { e.stopPropagation(); terminar(null); } }
+            let actual = '';                    // la cámara elegida, recordada en este equipo
+            try { actual = localStorage.getItem('camara_recibir') || ''; } catch (e) { /* sin almacenamiento */ }
+
+            async function abrir() {
+                apagar();
+                ver('abriendo', 'Abriendo la cámara… Si el navegador pregunta, elige Permitir.');
+                try {
+                    // La resolución más alta que dé la cámara: la foto se guarda en su calidad original.
+                    const pedida = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+                    if (actual) pedida.deviceId = { ideal: actual }; else pedida.facingMode = 'environment';
+                    const nuevo = await navigator.mediaDevices.getUserMedia({ video: pedida, audio: false });
+                    if (cerrada) { nuevo.getTracks().forEach((t) => t.stop()); return; }
+                    flujo = nuevo;
+                    actual = flujo.getVideoTracks()[0].getSettings().deviceId || '';
+                    video.srcObject = flujo;
+                    // Si la desconectan (el navegador la corta), se dice; con la foto ya tomada no importa.
+                    nuevo.getVideoTracks()[0].onended = () => {
+                        if (!cerrada && flujo === nuevo && !foto) { apagar(); ver('error', errorCamara({ name: 'NotFoundError' })); }
+                    };
+                    await listar();
+                    if (!cerrada) ver('vivo');
+                } catch (error) {
+                    if (cerrada) return;
+                    apagar();
+                    await listar();
+                    if (!cerrada) ver('error', errorCamara(error));
+                }
+            }
+            async function listar() {
+                try { camaras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId); }
+                catch (e) { camaras = []; }
+            }
+            boton('cerrar').onclick = () => terminar(null);
+            boton('reintentar').onclick = abrir;
+            // La cámara sigue encendida hasta cerrar: repetir es inmediato.
+            boton('repetir').onclick = () => { foto = null; if (!flujo || !flujo.active) { abrir(); return; } ver('vivo'); video.play().catch(() => null); };
+            boton('usar').onclick = () => terminar(foto);
+            boton('otra').onclick = () => {
+                if (!camaras.length) return;
+                const i = camaras.findIndex((c) => c.deviceId === actual);
+                actual = camaras[(i + 1) % camaras.length].deviceId;
+                try { localStorage.setItem('camara_recibir', actual); } catch (e) { /* sin almacenamiento */ }
+                abrir();
+            };
+            boton('tomar').onclick = () => {
+                if (!video.videoWidth) return;
+                boton('tomar').hidden = true;
+                const c = document.createElement('canvas');
+                c.width = video.videoWidth; c.height = video.videoHeight;
+                c.getContext('2d').drawImage(video, 0, 0);
+                c.toBlob((blob) => {
+                    if (cerrada) return;
+                    if (!blob) { ver('vivo'); P.avisar('No se pudo tomar la foto. Inténtalo otra vez.', 'malo'); return; }
+                    foto = new File([blob], 'camara.jpg', { type: 'image/jpeg' });
+                    if (url) URL.revokeObjectURL(url);
+                    url = URL.createObjectURL(blob);
+                    img.src = url;
+                    ver('foto');
+                }, 'image/jpeg', 0.95);
+            };
+            document.addEventListener('keydown', tecla, true);
+            abrir();
+        });
+    }
+
+    /* Solo la usa «Recibir el cuarto»; el Inventario tiene la suya (campoFotoUnica). */
     function campoFotos(lista, tope, alCambiar) {
         const caja = document.createElement('div');
         caja.className = 'ck-fotos';
         const entrada = document.createElement('input');
-        entrada.type = 'file'; entrada.accept = 'image/*'; entrada.multiple = true; entrada.hidden = true;
+        entrada.type = 'file'; entrada.accept = 'image/*'; entrada.setAttribute('capture', 'environment'); entrada.hidden = true;
         function pintar() {
             caja.innerHTML = '';
             lista.forEach((f, i) => {
@@ -488,19 +630,27 @@
             if (lista.length < tope) {
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'ck-foto-btn'; b.textContent = '📷 Foto';
-                b.onclick = () => entrada.click();
+                b.onclick = async () => {
+                    if (ES_MOVIL) { entrada.click(); return; }
+                    const archivo = await tomarConWebcam();
+                    if (archivo) agregar([archivo]);
+                };
                 caja.appendChild(b);
             }
             caja.appendChild(entrada);
         }
-        entrada.onchange = async () => {
-            for (const archivo of Array.from(entrada.files || [])) {
+        function agregar(archivos) {
+            for (const archivo of archivos) {
                 if (lista.length >= tope) break;
                 try { lista.push(elegirFoto(archivo)); } catch (e) { P.avisar(e.message, 'malo'); }
             }
-            entrada.value = '';
             pintar();
             if (alCambiar) alCambiar();
+        }
+        entrada.onchange = () => {
+            const archivos = Array.from(entrada.files || []);
+            entrada.value = '';
+            agregar(archivos);
         };
         pintar();
         return caja;
