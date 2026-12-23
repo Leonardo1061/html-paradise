@@ -812,6 +812,17 @@ async function pintarBeneficios(fresco) {
 // =======================================================================
 let abriendoMenu = false;
 
+// 🔔 La campana (js/barra_modelo.js) y el aviso del teléfono (panel.html?menu=1) abren esta misma hoja.
+window.abrirMenuAlmuerzo = abrirMenuAlmuerzo;
+(function abrirMenuSiLoPiden() {
+    const parametros = new URLSearchParams(window.location.search);
+    if (!parametros.get('menu')) return;
+    parametros.delete('menu');
+    const resto = parametros.toString();
+    history.replaceState(null, '', window.location.pathname + (resto ? '?' + resto : ''));
+    setTimeout(abrirMenuAlmuerzo, 400);
+})();
+
 async function abrirMenuAlmuerzo() {
     if (abriendoMenu) return;
     abriendoMenu = true;
@@ -870,6 +881,7 @@ async function abrirMenuAlmuerzo() {
             // Ya NO va al chat de Soporte (Leonardo, 2026-12-19): Soporte manda todos juntos por WhatsApp.
             await pedir('/api/beneficios/pedido-almuerzo', 'POST', { pedido: pedido });
             avisar('Listo: tu pedido quedó anotado.', 'bueno');
+            document.dispatchEvent(new CustomEvent('paradise:almuerzo'));   // la campana se pone al día
             cerrar();
         } catch (error) {
             boton.disabled = false;

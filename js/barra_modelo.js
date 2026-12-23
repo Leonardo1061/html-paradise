@@ -131,6 +131,7 @@ const estado = {
     burbuja: null,                   // la 💬 flotante (no en chat.html)
     nohe: null,                      // la pestaña «Nohe-IA» dentro del chat
     chatSinLeer: 0,
+    menu: null,                      // 🍽 menú del día {hay, subido, vence, pedido, ganado} (2026-12-23)
 };
 
 function escapar(texto) {
@@ -972,7 +973,59 @@ async function salir() {
 // El globo rojo sale SOLO cuando el CEO ya respondió y ella no lo ha visto.
 // Los pendientes se ven al abrir la campana, sin número encima.
 function actividadSuena(a) { return a.nuevo || a.pronto; }
-function cuenta() { return estado.nuevas + estado.actividades.filter(actividadSuena).length; }
+function cuenta() { return estado.nuevas + estado.actividades.filter(actividadSuena).length + (menuSuena() ? 1 : 0); }
+
+// =======================================================================
+// 🍽 MENÚ DEL DÍA EN LA CAMPANA (Leonardo, 2026-12-23): a la que se ganó el almuerzo, el
+// menú publicado por la Admin le sale aquí (la api le manda además un aviso al teléfono);
+// desde la campana lo ve y escribe su pedido, que queda marcado en Seguimiento Almuerzos.
+// api /api/beneficios/menu-almuerzo/aviso (liviano). La hoja del menú es la de panel.js
+// (abrirMenuAlmuerzo); en otra página se abre panel.html?menu=1.
+// =======================================================================
+const CLAVE_MENU_VISTO = 'pdz_menu_visto';
+// El menú que ya vio ESTA modelo (en un computador del estudio entran varias).
+function sellaMenu() { return (localStorage.getItem('modelo_actual') || '') + '|' + String((estado.menu && estado.menu.subido) || ''); }
+function menuSuena() {
+    const m = estado.menu;
+    if (!m || !m.hay || m.pedido) return false;
+    try { return localStorage.getItem(CLAVE_MENU_VISTO) !== sellaMenu(); } catch (e) { return true; }
+}
+
+async function revisarMenu(forzar) {
+    try {
+        const antes = menuSuena();
+        estado.menu = await pedir('/api/beneficios/menu-almuerzo/aviso');
+        if (!antes && menuSuena() && forzar !== true) avisar('🍽 Ya está el menú de hoy: míralo en la campana.', 'bueno');
+        pintarGlobo();
+        if (estado.hoja && estado.hoja.tipo === 'campana') estado.hoja.pintar();
+    } catch (error) { /* sin red: en la siguiente vuelta */ }
+}
+
+function horaCorta(iso) {
+    try {
+        return new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' });
+    } catch (e) { return ''; }
+}
+
+function tarjetaMenu() {
+    const m = estado.menu;
+    if (!m || !m.hay) return '';
+    return '<b style="display:block;font-size:15px;margin-bottom:10px">🍽 Almuerzo de hoy</b>' +
+        '<div class="bm-ticket' + (menuSuena() ? ' nuevo' : '') + '" style="border-left:4px solid var(--t-acento, #d9b44a)">' +
+        '<div class="cabeza"><div class="asunto">Menú del día</div>' +
+        (m.pedido ? '<span class="bm-pildora respondido">Ya pediste</span>' : '<span class="bm-pildora">Falta tu pedido</span>') + '</div>' +
+        '<div class="meta">' + (m.ganado ? 'Te ganaste el almuerzo. ' : '') + 'Pide antes de las ' + escapar(horaCorta(m.vence)) + '</div>' +
+        (m.pedido ? '<div class="detalle">Tu pedido: ' + escapar(m.pedido) + '</div>' : '') +
+        '<div class="bm-fila" style="margin-top:10px"><button class="bm-secundario t-menu">' +
+        (m.pedido ? '🍽 Ver menú o cambiar pedido' : '🍽 Ver menú y pedir') + '</button></div></div>' +
+        '<div style="height:10px"></div>';
+}
+
+function abrirMenuDesdeCampana() {
+    cerrarHoja();
+    if (typeof window.abrirMenuAlmuerzo === 'function') window.abrirMenuAlmuerzo();
+    else window.location.href = 'panel.html?menu=1';
+}
 
 async function revisarActividades(forzar) {
     try {
@@ -1020,6 +1073,7 @@ async function revisar(forzar) {
         if (estado.hoja && estado.hoja.tipo === 'campana') estado.hoja.pintar();
     } catch (error) { /* sin red un momento: en la siguiente vuelta */ }
     revisarActividades(forzar);
+    revisarMenu(forzar);
 }
 
 function pintarGlobo() {
@@ -1141,11 +1195,18 @@ function abrirCampana() {
         const agenda = estado.actividades.length
             ? '<b style="display:block;font-size:15px;margin-bottom:10px">🗓️ Capacitaciones y reuniones</b>' +
               estado.actividades.map(tarjetaActividad).join('') + '<div style="height:10px"></div>' : '';
-        hoja.cuerpo.innerHTML = (extra ? '<div class="bm-extra">' + extra + '</div>' : '') + agenda +
+        hoja.cuerpo.innerHTML = tarjetaMenu() + (extra ? '<div class="bm-extra">' + extra + '</div>' : '') + agenda +
             '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
             '<b style="flex:1;font-size:15px">🎫 Tus tickets al CEO</b>' +
             '<button class="bm-secundario t-nuevo">＋ Nuevo</button></div><div class="t-lista"></div>';
         hoja.cuerpo.querySelector('.t-nuevo').onclick = abrirNuevo;
+        const botonMenu = hoja.cuerpo.querySelector('.t-menu');
+        if (botonMenu) botonMenu.onclick = abrirMenuDesdeCampana;
+        // Abrir la campana da por visto el menú (el globo deja de contarlo).
+        if (estado.menu && estado.menu.hay) {
+            try { localStorage.setItem(CLAVE_MENU_VISTO, sellaMenu()); } catch (e) { /* nada */ }
+            pintarGlobo();
+        }
         // Abrir la campana da por vistas las capacitaciones y reuniones.
         const vistas = estado.actividades.filter(actividadSuena).map((a) => a.id);
         if (vistas.length) {
@@ -2474,6 +2535,7 @@ function montar() {
     });
     setInterval(revisar, CADA_MS);
     document.addEventListener('visibilitychange', () => revisar());
+    document.addEventListener('paradise:almuerzo', () => revisarMenu(true));
 }
 
 // =======================================================================
