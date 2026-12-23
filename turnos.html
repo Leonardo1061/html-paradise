@@ -585,6 +585,15 @@ function cargarDescanso(previa) {
     aplicarDescanso();
 }
 
+// Lo eligió en la alerta (js/descanso.js): esta página se pone al día para no
+// volver a guardar encima lo que tenía cargado.
+document.addEventListener('paradise:descanso', (e) => {
+    JORNADAS.forEach(j => { diasMarcados[j] = (e.detail.dias[j] || []).slice(); });
+    cargarDescanso({ dias: e.detail.dias });
+    pendiente.programacion = false;
+    cargarDatos();
+});
+
 function elegirDescanso(dia) {
     diaDescanso = diaDescanso === dia ? null : dia;
     aplicarDescanso();

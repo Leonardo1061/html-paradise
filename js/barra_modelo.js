@@ -2440,11 +2440,22 @@ function cargarFiesta() {
     document.head.appendChild(s);
 }
 
+/* 🛌 Alerta del día de descanso (2026-12-23): jueves y viernes, a la que tiene cupo asegurado
+   y no ha elegido, y su tarjeta en el Inicio (js/descanso.js). */
+function cargarDescansoSemana() {
+    if (window.DescansoSemana || document.getElementById('dd-script')) return;
+    const s = document.createElement('script');
+    s.id = 'dd-script';
+    s.src = 'js/descanso.js?v=1';
+    document.head.appendChild(s);
+}
+
 function montar() {
     estilos();
     cargarRevisionCuartos();
     cargarInasistencias();
     cargarFiesta();
+    cargarDescansoSemana();
     montarCabecera();
     montarBurbuja();
     montarPestanasChat();
