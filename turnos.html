@@ -487,8 +487,22 @@ let pendiente = {
 
 /* ------------------------------------------------------------ Utilidades */
 const hoy = new Date();
+// Las fechas que se leen son las de Bogotá, esté como esté el reloj del equipo.
+function fechaBogota() {
+    const [a, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota',
+        year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).split('-').map(Number);
+    return new Date(a, m - 1, d, 12);   // a mediodía: sumar días no salta de fecha
+}
+/* El domingo de la semana que se está viendo (la actual o la próxima). */
+function domingoVisto() {
+    const d = fechaBogota();
+    d.setDate(d.getDate() - d.getDay() + (viendoProxima ? 7 : 0));
+    return d;
+}
+const dosCifras = (n) => String(n).padStart(2, '0');
+const fechaTitulo = fechaBogota();
 document.getElementById('fecha-actual').textContent =
-    hoy.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    `CUARTOS HOY ${dosCifras(fechaTitulo.getDate())}/${dosCifras(fechaTitulo.getMonth() + 1)}`;
 
 const nombreDiaHoy = DIAS[hoy.getDay()];
 let diaIso = hoy.getDay(); if (diaIso === 0) diaIso = 7;
@@ -518,9 +532,7 @@ function mostrarToast(mensaje, tipo) {
 function actualizarRangoFechas() {
     const meses = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
     const fmt = (d) => `${String(d.getDate()).padStart(2,'0')}/${meses[d.getMonth()]}`;
-    let ref = new Date(hoy);
-    if (viendoProxima) ref.setDate(hoy.getDate() + 7);
-    let inicio = new Date(ref); inicio.setDate(ref.getDate() - ref.getDay());
+    const inicio = domingoVisto();
     let fin = new Date(inicio); fin.setDate(inicio.getDate() + 6);
     document.getElementById('rango-fechas').textContent = `${fmt(inicio)} - ${fmt(fin)}`;
 }
@@ -769,8 +781,10 @@ function hayCupoElegido(dia, jornada, room) {
 
 function generarGrilla(bd, jornada, modo) {
     let html = '<div class="semana-scroll">';
-    DIAS.forEach(dia => {
-        html += `<div class="dia-columna"><div class="dia-titulo">${dia}</div>`;
+    const domingo = domingoVisto();
+    DIAS.forEach((dia, n) => {
+        const fecha = new Date(domingo); fecha.setDate(domingo.getDate() + n);
+        html += `<div class="dia-columna"><div class="dia-titulo">${dia} - ${fecha.getDate()}</div>`;
         for (const i of CUARTOS) {
             const cuartos = (bd[dia] && bd[dia][jornada]) || {};
             const crudo = cuartos[String(i)] || "";
