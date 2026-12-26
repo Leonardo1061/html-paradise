@@ -132,6 +132,9 @@ button { font-family: inherit; cursor: pointer; }
 .dias .hoy .l { color: var(--t-acento-texto); }
 .dias .c { width: 38px; height: 38px; max-width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
 .dias .hoy .c { box-shadow: 0 0 0 3px var(--t-tarjeta), 0 0 0 5px var(--t-acento); }
+/* Los dólares de ese día (2026-12-26, Leonardo eligió la opción A): valor exacto y «USD» debajo. */
+.dias .d { min-height: 27px; margin-top: 1px; line-height: 1.2; font-size: 10px; font-weight: 600; color: var(--tenue); white-space: nowrap; }
+.dias .d b { display: block; font-size: 11px; font-weight: 800; letter-spacing: -.02em; color: var(--texto); }
 
 /* ------------------------------------------------------------ beneficios por horas (2026-12-18) */
 /* 2026-12-21 (Leonardo eligió el diseño A): una sola tarjeta con una fila por beneficio
@@ -166,7 +169,8 @@ button.benef { cursor: pointer; }
 .var { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 6px 10px; white-space: nowrap; }
 .var.sube { color: #2F6B45; background: #E5F1E8; }
 .var.baja { color: #9A3B2E; background: #F6E3DF; }
-.barras { display: flex; align-items: flex-end; justify-content: space-evenly; gap: 14px; height: 140px; margin-top: 14px; border-bottom: 1px solid var(--borde); }
+/* 73 px (antes 140): el panel queda 20 % más bajo (Leonardo, 2026-12-26). */
+.barras { display: flex; align-items: flex-end; justify-content: space-evenly; gap: 14px; height: 73px; margin-top: 14px; border-bottom: 1px solid var(--borde); }
 .barras div { flex: 1; max-width: 56px; border-radius: 10px 10px 4px 4px; background: rgba(var(--t-acento-rgb), .28); min-height: 4px; }
 .barras div.max { background: var(--t-acento); }
 .rotulos { display: flex; align-items: flex-start; justify-content: space-evenly; gap: 14px; margin-top: 8px; }
@@ -421,7 +425,7 @@ button.benef { cursor: pointer; }
         </span>
     </a>
 
-    <!-- PLAN DE TRABAJO de esta semana (/api/plan/semana) -->
+    <!-- PLAN DE TRABAJO de esta semana (/api/plan/semana) y los dólares de cada día (/api/nomina/dias) -->
     <a class="card plan" href="plan.html">
         <div class="cab-card">
             <div class="izq"><span class="chipico"><svg class="ico" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M12 2v4"/><path d="M16 2v4"/><rect width="16" height="18" x="4" y="4" rx="2"/><path d="M8 10h6"/><path d="M8 14h8"/><path d="M8 18h5"/></svg></span>

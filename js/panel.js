@@ -113,6 +113,7 @@ async function cargar() {
     } catch (error) { /* el inicio no depende de esto: los mosaicos ya están */ }
     pintarRank();
     pintarPlan();
+    cargarDiasUsd();
     pintarEstadisticas();
     pintarBeneficios();
     // 📰 Las noticias ancladas en Novedades (js/publicaciones.js).
@@ -439,6 +440,45 @@ function tonosPlan() {
     return [0, 1, 2, 3, 4, 5, 6].map((i) => (i <= 3 ? T.lerp(claroBase, c.acento, i / 3) : T.lerp(c.acento, oscuro, (i - 3) / 3)));
 }
 
+/* Los dólares de cada día debajo de su círculo (Leonardo, 2026-12-26, opción A).
+   /api/nomina/dias → {dias: {AAAA-MM-DD: {usd, paginas}}, incompletos}. Se guardan 30 minutos,
+   como Estadísticas; si una plataforma no contestó, 2 minutos. Un día sin dólares no lleva nada. */
+const CLAVE_DIAS_USD = 'pdz_dias_usd_1';
+let diasUsd = null;
+
+function leerDiasUsd() {
+    try {
+        const g = JSON.parse(localStorage.getItem(CLAVE_DIAS_USD) || 'null');
+        return g && g.quien === (localStorage.getItem('modelo_actual') || '') ? g : null;
+    } catch (e) { return null; }
+}
+
+async function cargarDiasUsd() {
+    const guardado = leerDiasUsd();
+    if (guardado) {
+        diasUsd = guardado.datos;
+        const dura = (diasUsd.incompletos || []).length ? 2 * 60 * 1000 : DURA_STATS;
+        if (semanaPlan) pintarPlan(true);       // si aún no llegó, los pinta el propio plan
+        if (Date.now() - guardado.cuando < dura) return;
+    }
+    try {
+        const datos = await pedir('/api/nomina/dias');
+        diasUsd = datos;
+        try { localStorage.setItem(CLAVE_DIAS_USD, JSON.stringify({ quien: localStorage.getItem('modelo_actual') || '', cuando: Date.now(), datos: datos })); } catch (e) { /* sin espacio */ }
+        if (semanaPlan) pintarPlan(true);
+    } catch (e) { /* el plan se ve igual, sin los dólares */ }
+}
+
+function dolaresDelDia(fecha) {
+    const d = diasUsd && diasUsd.dias && diasUsd.dias[fecha];
+    return d ? Number(d.usd || 0) : 0;
+}
+
+/* Desde 1.000, sin centavos: en un celular pequeño cada día tiene 37 px. */
+function usdCorto(n) {
+    return n >= 999.995 ? Math.round(n).toLocaleString('es-CO', { useGrouping: true }) : usd(n);
+}
+
 async function pintarPlan(soloColores) {
     if (!soloColores || !semanaPlan) {
         try { semanaPlan = await pedir('/api/plan/semana?indice=0'); }
@@ -448,12 +488,16 @@ async function pintarPlan(soloColores) {
     const tonos = tonosPlan();
     const total = dias.reduce((n, d) => n + ((d.resumen && d.resumen.bloques) || 0), 0);
     $('plan-sello').textContent = total ? total + (total === 1 ? ' show' : ' shows') + ' esta semana' : 'Sin organizar';
+    const hayUsd = dias.some((d) => dolaresDelDia(d.fecha) > 0);
     $('plan-dias').innerHTML = dias.map((d) => {
+        const dolares = dolaresDelDia(d.fecha);
         const n = (d.resumen && d.resumen.bloques) || 0;
         const tono = tonos[Math.min(6, n)];
         return '<div class="' + (d.es_hoy ? 'hoy' : '') + '"><span class="l">' + escapar(d.inicial || (d.dia || '').charAt(0)) + '</span>' +
             '<span class="c" style="background:' + tono + ';color:' + T.tinta(tono) + '" title="' + escapar(d.dia) + ': ' + n + ' shows">' +
-            escapar(d.dia_mes || '') + '</span></div>';
+            escapar(d.dia_mes || '') + '</span>' +
+            (hayUsd ? '<span class="d"' + (dolares > 0 ? ' title="' + escapar(d.dia) + ': ' + escapar(usd(dolares)) + ' USD"><b>' + escapar(usdCorto(dolares)) + '</b>USD' : '>') + '</span>' : '') +
+            '</div>';
     }).join('');
 }
 
@@ -734,8 +778,9 @@ async function guardarManual(valor) {
     }
     avisar(valor == null ? 'Listo: lo borramos.' : 'Listo: guardamos tus USD de ' + e.pagina + '.', 'bueno');
     // Lo nuevo sale ya: se vuelve a pedir todo (sin lo guardado de 30 minutos).
-    try { localStorage.removeItem(CLAVE_STATS); } catch (err) { /* nada */ }
+    try { localStorage.removeItem(CLAVE_STATS); localStorage.removeItem(CLAVE_DIAS_USD); } catch (err) { /* nada */ }
     statsDatos = null;
+    cargarDiasUsd();
     await pintarEstadisticas();
     if (editorManual) pintarEditorManual();
 }
