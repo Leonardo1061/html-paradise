@@ -11,7 +11,8 @@
   ===================================================
   La misma Bitácora de la Admin de escritorio (Modelos › ··· › 📝 Bitácora):
   se busca la modelo y se leen o se añaden sus observaciones, con evidencia y
-  «Compartir con la modelo». Pestañas Bitácora y Hoja de vida. Los datos los
+  «Compartir con la modelo». Para el área administrativa es una línea de tiempo con todos los
+  movimientos de ella. Pestañas Línea de tiempo (o Bitácora) y Hoja de vida. Los datos los
   da /api/personal/bitacora (api/bitacora_personal.py). Lógica en
   js/bitacora_personal.js; estilos `bit-` al final de css/personal.css.
 -->
@@ -58,12 +59,9 @@
 
         <div id="panel-bitacora">
             <div class="bit-filtros">
-                <input id="buscar-registro" type="search" placeholder="Buscar en la bitácora" autocomplete="off">
+                <input id="buscar-registro" type="search" placeholder="Buscar acción, responsable o detalle" autocomplete="off">
                 <select id="filtro-registros" aria-label="Filtro">
-                    <option value="">Todas</option>
-                    <option value="si">Compartidas con la modelo</option>
-                    <option value="no">Solo del estudio</option>
-                    <option value="tareas">📌 Tareas sobre ella</option>
+                    <option value="">Todo</option>
                 </select>
             </div>
             <div id="registros"></div>

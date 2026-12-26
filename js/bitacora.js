@@ -210,7 +210,8 @@ function pintarNota(r, i) {
     return '<article class="bt-nota" style="animation-delay:' + Math.min(i * 60, 400) + 'ms">' +
         '<div class="bt-autor">' +
             '<div class="bt-avatar" aria-hidden="true">' + escapar(iniciales(r.por)) + '</div>' +
-            '<div class="quien"><b>' + escapar(r.por || 'Tu manager') + '</b><span>Tu manager</span></div>' +
+            '<div class="quien"><b>' + escapar(r.por || (r.movimiento ? 'PARADISE' : 'Tu manager')) + '</b><span>' +
+                (r.movimiento ? 'Movimiento de tu cuenta' : 'Tu manager') + '</span></div>' +
             (hace(r.fecha) ? '<div class="hace">' + escapar(hace(r.fecha)) + '</div>' : '') +
         '</div>' +
         '<h3>' + escapar(r.titulo) + '</h3>' +

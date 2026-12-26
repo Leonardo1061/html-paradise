@@ -537,6 +537,7 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
     padding: 0 10px; font-size: 13.5px;
 }
 .bit-filtros input { flex: 1; min-width: 0; }
+.bit-filtros select { max-width: 45%; }
 .bit-registro {
     background: rgba(20, 20, 22, .93); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px;
     margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px;
@@ -551,6 +552,9 @@ h1.titulo-pagina { font-size: 19px; font-weight: 700; display: flex; align-items
     width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--borde); background: none; color: var(--texto);
     font-size: 14px;
 }
+.bit-ojo { filter: grayscale(1); opacity: .65; }
+.bit-ojo.abierto { filter: none; opacity: 1; background: #10301f; border-color: #5ee0a8; }
+.bit-mas { width: 100%; }
 .bit-evidencias { display: flex; flex-wrap: wrap; gap: 6px; }
 .bit-evidencias:empty { display: none; }
 .bit-evidencia { font-size: 12.5px; padding: 6px 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

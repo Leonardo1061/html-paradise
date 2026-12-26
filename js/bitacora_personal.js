@@ -11,6 +11,9 @@
  * Lo que deja una TAREA sobre la modelo (`de_tarea`, api/bitacora_tareas.py) sale con su
  * responsable, su estado y lo que se respondió; solo lo ve el área administrativa y no se
  * edita ni se borra.
+ * 🕓 Línea de tiempo (2026-12-26): el área administrativa ve además todos los movimientos de
+ * la modelo (`eventos`, api/linea_tiempo.py) con fecha y hora, acción y responsable. Ella no
+ * ve nada, salvo lo que se le abra con el ojo 👁 de cada tarjeta.
  * La modelo elegida va en ?modelo= para que «atrás» y recargar la conserven.
  * Mockup: https://claude.ai/artifact/UYCAR4ZjQUviwjD1aswrrc
  */
@@ -25,7 +28,9 @@ const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const HOJA = ['perfil', 'fortalezas', 'debilidades', 'intereses'];
 const $ = (id) => document.getElementById(id);
 
-const estado = { modelos: [], jornada: '', cedula: '', modelo: null, registros: [], turno: 0 };
+const estado = { modelos: [], jornada: '', cedula: '', modelo: null, registros: [], eventos: [],
+    administrativo: false, cuantas: 0, turno: 0 };
+const DE_A = 60;                 // tarjetas que se pintan de una vez
 
 function hoy() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
@@ -114,6 +119,7 @@ function abrirModelo(cedula, apilar) {
     const m = estado.modelos.find((x) => String(x.cedula) === estado.cedula);
     pintarCabecera(m || { cedula: estado.cedula, nombre: '…' });
     elegirPestana('bitacora');
+    estado.cuantas = DE_A;
     $('buscar-registro').value = '';
     $('filtro-registros').value = '';
     $('registros').innerHTML = '<div class="cargando"><span class="girando">◌</span> Cargando…</div>';
@@ -141,11 +147,16 @@ async function leerModelo(mensaje) {
         const datos = await P.pedir(API + '/' + encodeURIComponent(cedula));
         if (turno !== estado.turno) return;
         estado.modelo = datos.modelo;
-        estado.registros = datos.registros || [];
+        estado.registros = (datos.registros || []).map((r) => Object.assign({ momento: r.fecha }, r));
+        estado.eventos = datos.eventos || [];
+        estado.administrativo = !!datos.administrativo;
+        pintarFiltros(datos.tipos || []);
         pintarCabecera(datos.modelo);
         pintarRegistros();
         pintarHoja(datos.hoja || {});
-        if (mensaje) P.avisar(mensaje, 'bueno');
+        if ((datos.sin_leer || []).length) {
+            P.avisar('La línea de tiempo está incompleta, no se pudo leer: ' + datos.sin_leer.join(', ') + '.', 'malo');
+        } else if (mensaje) P.avisar(mensaje, 'bueno');
     } catch (error) {
         if (turno !== estado.turno) return;
         $('registros').innerHTML = '<div class="vacio">' + esc(error.message) + '</div>';
@@ -159,27 +170,99 @@ function elegirPestana(p) {
     $('anadir').classList.toggle('oculto', p !== 'bitacora');
 }
 
+/* Los tipos de movimiento, solo si llegaron (área administrativa). */
+function pintarFiltros(tipos) {
+    const caja = $('filtro-registros');
+    const elegido = caja.value;
+    const opciones = [['', 'Todo'], ['si', '👁 Lo que ella ve'], ['no', '🔒 Lo que no ve'], ['notas', '📝 Notas']]
+        .concat(estado.administrativo ? [['tareas', '📌 Tareas sobre ella']] : [])
+        .concat(tipos.map((t) => [t.clave, t.icono + ' ' + t.nombre]));
+    caja.innerHTML = opciones.map((o) => '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>').join('');
+    caja.value = opciones.some((o) => o[0] === elegido) ? elegido : '';
+}
+
+const laVe = (r) => !!(r.accion ? r.visible : r.compartida || r.la_ve);
+
+function pasaFiltro(r, filtro) {
+    if (!filtro) return true;
+    if (filtro === 'si' || filtro === 'no') return laVe(r) === (filtro === 'si');
+    if (filtro === 'tareas' || filtro === 'notas') return !r.accion && !!r.de_tarea === (filtro === 'tareas');
+    return r.tipo === filtro;
+}
+
+function desdeArriba() {
+    estado.cuantas = DE_A;
+    pintarRegistros();
+}
+
 function pintarRegistros() {
     const filtro = $('filtro-registros').value;
     const buscado = normalizar($('buscar-registro').value);
-    const visibles = estado.registros.filter((r) =>
-        (!filtro || (filtro === 'tareas' ? !!r.de_tarea : r.compartida === (filtro === 'si'))) &&
-        (!buscado || normalizar(textoRegistro(r)).indexOf(buscado) >= 0));
+    const todos = estado.registros.concat(estado.eventos);
+    const visibles = todos.filter((r) => pasaFiltro(r, filtro) &&
+        (!buscado || normalizar(textoRegistro(r)).indexOf(buscado) >= 0))
+        .sort((a, b) => (a.momento < b.momento ? 1 : a.momento > b.momento ? -1 : 0));
     const caja = $('registros');
     caja.innerHTML = '';
     if (!visibles.length) {
-        caja.innerHTML = '<div class="vacio">' + (estado.registros.length ? 'No hay registros con esa búsqueda.' :
+        caja.innerHTML = '<div class="vacio">' + (todos.length ? 'No hay registros con esa búsqueda.' :
             'Todavía no hay registros. Añade el primero con el botón dorado.') + '</div>';
     }
-    visibles.forEach((r) => caja.appendChild(tarjetaRegistro(r)));
-    const compartidas = estado.registros.filter((r) => r.compartida).length;
-    $('pie-registros').textContent = visibles.length + ' de ' + estado.registros.length + ' registros · ' +
-        compartidas + ' compartidos con la modelo';
+    visibles.slice(0, estado.cuantas).forEach((r) => caja.appendChild(r.accion ? tarjetaEvento(r) : tarjetaRegistro(r)));
+    if (visibles.length > estado.cuantas) {
+        const mas = document.createElement('button');
+        mas.className = 'boton-secundario bit-mas';
+        mas.textContent = 'Mostrar más (' + (visibles.length - estado.cuantas) + ' anteriores)';
+        mas.onclick = () => { estado.cuantas += DE_A; pintarRegistros(); };
+        caja.appendChild(mas);
+    }
+    $('pie-registros').textContent = visibles.length + ' de ' + todos.length + ' registros · ella ve ' +
+        todos.filter(laVe).length + ' · 👁 = permitirle verlo';
     const boton = $('pestanas').querySelector('[data-p="bitacora"]');
-    boton.textContent = 'Bitácora (' + estado.registros.length + ')';
+    boton.textContent = (estado.administrativo ? 'Línea de tiempo (' : 'Bitácora (') + todos.length + ')';
+}
+
+const chipVe = (abierto) => (abierto ? '<span class="bit-chip si">👁 Ella lo ve</span>'
+    : '<span class="bit-chip">🔒 Solo administrativo</span>');
+
+/* 👁 El permiso: encendido, ella lo ve. */
+const botonOjo = (abierto) => '<button class="bit-icono bit-ojo' + (abierto ? ' abierto' : '') + '" data-op="ojo" ' +
+    'aria-pressed="' + abierto + '" aria-label="La modelo puede verlo" title="' +
+    (abierto ? 'Ella lo ve. Toca para ocultárselo.' : 'Ella no lo ve. Toca para mostrárselo.') + '">👁</button>';
+
+function conectarOjo(tarjeta, ruta, cuerpo, aplicar) {
+    const boton = tarjeta.querySelector('[data-op="ojo"]');
+    if (!boton) return;
+    boton.onclick = async () => {
+        boton.disabled = true;
+        try {
+            const datos = await P.pedir(API + ruta, 'POST', cuerpo);
+            aplicar(datos);
+            pintarRegistros();
+            P.avisar(datos.visible ? 'Listo: ella ya lo ve en su Bitácora.' : 'Listo: ella ya no lo ve.', 'bueno');
+        } catch (error) {
+            boton.disabled = false;
+            P.avisar(error.message, 'malo');
+        }
+    };
+}
+
+/* Un movimiento: cuándo, de qué tipo, qué se hizo, quién y el detalle. */
+function tarjetaEvento(e) {
+    const tarjeta = document.createElement('article');
+    tarjeta.className = 'bit-registro';
+    tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(e.cuando_legible) + '</b>' +
+        '<span class="bit-chip en-tarea">' + esc(e.icono + ' ' + e.etiqueta) + '</span>' + chipVe(e.visible) +
+        '<span class="bit-espacio"></span>' + botonOjo(e.visible) + '</div><h3>' + esc(e.accion) + '</h3>' +
+        (e.detalle ? '<p>' + esc(e.detalle) + '</p>' : '') + '<span class="bit-autor">Responsable: <b>' + esc(e.por) +
+        '</b>' + (e.autorizado_por ? ' · se lo mostró ' + esc(e.autorizado_por) : '') + '</span>';
+    conectarOjo(tarjeta, '/' + encodeURIComponent(estado.cedula) + '/visible', { id: e.id, visible: !e.visible },
+        (datos) => { e.visible = datos.visible; e.autorizado_por = datos.autorizado_por; });
+    return tarjeta;
 }
 
 function textoRegistro(r) {
+    if (r.accion) return [r.etiqueta, r.accion, r.detalle, r.por].join(' ');
     const t = r.tarea;
     return [r.titulo, r.texto, r.por].concat(t ? [t.titulo, t.detalle, t.responsable, t.estado]
         .concat((t.respuestas || []).map((x) => x.de + ' ' + x.texto)) : []).join(' ');
@@ -193,7 +276,7 @@ function tarjetaTarea(r) {
     const estados = { 'hecha': 'si', 'cerrada': 'si', 'no realizada': 'no', 'eliminada': 'no', 'cancelada': 'no' };
     const dato = (rotulo, valor) => (valor ? '<div><span>' + rotulo + '</span><b>' + esc(valor) + '</b></div>' : '');
     const con = (quien, cuando) => [quien, cuando].filter(Boolean).join(' · ');
-    tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(fechaLegible(r.fecha)) + '</b>' +
+    tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(r.cuando_legible || fechaLegible(r.fecha)) + '</b>' +
         '<span class="bit-chip en-tarea">📌 Tarea</span>' +
         (t ? '<span class="bit-chip ' + (estados[t.estado] || '') + '">' + esc(t.estado) + '</span>' : '') +
         (r.la_ve ? '<span class="bit-chip si">👁 Asignada a ella: la ve</span>'
@@ -225,20 +308,22 @@ function tarjetaRegistro(r) {
     if (r.de_tarea) return tarjetaTarea(r);
     const tarjeta = document.createElement('article');
     tarjeta.className = 'bit-registro';
-    tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(fechaLegible(r.fecha)) + '</b>' +
-        (r.compartida ? '<span class="bit-chip si">Compartida con la modelo</span>'
-            : '<span class="bit-chip">Solo del estudio</span>') + '<span class="bit-espacio"></span>' +
-        (r.puede_cambiar ? '<button class="bit-icono" data-op="editar" aria-label="Editar" title="Editar">✏</button>' +
+    tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(r.cuando_legible || fechaLegible(r.fecha)) + '</b>' +
+        '<span class="bit-chip en-tarea">📝 Nota</span>' + chipVe(r.compartida) + '<span class="bit-espacio"></span>' +
+        (r.puede_cambiar ? botonOjo(r.compartida) + '<button class="bit-icono" data-op="editar" aria-label="Editar" title="Editar">✏</button>' +
             '<button class="bit-icono" data-op="borrar" aria-label="Borrar" title="Borrar">🗑</button>' : '') +
         '</div><h3>' + esc(r.titulo) + '</h3>' + (r.texto ? '<p>' + esc(r.texto) + '</p>' : '') +
         '<div class="bit-evidencias"></div><span class="bit-autor">Por ' + esc(r.por || '—') +
-        (r.editado_por ? ' · editado por ' + esc(r.editado_por) : '') + '</span>';
+        (r.escrita ? ' · escrita el ' + esc(r.escrita) : '') +
+        (r.editado_por ? ' · editado por ' + esc(r.editado_por) + (r.editado ? ', ' + esc(r.editado) : '') : '') + '</span>';
     const zona = tarjeta.querySelector('.bit-evidencias');
     (r.adjuntos || []).forEach((a) => zona.appendChild(botonEvidencia(r, a)));
     const editar = tarjeta.querySelector('[data-op="editar"]');
     if (editar) editar.onclick = () => abrirFormulario(r);
     const borrar = tarjeta.querySelector('[data-op="borrar"]');
     if (borrar) borrar.onclick = () => pedirBorrar(r);
+    conectarOjo(tarjeta, '/registro/' + encodeURIComponent(r.id) + '/compartir', { visible: !r.compartida },
+        (datos) => { r.compartida = datos.visible; });
     return tarjeta;
 }
 
@@ -405,8 +490,8 @@ async function guardarHoja() {
 // ---------------------------------------------------------------------------
 P.iniciar('bitacora').then(() => {
     $('buscar-modelo').oninput = pintarModelos;
-    $('buscar-registro').oninput = pintarRegistros;
-    $('filtro-registros').onchange = pintarRegistros;
+    $('buscar-registro').oninput = desdeArriba;
+    $('filtro-registros').onchange = desdeArriba;
     $('pestanas').querySelectorAll('.pestana').forEach((b) => { b.onclick = () => elegirPestana(b.dataset.p); });
     $('anadir').onclick = () => abrirFormulario(null);
     $('guardar-hoja').onclick = guardarHoja;
