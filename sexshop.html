@@ -14,6 +14,7 @@
   sus fotos, en el orden de la Admin. Lo da la API: GET /api/tienda/sexshop
   (tienda_modelos.py), toda la lista de una vez; aquí se busca por nombre y se
   muestra de 20 en 20 con páginas 1, 2, 3…
+  Lo que tiene 0 unidades va al final, con el letrero AGOTADO y sin «Solicitar».
   «Solicitar» abre un ticket al CEO con el producto ya escrito: decide él.
   «Mis solicitudes» y «Mi deuda» todavía no tienen API propia.
 -->
@@ -89,10 +90,18 @@ button { font-family: inherit; cursor: pointer; }
 }
 .prod .im {
     aspect-ratio: 1 / 1; background: radial-gradient(circle at 50% 40%, var(--t-borde, #3a3326), var(--t-tarjeta, #17150f) 75%);
-    display: grid; place-items: center; overflow: hidden;
+    display: grid; place-items: center; overflow: hidden; position: relative;
 }
 .prod .im img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .prod .im .sin { font-size: 34px; opacity: .55; }
+/* Sin unidades: la foto apagada y el letrero cruzado, igual en todos los temas. */
+.prod.agotado .im img, .prod.agotado .im .sin { filter: grayscale(1) brightness(.55); }
+.prod .letrero {
+    position: absolute; left: -10%; right: -10%; top: 50%; transform: translateY(-50%) rotate(-12deg);
+    background: #c81e1e; color: #fff; border: solid #fff; border-width: 2px 0;
+    padding: 7px 0; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: 3px;
+}
+.prod .bo:disabled { background: var(--t-borde, #3a3833); color: var(--t-tenue, #a9a595); cursor: not-allowed; }
 .prod .tx { padding: 10px 11px 11px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .prod b {
     font-size: 14px; font-weight: 700; line-height: 1.25;
