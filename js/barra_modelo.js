@@ -29,8 +29,8 @@
  * fondo transparente, sin texto; antes el círculo dorado «CHAT»), sale también en el INICIO (ya no hay chat en la página) y se
  * arrastra por toda la pantalla como la del personal: al soltarlo se pega al
  * borde más cercano y recuerda su sitio en este teléfono. Un toque sin
- * arrastrar abre chat.html, que ahora es solo Soporte. Desde 2026-12-26 es un
- * disco blanco con anillo arcoíris animado (ICONO_BURBUJA); el globo
+ * arrastrar abre chat.html, que ahora es solo Soporte. Desde 2026-12-26 flota
+ * y lleva un arcoíris sutil que gira a su alrededor; el globo
  * cuenta solo lo que llegó a Soporte. Ya no sale el aviso de Kwiky.
  *
  * CABECERA FIJA (2026-10-08): una franja arriba que no se va con el scroll,
@@ -624,30 +624,32 @@ body.guardando .bm-nav { display: none; }
     position: fixed; z-index: 34; left: 0; top: 0;
     width: 77px; height: 77px; border-radius: 50%; border: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 1px;
-    background: transparent; box-shadow: 0 6px 14px rgba(43, 33, 30, .4); cursor: grab; padding: 0;
+    background: transparent; cursor: grab; padding: 0;
     touch-action: none; -webkit-user-select: none; user-select: none;
     transition: left .18s ease, top .18s ease, transform .12s; }
 .bm-burbuja.arrastrando { cursor: grabbing; transition: none; transform: scale(1.06); }
 .bm-burbuja .bm-globo { top: -4px; right: -4px; min-width: 24px; height: 24px; font-size: 13px; font-weight: 800; background: #d81e27; border-color: #fff; }
-/* Anillo arcoíris (2026-12-26, Leonardo eligió el diseño A): disco blanco sólido
-   para que no se pierda con ningún tema, borde de colores que gira con su
-   resplandor y los tres puntos «escribiendo». Con mensajes sin leer
-   (.con-nuevos) gira más rápido, el icono se sacude y el número late. */
-.bm-burbuja .aro, .bm-burbuja .brillo, .bm-burbuja .disco { position: absolute; border-radius: 50%; pointer-events: none; }
+/* Icono de siempre (img/chat-soporte.png) flotando, con un arcoíris sutil
+   alrededor (2026-12-26, Leonardo: «deja el icono que estaba antes», sin fondo).
+   Flota .flota y no el botón, porque la posición del botón la maneja el arrastre.
+   Con mensajes sin leer (.con-nuevos) gira más rápido, el icono se sacude y el
+   número late. */
+.bm-burbuja .flota { position: absolute; inset: 0; pointer-events: none; animation: bm-chat-flota 3s ease-in-out infinite; }
+.bm-burbuja.arrastrando .flota { animation-play-state: paused; }
 .bm-burbuja .aro, .bm-burbuja .brillo {
-    inset: 0; background: conic-gradient(#ff2e7e, #ff8a1f, #ffd21f, #1fc77e, #1fa8ff, #7a3dff, #ff2e7e);
-    animation: bm-chat-gira 3.2s linear infinite; }
-.bm-burbuja .brillo { inset: -4px; filter: blur(9px); opacity: .75; }
-.bm-burbuja .disco { inset: 5px; background: #fff; }
-.bm-burbuja svg { position: absolute; left: 7px; top: 7px; width: 63px; height: 63px; pointer-events: none; }
-.bm-burbuja .punto { animation: bm-chat-punto 1.3s ease-in-out infinite; }
-.bm-burbuja .punto:nth-of-type(2) { animation-delay: .16s; }
-.bm-burbuja .punto:nth-of-type(3) { animation-delay: .32s; }
-.bm-burbuja.con-nuevos .aro, .bm-burbuja.con-nuevos .brillo { animation-duration: 1.6s; }
-.bm-burbuja.con-nuevos svg { animation: bm-chat-sacude 2.4s ease-in-out infinite; }
+    position: absolute; border-radius: 50%; animation: bm-chat-gira 7s linear infinite;
+    background: conic-gradient(#ff6fa5, #ffb072, #ffe07a, #7fddb0, #7cc8ff, #b08cff, #ff6fa5); }
+.bm-burbuja .aro { inset: 0; opacity: .9;
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+.bm-burbuja .brillo { inset: -5px; opacity: .6; filter: blur(5px);
+    -webkit-mask: radial-gradient(closest-side, transparent 58%, #000 82%); mask: radial-gradient(closest-side, transparent 58%, #000 82%); }
+.bm-burbuja img { position: absolute; left: 7px; top: 7px; width: 63px; height: 63px; }
+.bm-burbuja.con-nuevos .aro, .bm-burbuja.con-nuevos .brillo { animation-duration: 3s; }
+.bm-burbuja.con-nuevos img { animation: bm-chat-sacude 2.4s ease-in-out infinite; }
 .bm-burbuja.con-nuevos .bm-globo { animation: bm-chat-late 1s ease-in-out infinite; }
 @keyframes bm-chat-gira { to { transform: rotate(360deg); } }
-@keyframes bm-chat-punto { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-9px); } }
+@keyframes bm-chat-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 @keyframes bm-chat-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
 @keyframes bm-chat-sacude { 0%, 55%, 100% { transform: rotate(0); } 60%, 72%, 84% { transform: rotate(-11deg); } 66%, 78%, 90% { transform: rotate(11deg); } }
 @media (prefers-reduced-motion: reduce) { .bm-burbuja *, .bm-burbuja.con-nuevos * { animation: none !important; } }
@@ -2408,25 +2410,13 @@ function arrastrable(b, abrir) {
     });
 }
 
-/* Los auriculares con globo de chat, dibujados aquí (antes img/chat-soporte.png,
-   pastel y transparente) para poder mover los puntos por separado. */
-const ICONO_BURBUJA =
-    '<svg aria-hidden="true" viewBox="0 0 192 192" fill="none" stroke-width="7">' +
-    '<defs><linearGradient id="bm-chat-color" gradientUnits="userSpaceOnUse" x1="24" y1="28" x2="170" y2="166">' +
-    '<stop offset="0" stop-color="#f0227f"/><stop offset=".5" stop-color="#8a2be0"/><stop offset="1" stop-color="#1d6bff"/></linearGradient></defs>' +
-    '<g stroke="url(#bm-chat-color)"><path d="M35 96V90a62 62 0 0 1 124 0v6"/><path d="M36 128c2 18 22 29 48 30"/></g>' +
-    '<g fill="url(#bm-chat-color)"><rect x="24" y="88" width="24" height="44" rx="9"/><rect x="146" y="88" width="24" height="44" rx="9"/>' +
-    '<rect x="82" y="149" width="30" height="17" rx="8"/>' +
-    '<path d="M97 44a45 45 0 1 1-1 90a45 45 0 0 1 1-90Z M104 130L133 108L139 151Z"/></g>' +
-    '<g fill="#fff"><circle class="punto" cx="72" cy="89" r="8"/><circle class="punto" cx="97" cy="89" r="8"/><circle class="punto" cx="122" cy="89" r="8"/></g></svg>';
-
 function montarBurbuja() {
     if (ES_CHAT || PAGINA === 'nohe') return;
     const b = document.createElement('button');
     b.className = 'bm-burbuja';
     b.setAttribute('aria-label', 'Abrir el chat con Soporte');
-    b.innerHTML = '<span class="brillo"></span><span class="aro"></span><span class="disco"></span>' + ICONO_BURBUJA +
-        '<span class="bm-globo bm-oculto"></span>';
+    b.innerHTML = '<span class="flota"><span class="brillo"></span><span class="aro"></span>' +
+        '<img src="img/chat-soporte.png" alt="" draggable="false"><span class="bm-globo bm-oculto"></span></span>';
     document.body.appendChild(b);
     arrastrable(b, () => { window.location.href = 'chat.html'; });
     document.body.classList.add('bm-con-burbuja');
