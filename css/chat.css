@@ -274,6 +274,10 @@
 }
 .nohe-lista { padding-bottom: 190px; }
 .nohe-lista .chat-burbuja { line-height: 1.45; }
+.nohe-ver-mas {
+    align-self: center; background: var(--panel); border: 1px solid var(--borde); color: var(--texto);
+    border-radius: 999px; padding: 8px 20px; margin: 2px 0 8px; font-size: 12.5px; font-weight: 600; min-height: 36px;
+}
 .nohe-ul { margin: 4px 0; padding-left: 18px; }
 .nohe-ul li { margin: 2px 0; }
 .nohe-img-caja { margin: 6px 0; }

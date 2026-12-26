@@ -152,7 +152,7 @@ button { font-family: inherit; cursor: pointer; }
                 'Muy pronto podrás preguntarle por tus pagos, tu meta y tu plan.</div>';
             return;
         }
-        NoheLIA.montar($('nohe'), { avisar: avisar,
+        NoheLIA.montar($('nohe'), { avisar: avisar, porPartes: 4,
                                     irASoporte: () => { window.location.href = 'chat.html'; } }).activar();
     });
 })();

@@ -26,6 +26,9 @@
  *     NoheLIA.montar(el, { base: '/api/personal/nohe', clave: 'token_personal',
  *                          atajos: [...], textos: {...} })
  * Sin irASoporte no sale «Hablar con mi monitor».
+ * POR PARTES (2026-12-26, nohe.html): con `porPartes: 4` al entrar solo se pintan los
+ * últimos 4 mensajes y arriba sale «Ver más», que va sumando 4 anteriores por toque.
+ * Sin esa opción (personal y reclutador) se pinta toda la conversación.
  * RECLUTADOR (2026-12-10, personal_reclutador.html #nohe): base '/api/reclutador/nohe',
  * clave 'token_personal'; versión de las modelos y solo SUS referidas. Con atajoOro {texto, alTocar}
  * sale primero una píldora dorada (el CEO: «DAR CONTEXTO A NOHE»). El CEO, además, tiene
@@ -149,7 +152,9 @@ function montar(raiz, opciones) {
         vacio: 'Hola, soy <b>Nohe-IA</b> ✨<br>Pregúntame por tu pago, ' +
                'tu meta, lo que debes o pídeme ideas para tu plan de trabajo.',
     }, opciones.textos || {});
-    const estado = { conversacion: '', mensajes: [], pensando: false, restantes: null, cargado: false };
+    const porPartes = Math.max(0, Number(opciones.porPartes) || 0);
+    // `desde`: índice del primer mensaje que se ve; los anteriores esperan a «Ver más».
+    const estado = { conversacion: '', mensajes: [], desde: 0, pensando: false, restantes: null, cargado: false };
 
     raiz.innerHTML =
         '<div class="nohe-cabeza">' +
@@ -184,7 +189,9 @@ function montar(raiz, opciones) {
             lista.innerHTML = '<div class="chat-vacio">' + textos.vacio + '</div>';
             return;
         }
-        lista.innerHTML = estado.mensajes.map((m) => {
+        const verMas = estado.desde > 0 ?
+            '<button type="button" class="nohe-ver-mas">Ver más</button>' : '';
+        lista.innerHTML = verMas + estado.mensajes.slice(estado.desde).map((m) => {
             const mio = m.rol === 'persona';
             return '<div class="chat-msg ' + (mio ? 'mio' : 'suyo') + '">' +
                 (mio ? '' : '<div class="chat-autor">Nohe-IA</div>') +
@@ -234,7 +241,17 @@ function montar(raiz, opciones) {
         window.scrollTo(0, y);
     }
 
+    /* Suma los anteriores sin mover lo que ella estaba leyendo. */
+    function verAnteriores() {
+        const antes = lista.offsetHeight;
+        const y = window.scrollY;
+        estado.desde = Math.max(0, estado.desde - porPartes);
+        pintar(true);
+        window.scrollTo(0, y + lista.offsetHeight - antes);
+    }
+
     lista.addEventListener('click', (e) => {
+        if (e.target.closest('.nohe-ver-mas')) { verAnteriores(); return; }
         const boton = e.target.closest('.nohe-valorar button');
         if (!boton) return;
         const id = boton.closest('.nohe-valorar').dataset.id;
@@ -297,6 +314,7 @@ function montar(raiz, opciones) {
         estado.conversacion = hist.conversacion_id || '';
         estado.mensajes = (hist.mensajes || []).filter((m) => m && m.texto)
             .map((m) => Object.assign({}, m, { comentado: Boolean(m.valor) }));
+        estado.desde = porPartes ? Math.max(0, estado.mensajes.length - porPartes) : 0;
         estado.restantes = est.activo ? est.restantes_hoy : 0;
         estado.cargado = true;
         pintar();
@@ -326,6 +344,7 @@ function montar(raiz, opciones) {
         if (estado.pensando) return;
         estado.conversacion = '';
         estado.mensajes = [];
+        estado.desde = 0;
         pintar();
         caja.focus();
     };
