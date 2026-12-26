@@ -30,7 +30,7 @@ Las cuatro piezas hablan con la MISMA base de Firestore.
 | `sexshop.html`, `capacitaciones.html`, `rank.html` | Pantallas nuevas del rediseño. Todavía sin API: muestran «Próximamente» (Capacitaciones sí lista las reuniones del cronograma) |
 | `css/tema_dorado.css` | El tema negro y dorado común a todas las páginas de la modelo. Va después del `<style>` de cada página |
 | `img/` | Logo, fondo e iconos del rediseño |
-| `js/votacion.js` | **Votación «Mejor Monitor del Año 2026»** (2026-12-26, `/api/votacion`): banner en el Inicio y votación anónima en pantalla completa; Paradise, Satélites y Tropic, un solo envío, mientras el CEO la tenga abierta |
+| `js/votacion.js` | **Votación «Mejor Monitor del Año 2026»** (2026-12-26, `/api/votacion`): banner en el Inicio y votación anónima en pantalla completa; Paradise, Satélites, Tropic e Imperio, un solo envío, mientras el CEO la tenga abierta |
 | `turnos.html` | Pre-agendamiento y toma de cupos de la semana |
 | `plan.html` | **Plan de trabajo** (TUS SHOWS): la misma pantalla del programa de escritorio |
 | `fotografia.html` | **Fotografía**: malla del fotógrafo (agendarse y cancelar) y portafolio de estilos |
