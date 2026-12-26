@@ -2647,6 +2647,16 @@ function cargarFiesta() {
     document.head.appendChild(s);
 }
 
+/* 🏆 Votación «Mejor Monitor del Año 2026» (2026-12-26): el banner del Inicio y la votación
+   anónima mientras el CEO la tenga abierta (js/votacion.js). */
+function cargarVotacion() {
+    if (window.VotacionMonitor || document.getElementById('vm-script')) return;
+    const s = document.createElement('script');
+    s.id = 'vm-script';
+    s.src = 'js/votacion.js?v=1';
+    document.head.appendChild(s);
+}
+
 /* 🛌 Alerta del día de descanso (2026-12-23): jueves y viernes, a la que tiene cupo asegurado
    y no ha elegido, y su tarjeta en el Inicio (js/descanso.js). */
 function cargarDescansoSemana() {
@@ -2662,6 +2672,7 @@ function montar() {
     cargarRevisionCuartos();
     cargarInasistencias();
     cargarFiesta();
+    cargarVotacion();
     cargarDescansoSemana();
     montarCabecera();
     montarBurbuja();
