@@ -616,6 +616,58 @@ function campoPlazo(datos, valor) {
         '<div class="meta t-plazo-texto"></div></div>';
 }
 
+/* «Modelo relacionada (opcional)» al asignar una tarea: se busca por nombre o cédula y se
+ * toca una. La tarea queda sola en su Bitácora, que solo ve el área administrativa
+ * (api/bitacora_tareas.py). Devuelve {cedula(), pendiente()}: `pendiente` es true si
+ * escribió algo y no eligió a ninguna. */
+function campoModelo(caja, modelos, inicial) {
+    let elegida = null;
+    caja.innerHTML = '<label>Modelo relacionada (opcional)</label>' +
+        '<div class="modelo-elegida oculto"><span></span><button type="button" title="Quitar" aria-label="Quitar">✕</button></div>' +
+        '<div class="modelo-buscador"><input type="search" placeholder="Buscar por nombre o cédula" autocomplete="off" ' +
+        'aria-label="Modelo relacionada (opcional)"><div class="opciones oculto"></div></div>' +
+        '<div class="meta modelo-nota"></div>';
+    const $ = (s) => caja.querySelector(s);
+    const entrada = $('input');
+    const opciones = $('.opciones');
+    const elegir = (m) => {
+        elegida = m;
+        entrada.value = '';
+        opciones.classList.add('oculto');
+        $('.modelo-elegida').classList.toggle('oculto', !m);
+        $('.modelo-buscador').classList.toggle('oculto', !!m);
+        $('.modelo-elegida span').textContent = m ? '📌 ' + m.nombre + (m.jornada ? ' · ' + m.jornada : '') : '';
+        $('.modelo-nota').textContent = m ?
+            'La tarea, el responsable y lo que responda quedan en su Bitácora. Solo lo ve el área administrativa.' :
+            'Elígela si la tarea es una gestión sobre una modelo.';
+    };
+    const pintar = () => {
+        const buscado = textoBusqueda(entrada.value).trim();
+        const lista = modelos.filter((m) => !buscado ||
+            textoBusqueda(m.nombre + ' ' + m.cedula + ' ' + (m.jornada || '')).indexOf(buscado) >= 0);
+        opciones.innerHTML = lista.length ? lista.map((m) => '<button type="button" class="opcion" data-cedula="' +
+            escapar(m.cedula) + '"><span>' + escapar(m.nombre) + '</span><small>' + escapar(m.jornada || '') +
+            '</small></button>').join('') : '<div class="vacio">Ninguna modelo con ese nombre.</div>';
+        opciones.classList.remove('oculto');
+        opciones.querySelectorAll('.opcion').forEach((b) => {
+            b.onclick = () => elegir(modelos.find((m) => String(m.cedula) === b.dataset.cedula));
+        });
+    };
+    entrada.oninput = pintar;
+    entrada.onfocus = pintar;
+    // Al salir del campo la lista se cierra (con un respiro para que alcance a llegar el toque).
+    caja.addEventListener('focusout', () => setTimeout(() => {
+        if (!caja.contains(document.activeElement)) opciones.classList.add('oculto');
+    }, 200));
+    $('.modelo-elegida button').onclick = () => { elegir(null); entrada.focus(); };
+    elegir(inicial || null);
+    return {
+        cedula: () => (elegida ? String(elegida.cedula) : ''),
+        pendiente: () => !elegida && !!entrada.value.trim(),
+        enfocar: () => entrada.focus(),
+    };
+}
+
 function textoVence(horas, desde) {
     const fecha = new Date((desde || Date.now()) + Number(horas) * 3600000);
     return 'Vence el ' + fecha.toLocaleString('es-CO', { weekday: 'long', day: 'numeric', month: 'short',
@@ -986,6 +1038,7 @@ function tarjetaTarea(t, recibida, alCambiar) {
                 (t.tomada_por ? ' · la tomó ' + escapar(t.tomada_por) : ' · sin tomar') :
             'Para ' + escapar(t.asignada_a || '¿?')) +
         (t.creada ? ' · ' + escapar(t.creada) : '') + '</div>' +
+        (t.relacionada_nombre ? '<div class="meta tarea-modelo">📌 Sobre ' + escapar(t.relacionada_nombre) + '</div>' : '') +
         (t.descripcion ? '<div class="desc">' + escapar(t.descripcion) + '</div>' : '') +
         (t.reasignada_a ? '<div class="meta">🔁 Reasignada a ' +
             escapar(t.reasignada_a === 'todo_el_personal' ? 'todo el personal' : t.reasignada_a) + '</div>' : '') +
@@ -2446,6 +2499,7 @@ function abrirCampana(pestanaInicial) {
                 ')</option>' : '') +
             (datos.monitores || []).map((m) => '<option value="' + escapar(m.nombre) + '">' +
                 escapar(m.nombre) + ' · ' + escapar(m.roles) + '</option>').join('') + '</select></div>' +
+            '<div class="campo t-modelo"></div>' +
             '<div class="campo"><label>Título</label><input class="t-titulo" maxlength="200" placeholder="Qué hay que hacer"></div>' +
             '<div class="campo"><label>Detalle (opcional)</label><textarea class="t-desc" maxlength="4000"></textarea></div>' +
             '<div class="campo"><label>Prioridad</label><select class="t-prioridad">' +
@@ -2457,6 +2511,8 @@ function abrirCampana(pestanaInicial) {
             '<div class="miniaturas t-miniaturas"></div></div>' +
             '<button class="boton-principal t-enviar">Asignar tarea</button>';
         const $ = (s) => cuerpo.querySelector(s);
+        const relacionada = campoModelo($('.t-modelo'), datos.modelos || [], base && base.relacionada_cedula ?
+            { cedula: base.relacionada_cedula, nombre: base.relacionada_nombre, jornada: '' } : null);
         if (base) {
             $('.t-titulo').value = base.titulo || '';
             $('.t-desc').value = base.descripcion || '';
@@ -2495,6 +2551,11 @@ function abrirCampana(pestanaInicial) {
             pintarMinis();
         };
         $('.t-enviar').onclick = async () => {
+            if (relacionada.pendiente()) {
+                avisar('Toca la modelo en la lista, o borra lo que escribiste si la tarea no es sobre ninguna.', 'malo');
+                relacionada.enfocar();
+                return;
+            }
             const boton = $('.t-enviar');
             const textoBoton = boton.textContent;
             boton.disabled = true;
@@ -2506,6 +2567,7 @@ function abrirCampana(pestanaInicial) {
                 formulario.append('descripcion', $('.t-desc').value);
                 formulario.append('prioridad', $('.t-prioridad').value);
                 formulario.append('plazo_horas', $('.t-plazo').value);
+                formulario.append('modelo_cedula', relacionada.cedula() || 'ninguna');
                 if (base) formulario.append('copiar_de', base.id);
                 formulario.append('vistas', JSON.stringify(imagenes.map((x) => x.vista)));
                 imagenes.forEach((x) => formulario.append('fotos', x.archivo, x.archivo.name || 'foto.jpg'));

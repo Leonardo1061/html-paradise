@@ -8,6 +8,9 @@
  *      Hoja de vida;
  *   3) la hoja «Nueva observación»: título, texto, fecha, evidencia y
  *      «Compartir con la modelo».
+ * Lo que deja una TAREA sobre la modelo (`de_tarea`, api/bitacora_tareas.py) sale con su
+ * responsable, su estado y lo que se respondió; solo lo ve el área administrativa y no se
+ * edita ni se borra.
  * La modelo elegida va en ?modelo= para que «atrás» y recargar la conserven.
  * Mockup: https://claude.ai/artifact/UYCAR4ZjQUviwjD1aswrrc
  */
@@ -160,8 +163,8 @@ function pintarRegistros() {
     const filtro = $('filtro-registros').value;
     const buscado = normalizar($('buscar-registro').value);
     const visibles = estado.registros.filter((r) =>
-        (!filtro || r.compartida === (filtro === 'si')) &&
-        (!buscado || normalizar(r.titulo + ' ' + r.texto + ' ' + r.por).indexOf(buscado) >= 0));
+        (!filtro || (filtro === 'tareas' ? !!r.de_tarea : r.compartida === (filtro === 'si'))) &&
+        (!buscado || normalizar(textoRegistro(r)).indexOf(buscado) >= 0));
     const caja = $('registros');
     caja.innerHTML = '';
     if (!visibles.length) {
@@ -176,7 +179,49 @@ function pintarRegistros() {
     boton.textContent = 'Bitácora (' + estado.registros.length + ')';
 }
 
+function textoRegistro(r) {
+    const t = r.tarea;
+    return [r.titulo, r.texto, r.por].concat(t ? [t.titulo, t.detalle, t.responsable, t.estado]
+        .concat((t.respuestas || []).map((x) => x.de + ' ' + x.texto)) : []).join(' ');
+}
+
+/* 📌 Una tarea asignada sobre esta modelo: qué era, quién respondió por ella y qué reportó. */
+function tarjetaTarea(r) {
+    const t = r.tarea;
+    const tarjeta = document.createElement('article');
+    tarjeta.className = 'bit-registro bit-tarea';
+    const estados = { 'hecha': 'si', 'cerrada': 'si', 'no realizada': 'no', 'eliminada': 'no', 'cancelada': 'no' };
+    const dato = (rotulo, valor) => (valor ? '<div><span>' + rotulo + '</span><b>' + esc(valor) + '</b></div>' : '');
+    const con = (quien, cuando) => [quien, cuando].filter(Boolean).join(' · ');
+    tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(fechaLegible(r.fecha)) + '</b>' +
+        '<span class="bit-chip en-tarea">📌 Tarea</span>' +
+        (t ? '<span class="bit-chip ' + (estados[t.estado] || '') + '">' + esc(t.estado) + '</span>' : '') +
+        '<span class="bit-chip">🔒 Solo administrativo</span></div>' +
+        '<h3>' + esc((t && t.titulo) || r.titulo) + '</h3>' +
+        (t ? (t.detalle ? '<p>' + esc(t.detalle) + '</p>' : '') : '<p>' + esc(r.texto) + '</p>' +
+            '<p class="bit-nota">No se pudo leer el estado de la tarea. Vuelve a abrir la bitácora.</p>') +
+        (t ? '<div class="bit-datos-tarea">' + dato('Responsable', t.responsable) +
+            dato('Asignada por', con(t.asignada_por, t.asignada)) + dato('Entrega hasta', t.fecha_limite) +
+            dato('Hecha', con(t.hecha_por, t.hecha)) + dato('Cerrada por', con(t.cerrada_por, t.cerrada)) +
+            dato('Reasignada a', t.reasignada_a) + dato('Tarea eliminada por', con(t.eliminada_por, t.eliminada)) +
+            '</div><div class="bit-respuestas"><span class="bit-rotulo">Qué se respondió</span></div>' : '');
+    const zona = tarjeta.querySelector('.bit-respuestas');
+    if (zona && !(t.respuestas || []).length) {
+        zona.insertAdjacentHTML('beforeend', '<p class="bit-nota">Todavía no hay una respuesta escrita.</p>');
+    }
+    if (zona) (t.respuestas || []).forEach((x) => {
+        const fila = document.createElement('div');
+        fila.className = 'bit-respuesta';
+        fila.innerHTML = '<div><b>' + esc(x.de || '—') + '</b><span>' + esc(x.cuando) + '</span></div>' +
+            (x.texto ? '<p>' + esc(x.texto) + '</p>' : '');
+        if (x.adjunto) fila.appendChild(botonEvidencia(r, x.adjunto, '/respuesta/' + x.n + '/adjunto'));
+        zona.appendChild(fila);
+    });
+    return tarjeta;
+}
+
 function tarjetaRegistro(r) {
+    if (r.de_tarea) return tarjetaTarea(r);
     const tarjeta = document.createElement('article');
     tarjeta.className = 'bit-registro';
     tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(fechaLegible(r.fecha)) + '</b>' +
@@ -196,7 +241,7 @@ function tarjetaRegistro(r) {
     return tarjeta;
 }
 
-function botonEvidencia(r, a) {
+function botonEvidencia(r, a, ruta) {
     const boton = document.createElement('button');
     boton.className = 'boton-secundario bit-evidencia';
     const iconos = { imagen: '🖼️ ', video: '🎬 ', pdf: '📄 ', audio: '🎙️ ' };
@@ -206,7 +251,7 @@ function botonEvidencia(r, a) {
         const ventana = a.tipo === 'imagen' ? null : window.open('', '_blank');
         boton.disabled = true;
         try {
-            const url = await P.pedirArchivo(API + '/registro/' + encodeURIComponent(r.id) + '/adjunto/' + a.n);
+            const url = await P.pedirArchivo(API + '/registro/' + encodeURIComponent(r.id) + (ruta || '/adjunto/' + a.n));
             if (ventana) ventana.location.href = url;
             else P.abrirVisor(url);
         } catch (error) {
