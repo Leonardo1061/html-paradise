@@ -254,7 +254,9 @@ button { cursor: pointer; }
 
 /* EL DESCANSO DE LA SEMANA (campana y personal_cronograma.html) */
 .tarjeta-descanso.por-elegir { border-color: var(--cian); box-shadow: 0 0 0 1px rgba(217, 180, 74, .35); }
-.dias-descanso { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 4px 0 10px; }
+.cerrar-descanso { float: right; margin: -8px -8px 0 8px; min-width: 36px; min-height: 36px; font-size: 16px; line-height: 1; cursor: pointer; }
+.cerrar-descanso:hover { color: var(--texto); }
+.dias-descanso { clear: both; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 4px 0 10px; }
 .dia-descanso {
     display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 2px;
     border-radius: 12px; border: 1px solid var(--borde); background: var(--panel); color: var(--texto);

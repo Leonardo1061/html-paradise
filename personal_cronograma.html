@@ -34,7 +34,8 @@
   REUNIONES de la barra y a reuniones.html (Leonardo, 2026-10-12).
 
   De miércoles a viernes 11:59 pm, quien elige descanso tiene arriba los días
-  de la semana siguiente (lo mismo que sale en la campana).
+  de la semana siguiente (lo mismo que sale en la campana). Con la ✕ se cierra
+  y queda el botón «Tu día de descanso» para volver a abrirlo.
 -->
 
 <link rel="manifest" href="manifest_personal.webmanifest">
@@ -581,7 +582,16 @@ th.hoy, td.hoy { background: rgba(217, 180, 74, .08); }
         const caja = document.getElementById('eleccion');
         caja.innerHTML = '';
         const info = estado.resumen && estado.resumen.eleccion;
-        if (info) caja.appendChild(P.tarjetaDescanso(info, () => { P.revisarTareas(true); cargar(estado.semana); }));
+        if (!info) return;
+        if (P.descansoCerrado(info)) {
+            const abrir = document.createElement('button');
+            abrir.className = 'boton-secundario';
+            abrir.textContent = '🗓️ Tu día de descanso';
+            abrir.onclick = () => { P.cerrarDescanso(info, false); pintarEleccion(); };
+            caja.appendChild(abrir);
+            return;
+        }
+        caja.appendChild(P.tarjetaDescanso(info, () => { P.revisarTareas(true); cargar(estado.semana); }, pintarEleccion));
     }
 
     // ===================================================================

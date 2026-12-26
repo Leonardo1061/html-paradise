@@ -417,7 +417,7 @@ function pintarGlobo() {
     if (!globo) return;
     const n = campana.tareas.filter(cuentaEnCampana).length + campana.respuestas.length +
         campana.misTickets.filter((t) => t.nuevo).length +
-        (campana.descanso && campana.descanso.pendiente ? 1 : 0) +
+        (campana.descanso && campana.descanso.pendiente && !descansoCerrado(campana.descanso) ? 1 : 0) +
         (campana.misDatos ? 1 : 0) + (campana.faltas || 0) + (campana.productos || 0) +
         (campana.presentaciones || []).length + (campana.facturas || []).length +
         campana.actividades.filter(actividadSuena).length +
@@ -2272,7 +2272,13 @@ function abrirCampana(pestanaInicial) {
             cuerpo.appendChild(tarjetaPresentacion(p, () => revisarTareas(true).then(() => hoja.pintar()))));
         if ((campana.facturas || []).length) cuerpo.appendChild(tarjetaFacturas(campana.facturas));
         if (esCeo()) seguimientoPresentaciones(cuerpo);
-        if (campana.descanso) cuerpo.appendChild(tarjetaDescanso(campana.descanso, () => revisarTareas(true)));
+        if (campana.descanso && !descansoCerrado(campana.descanso)) {
+            cuerpo.appendChild(tarjetaDescanso(campana.descanso, () => revisarTareas(true), () => {
+                pintarGlobo();
+                hoja.pintar();
+                avisar('Anuncio cerrado. Tu descanso lo cambias en 🗓️ Cronograma.');
+            }));
+        }
         if (campana.actividades.length) {
             const titulo = document.createElement('div');
             titulo.className = 'titulo-seccion';
@@ -2797,8 +2803,29 @@ function abrirCampana(pestanaInicial) {
 // EL DESCANSO DE LA SEMANA (cronograma)
 // =======================================================================
 /* Los siete días de la semana que se elige. info = `descanso` de /tareas
- * (o `eleccion` de /cronograma). alCambiar() se llama tras elegir. */
-function tarjetaDescanso(info, alCambiar) {
+ * (o `eleccion` de /cronograma). alCambiar() se llama tras elegir.
+ * La ✕ (Leonardo, 2026-12-26) cierra el anuncio de ESA semana para esa persona en
+ * este navegador, sin tocar el día elegido; con la semana siguiente vuelve a salir.
+ * Cerrado, en el Cronograma queda un botón para volver a abrirlo. */
+const CLAVE_DESCANSO_CERRADO = 'paradise_personal_descanso_cerrado';
+
+function descansosCerrados() {
+    try { return JSON.parse(leerLocal(CLAVE_DESCANSO_CERRADO) || '{}') || {}; } catch (e) { return {}; }
+}
+
+function descansoCerrado(info) {
+    return !!info && descansosCerrados()[ficha().monitor || ''] === info.etiqueta;
+}
+
+function cerrarDescanso(info, si) {
+    const cerrados = descansosCerrados();
+    if (si) cerrados[ficha().monitor || ''] = info.etiqueta;
+    else delete cerrados[ficha().monitor || ''];
+    guardarLocal(CLAVE_DESCANSO_CERRADO, JSON.stringify(cerrados));
+    pintarGlobo();
+}
+
+function tarjetaDescanso(info, alCambiar, alCerrar) {
     const caja = document.createElement('div');
     caja.className = 'tarea tarjeta-descanso' + (info.elegido == null ? ' por-elegir' : '');
     const nombre = (d) => (info.dias[d] || {}).nombre || '';
@@ -2807,12 +2834,17 @@ function tarjetaDescanso(info, alCambiar) {
         : 'Si no eliges antes de ' + escapar(info.cierra_texto) + ' se queda el de esta semana' +
           (info.anterior != null ? ' (' + escapar(nombre(info.anterior).toLowerCase()) + ')' : '') + '.';
     caja.innerHTML =
+        '<button type="button" class="cerrar cerrar-descanso" aria-label="Cerrar el anuncio" title="Cerrar el anuncio">✕</button>' +
         '<div class="titulo-seccion">🗓️ Tu día de descanso · semana ' + escapar(info.etiqueta) + '</div>' +
         '<div class="dias-descanso">' + info.dias.map((d) =>
             '<button type="button" class="dia-descanso' + (d.dia === info.elegido ? ' elegido' : '') + '"' +
             (d.libre ? '' : ' disabled title="' + escapar(d.motivo) + '"') + ' data-dia="' + d.dia + '">' +
             '<span>' + escapar(d.nombre.slice(0, 3)) + '</span><small>' + escapar(d.fecha || '') + '</small></button>').join('') +
         '</div><div class="pie-descanso">' + pie + '</div>';
+    caja.querySelector('.cerrar-descanso').onclick = () => {
+        cerrarDescanso(info, true);
+        if (alCerrar) alCerrar(); else caja.remove();
+    };
     caja.querySelectorAll('.dia-descanso').forEach((b) => {
         b.onclick = async () => {
             const dia = Number(b.dataset.dia);
@@ -3420,6 +3452,7 @@ window.Personal = {
     escapar: escapar, abrirVisor: abrirVisor, abrirConversacion: abrirConversacion, aDataUrl: aDataUrl, comprimir: comprimir,
     abrirCampana: abrirCampana, abrirTiposSolicitud: abrirTiposSolicitud, globoChat: globoChat, guardarFicha: guardarFicha, ficha: ficha,
     tarjetaTarea: tarjetaTarea, revisarTareas: revisarTareas, tarjetaDescanso: tarjetaDescanso,
+    descansoCerrado: descansoCerrado, cerrarDescanso: cerrarDescanso,
     tarjetaActividad: tarjetaActividad, mosaicosInicio: mosaicosInicio, actividades: () => campana.actividades,
     tareas: () => campana.tareas, CLAVE_TOKEN: CLAVE_TOKEN,
 };
