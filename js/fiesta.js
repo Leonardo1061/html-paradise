@@ -9,7 +9,8 @@
  *   · Si lo cierra con la ✕, no vuelve a salir mientras navega; sale otra vez la
  *     próxima vez que entre (sessionStorage), hasta que responda.
  *   · En su Inicio (panel.html) queda una tarjeta con su respuesta que abre el aviso
- *     de nuevo (para ver la ubicación o cambiar la respuesta).
+ *     de nuevo (para ver la ubicación o cambiar la respuesta). Si ya respondió lleva una ✕:
+ *     al cerrarla sale del Inicio y queda en la campana 🔔 (2026-12-26).
  */
 window.FiestaFinAno = (function () {
 'use strict';
@@ -102,6 +103,10 @@ textarea.fi-in { height: 120px; padding: 12px 14px; resize: none; line-height: 1
 .fi-ini { display: flex; gap: 12px; align-items: center; width: 100%; box-sizing: border-box; text-align: left; margin: 0 0 14px;
   padding: 12px 14px; border-radius: 18px; border: 1px solid #E2C3A6; background: #F3E2D2; color: #2B211E; cursor: pointer;
   font: 600 14px Manrope, system-ui, sans-serif; }
+.fi-fila { position: relative; }
+.fi-fila.con-x .fi-ini { padding-right: 46px; }
+.fi-cierra { position: absolute; top: 0; bottom: 14px; right: 0; width: 44px; border: 0; background: transparent; color: #6B3A1E; cursor: pointer;
+  display: grid; place-items: center; }
 .fi-ini img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
 .fi-ini b { display: block; color: #2A1D16; font-size: 14.5px; }
 .fi-ini .fi-chip { margin-left: auto; white-space: nowrap; font-size: 12px; font-weight: 800; border-radius: 999px; padding: 5px 10px; }
@@ -314,20 +319,28 @@ function vistaListo() {
 // =====================================================================
 function pintarInicio() {
     const ancla = document.getElementById('aviso-clave');
-    if (!ancla || !datos) return;                      // solo en el Inicio (panel.html)
+    if (!datos) return;
     const cfg = datos.config || {};
     const r = datos.respuesta || {};
-    let caja = document.getElementById('fi-inicio');
-    if (!cfg.activo && !r.estado) { if (caja) caja.remove(); return; }
+    const B = window.PARADISE_BARRA;
+    const cerrada = !!r.estado && B.tarjetaCerrada('fiesta_2026');
+    B.ponerEnCampana('fiesta_2026', cerrada ? { titulo: '🌺 Fiesta de Fin de Año 2026',
+        texto: 'Martes 29 de diciembre · ' + textoRespuesta(r), boton: 'Ver invitación', abrir: abrir } : null);
+    if (!ancla) return;                                // la tarjeta, solo en el Inicio (panel.html)
+    let fila = document.getElementById('fi-inicio');
+    if (cerrada || (!cfg.activo && !r.estado)) { if (fila) fila.remove(); return; }
     estilos();
-    if (!caja) {
-        caja = document.createElement('button');
-        caja.type = 'button';
-        caja.id = 'fi-inicio';
-        caja.className = 'fi-ini';
-        caja.onclick = abrir;
-        ancla.parentNode.insertBefore(caja, ancla);
+    if (!fila) {
+        fila = document.createElement('div');
+        fila.id = 'fi-inicio';
+        ancla.parentNode.insertBefore(fila, ancla);
     }
+    fila.className = 'fi-fila' + (r.estado ? ' con-x' : '');
+    fila.innerHTML = '<button type="button" class="fi-ini"></button>' +
+        (r.estado ? '<button type="button" class="fi-cierra" aria-label="Quitar del Inicio">' + ICONO_X + '</button>' : '');
+    const caja = fila.firstChild;
+    caja.onclick = abrir;
+    if (r.estado) fila.lastChild.onclick = () => { B.cerrarTarjeta('fiesta_2026'); pintarInicio(); };
     const chip = r.estado === 'confirma' ? '<span class="fi-chip" style="background:#E3F1E6;color:#1F5A2E">✓ Confirmaste</span>'
         : r.estado === 'cancela' ? '<span class="fi-chip" style="background:#FBE4DF;color:#9A2F1F">No asistes</span>'
         : '<span class="fi-chip" style="background:#2A1D16;color:#F6F1EA">Responder</span>';

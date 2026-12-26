@@ -1,12 +1,14 @@
 /*
  * 🏆 VOTACIÓN «MEJOR MONITOR DEL AÑO 2026» (2026-12-26, api votacion_monitor.py)
  * ============================================================================
- * Lo carga js/barra_modelo.js; solo trabaja en el Inicio (panel.html).
+ * Lo carga js/barra_modelo.js. El banner sale en el Inicio (panel.html).
  *
  *   · Mientras el CEO la tenga abierta, a las partícipes de Paradise y Satélites les sale
  *     el banner. Abre la votación en pantalla completa: aviso de anonimato → los 5
  *     monitores, uno por uno → voto directo y mensaje → gracias.
  *   · «Nunca he trabajado con este monitor» esconde sus estrellas y pasa al siguiente.
+ *   · Cuando ya votó, su tarjeta lleva una ✕: al cerrarla sale del Inicio y queda en la
+ *     campana 🔔 de todas las páginas (2026-12-26).
  *   · Qué preguntas salen (el ítem de habitaciones es solo de Studio) lo decide la API.
  *   · Lo que va marcando se guarda en esta pestaña (sessionStorage) por si se recarga la
  *     página, y se borra al enviar. Un solo envío: no se puede cambiar.
@@ -21,6 +23,9 @@ const ESTRELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2
 const CANDADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>';
 const CHULO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const EQUIS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+const B = window.PARADISE_BARRA;
+const ID = 'votacion_2026';
 
 let datos = null;
 let capa = null;
@@ -113,8 +118,11 @@ function estilos() {
 .vm-ban:focus-visible, .vm-capa button:focus-visible { outline: 3px solid #F3D98B; outline-offset: 2px; }
 .vm-ya { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 13px 16px; border-radius: 18px; background: #0D0B07; color: #F4F1E8;
   border: 1px solid #B58A28; font: 500 14px/1.4 Manrope, system-ui, sans-serif; }
+.vm-ya > span { flex: 1; }
+.vm-ya button { flex: none; width: 44px; height: 44px; margin: -8px -10px -8px 0; border: 0; background: transparent; color: #F4F1E8; cursor: pointer;
+  display: grid; place-items: center; }
 .vm-ya b { display: block; color: #F3D98B; }
-.vm-ya svg { flex: none; width: 24px; height: 24px; color: #D9B44A; }
+.vm-ya > svg { flex: none; width: 24px; height: 24px; color: #D9B44A; }
 .vm-capa { position: fixed; inset: 0; z-index: 9060; background: #0B0A08; color: #F4F1E8; overflow-y: auto; -webkit-overflow-scrolling: touch;
   font: 500 15px/1.5 Manrope, system-ui, sans-serif; }
 .vm-capa * { box-sizing: border-box; }
@@ -361,13 +369,19 @@ function pintarInicio() {
     const ancla = document.getElementById('aviso-clave');
     const viejo = document.getElementById('vm-inicio');
     if (viejo) viejo.remove();
-    if (!ancla || !datos || !datos.mostrar) return;
+    if (!datos) return;
+    const cerrada = !!(datos.mostrar && datos.ya_voto) && B.tarjetaCerrada(ID);
+    B.ponerEnCampana(ID, cerrada ? { titulo: '🏆 Mejor Monitor del Año 2026',
+        texto: 'Ya enviaste tu voto. ¡Gracias por participar!' } : null);
+    if (!ancla || !datos.mostrar || cerrada) return;
     estilos();
     const caja = document.createElement(datos.ya_voto ? 'div' : 'button');
     caja.id = 'vm-inicio';
     if (datos.ya_voto) {
         caja.className = 'vm-ya';
-        caja.innerHTML = CHULO + '<span><b>Mejor Monitor del Año 2026</b>Ya enviaste tu voto. ¡Gracias por participar!</span>';
+        caja.innerHTML = CHULO + '<span><b>Mejor Monitor del Año 2026</b>Ya enviaste tu voto. ¡Gracias por participar!</span>' +
+            '<button type="button" aria-label="Quitar del Inicio">' + EQUIS + '</button>';
+        caja.querySelector('button').onclick = () => { B.cerrarTarjeta(ID); pintarInicio(); };
     } else {
         caja.type = 'button';
         caja.className = 'vm-ban';
@@ -378,7 +392,8 @@ function pintarInicio() {
 }
 
 async function revisar() {
-    if (!token() || !document.getElementById('aviso-clave')) return;
+    // Fuera del Inicio solo hace falta si la cerró: para tenerla en la campana.
+    if (!token() || !(document.getElementById('aviso-clave') || B.tarjetaCerrada(ID))) return;
     try { datos = await pedir('/mia'); } catch (e) { return; }
     if (datos.mostrar && !datos.ya_voto) leerBorrador();
     pintarInicio();

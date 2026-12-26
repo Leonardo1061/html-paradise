@@ -1311,6 +1311,40 @@ async function abrirArchivo(id, indice, adjunto, b) {
     b.disabled = false;
 }
 
+// -----------------------------------------------------------------------
+// TARJETAS DEL INICIO QUE ELLA CERRÓ CON LA ✕ (2026-12-26, Leonardo)
+// -----------------------------------------------------------------------
+// La fiesta (js/fiesta.js) y la votación (js/votacion.js), cuando ya respondió: salen del
+// Inicio y quedan aquí, en la campana, sin sumar al globo. Se recuerda en este teléfono por
+// modelo, aunque cierre sesión.
+const TARJETAS_CAMPANA = {};         // id -> {titulo, texto, boton, abrir}
+function claveCerrada(id) { return 'pdz_cerrada|' + id + '|' + (localStorage.getItem('modelo_actual') || ''); }
+function tarjetaCerrada(id) {
+    try { return localStorage.getItem(claveCerrada(id)) === '1'; } catch (e) { return false; }
+}
+function cerrarTarjeta(id) {
+    try { localStorage.setItem(claveCerrada(id), '1'); } catch (e) { /* sin espacio: vuelve al recargar */ }
+    avisar('La encuentras en la campana 🔔', 'bueno');
+}
+/* `tarjeta` null la quita de la campana. */
+function ponerEnCampana(id, tarjeta) {
+    if (tarjeta) TARJETAS_CAMPANA[id] = tarjeta; else delete TARJETAS_CAMPANA[id];
+    if (estado.hoja && estado.hoja.tipo === 'campana') estado.hoja.pintar();
+}
+function tarjetaGuardada(t) {
+    const caja = document.createElement('div');
+    caja.className = 'bm-ticket respondido';
+    caja.innerHTML = '<div class="cabeza"><div class="asunto">' + escapar(t.titulo) + '</div></div>' +
+        '<div class="meta">' + escapar(t.texto) + '</div>';
+    if (t.abrir) {
+        const b = boton(t.boton);
+        b.style.marginTop = '10px';
+        b.onclick = () => { cerrarHoja(); t.abrir(); };
+        caja.appendChild(b);
+    }
+    return caja;
+}
+
 function abrirCampana() {
     const hoja = abrirHoja('campana', '🔔 Avisos');
     hoja.pintar = () => {
@@ -1321,9 +1355,12 @@ function abrirCampana() {
         const tareas = estado.tareas.length ? '<b style="display:block;font-size:15px;margin-bottom:10px">📌 Tus tareas</b>' +
             '<div class="t-tareas"></div><div style="height:10px"></div>' : '';
         hoja.cuerpo.innerHTML = tareas + tarjetaMenu() + (extra ? '<div class="bm-extra">' + extra + '</div>' : '') + agenda +
+            '<div class="t-guardadas"></div>' +
             '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
             '<b style="flex:1;font-size:15px">🎫 Tus tickets al CEO</b>' +
             '<button class="bm-secundario t-nuevo">＋ Nuevo</button></div><div class="t-lista"></div>';
+        const guardadas = hoja.cuerpo.querySelector('.t-guardadas');
+        Object.keys(TARJETAS_CAMPANA).forEach((id) => guardadas.appendChild(tarjetaGuardada(TARJETAS_CAMPANA[id])));
         const zonaTareas = hoja.cuerpo.querySelector('.t-tareas');
         if (zonaTareas) estado.tareas.forEach((t) => zonaTareas.appendChild(tarjetaTarea(t)));
         hoja.cuerpo.querySelector('.t-nuevo').onclick = abrirNuevo;
@@ -2643,7 +2680,7 @@ function cargarFiesta() {
     if (window.FiestaFinAno || document.getElementById('fi-script')) return;
     const s = document.createElement('script');
     s.id = 'fi-script';
-    s.src = 'js/fiesta.js?v=2';
+    s.src = 'js/fiesta.js?v=3';
     document.head.appendChild(s);
 }
 
@@ -2653,7 +2690,7 @@ function cargarVotacion() {
     if (window.VotacionMonitor || document.getElementById('vm-script')) return;
     const s = document.createElement('script');
     s.id = 'vm-script';
-    s.src = 'js/votacion.js?v=1';
+    s.src = 'js/votacion.js?v=2';
     document.head.appendChild(s);
 }
 
@@ -2779,6 +2816,8 @@ return {
     /* La página pone algo arriba de la lista de tickets (panel: la lista de espera). */
     ponerExtra: (funcion) => { estado.extra = funcion; },
     cuenta: cuenta,
+    /* Tarjetas del Inicio cerradas con la ✕, que siguen en la campana. */
+    tarjetaCerrada: tarjetaCerrada, cerrarTarjeta: cerrarTarjeta, ponerEnCampana: ponerEnCampana,
     /* Las capacitaciones y reuniones que vienen, y cómo se pintan (INICIO). */
     actividades: () => estado.actividades, tarjetaActividad: tarjetaActividad,
 };
