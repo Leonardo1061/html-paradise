@@ -160,6 +160,31 @@ function pintarSaludo() {
     $('fecha-hoy').textContent = hoy;
 }
 
+/* La foto de perfil guardada en el teléfono es de 150 px (la de los avatares) y
+   estirada en la portada se ve borrosa. La original está en Drive: la API da su
+   URL (pdz_foto_hd, js/barra_modelo.js). Se pinta la pequeña y, cuando la grande
+   ya bajó, se cambia; si falla, queda la pequeña (2026-12-26, Leonardo). */
+let fotoHdLista = '';       // URL ya descargada
+let fotoHdPedida = '';      // URL que se está descargando (o que falló)
+
+function fotoPerfilHd() {
+    let ruta = '';
+    try { ruta = localStorage.getItem('pdz_foto_hd') || ''; } catch (e) { ruta = ''; }
+    return ruta ? API + ruta : '';
+}
+
+function perfilParaPortada(pequena) {
+    const hd = fotoPerfilHd();
+    if (hd && hd === fotoHdLista) return hd;
+    if (hd && hd !== fotoHdPedida) {
+        fotoHdPedida = hd;
+        const previa = new Image();
+        previa.onload = () => { fotoHdLista = hd; pintarPortada(); };
+        previa.src = hd;
+    }
+    return 'data:image/png;base64,' + pequena;
+}
+
 /* Su portada; si no eligió, su foto de perfil; si no hay, solo el degradado. */
 function pintarPortada() {
     const p = leerPortada();
@@ -167,18 +192,43 @@ function pintarPortada() {
     if (!src) {
         let perfil = '';
         try { perfil = localStorage.getItem('pdz_foto_perfil') || ''; } catch (e) { perfil = ''; }
-        if (perfil && !p.sin_foto) src = 'data:image/png;base64,' + perfil;
+        if (perfil && !p.sin_foto) src = perfilParaPortada(perfil);
     }
     const img = $('portada-foto');
     img.classList.toggle('oculto', !src);
     $('portada').classList.toggle('con-foto', !!src);
     if (src) {
-        img.src = src;
+        if (img.getAttribute('src') !== src) img.src = src;
         img.style.objectPosition = 'center ' + (p.y == null ? 30 : p.y) + '%';
     }
 }
 
-/* La foto a JPEG de 1080 px de ancho como mucho, para que quepa en el teléfono. */
+/* [CONTRATO] con la API (personalizacion.py): JPEG de 1600 px de ancho como
+   mucho y menos de 900 KB en base64, para que quepa en la cuenta y el teléfono.
+   Primero baja la calidad y solo después el tamaño. */
+const ANCHO_PORTADA = 1600;
+const LARGO_MAX_PORTADA = 900 * 1024;
+
+function comprimirPortada(imagen) {
+    let ancho = Math.min(ANCHO_PORTADA, imagen.naturalWidth);
+    let calidad = 0.85;
+    for (;;) {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = ancho;
+        lienzo.height = Math.max(1, Math.round(imagen.naturalHeight * ancho / imagen.naturalWidth));
+        const pincel = lienzo.getContext('2d');
+        pincel.imageSmoothingQuality = 'high';
+        pincel.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+        for (; calidad >= 0.7; calidad -= 0.05) {
+            const url = lienzo.toDataURL('image/jpeg', calidad);
+            if (url.length <= LARGO_MAX_PORTADA) return url;
+        }
+        if (ancho <= 300) return lienzo.toDataURL('image/jpeg', 0.7);
+        ancho = Math.round(ancho * 0.85);
+        calidad = 0.75;
+    }
+}
+
 function aPortada(archivo) {
     return new Promise((resolver, fallar) => {
         const lector = new FileReader();
@@ -187,12 +237,8 @@ function aPortada(archivo) {
             const imagen = new Image();
             imagen.onerror = () => fallar(new Error('Ese archivo no parece una foto.'));
             imagen.onload = () => {
-                const escala = Math.min(1, 1080 / imagen.naturalWidth);
-                const lienzo = document.createElement('canvas');
-                lienzo.width = Math.round(imagen.naturalWidth * escala);
-                lienzo.height = Math.round(imagen.naturalHeight * escala);
-                lienzo.getContext('2d').drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
-                resolver(lienzo.toDataURL('image/jpeg', 0.78));
+                try { resolver(comprimirPortada(imagen)); }
+                catch (e) { fallar(new Error('No se pudo preparar la foto. Prueba con otra.')); }
             };
             imagen.src = lector.result;
         };
@@ -225,7 +271,7 @@ async function subirPersonalizacion(temaAntes, temaNuevo, portadaAntes, portadaN
             .then((r) => {
                 if (r && r.portada) {
                     const guardada = Object.assign({}, p, { v: r.portada.v });
-                    try { localStorage.setItem(CLAVE_PORTADA, JSON.stringify(guardada)); } catch (e) { /* nada */ }
+                    try { window.PARADISE.guardarPortada(guardada); } catch (e) { /* nada */ }
                 }
             }));
     }
@@ -253,7 +299,7 @@ function abrirPersonalizar(pestana) {
     const cuerpo = capa.querySelector('.cuerpo');
 
     function cerrar() {
-        if (!guardado) { T.aplicar(inicial); localStorage.setItem(CLAVE_PORTADA, JSON.stringify(portadaInicial)); pintarPortada(); }
+        if (!guardado) { T.aplicar(inicial); try { window.PARADISE.guardarPortada(portadaInicial); } catch (e) { /* vuelve de la API */ } pintarPortada(); }
         capa.remove();
         document.removeEventListener('keydown', tecla);
     }
@@ -264,7 +310,7 @@ function abrirPersonalizar(pestana) {
     capa.querySelector('.guardar').onclick = () => {
         guardado = true;
         T.guardar(borrador);
-        try { localStorage.setItem(CLAVE_PORTADA, JSON.stringify(portada)); }
+        try { window.PARADISE.guardarPortada(portada); }
         catch (e) { avisar('La foto es muy pesada para este teléfono. Prueba con otra.', 'malo'); guardado = false; return; }
         capa.remove();
         document.removeEventListener('keydown', tecla);
@@ -282,7 +328,7 @@ function abrirPersonalizar(pestana) {
 
     function vistaPrevia() {
         T.aplicar(borrador);
-        try { localStorage.setItem(CLAVE_PORTADA, JSON.stringify(portada)); } catch (e) { /* se ve igual */ }
+        try { window.PARADISE.guardarPortada(portada); } catch (e) { /* se ve igual */ }
         pintarPortada(); pintarPlan(true); pintarEstadisticas(true);
     }
 
@@ -338,9 +384,12 @@ function abrirPersonalizar(pestana) {
         const p = portada;
         let perfil = '';
         try { perfil = localStorage.getItem('pdz_foto_perfil') || ''; } catch (e) { perfil = ''; }
-        const src = p.img || (perfil && !p.sin_foto ? 'data:image/png;base64,' + perfil : '');
+        const usaPerfil = !p.img && !!perfil && !p.sin_foto;
+        const src = p.img || (usaPerfil ? perfilParaPortada(perfil) : '');
         cuerpo.innerHTML = '<div class="previa">' + (src ? '<img alt="Vista previa de la portada">' : '<span>Sin foto: se ve solo el degradado</span>') + '</div>' +
             (src ? '<label class="encuadre">Encuadre<input type="range" min="0" max="100" value="' + (p.y == null ? 30 : p.y) + '"></label>' : '') +
+            (usaPerfil && !fotoPerfilHd() ? '<div class="ayuda">Tu foto de perfil está guardada en pequeño y aquí se ve borrosa. ' +
+                'Elige una de tu galería o vuelve a subirla en Mis datos.</div>' : '') +
             '<div class="origenes">' +
             '<button data-o="galeria">' + ICO(IC_GALERIA) + 'Galería</button>' +
             '<button data-o="camara">' + ICO(IC_CAMARA) + 'Tomar foto</button>' +

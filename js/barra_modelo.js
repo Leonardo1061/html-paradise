@@ -2469,7 +2469,12 @@ function ponerFoto(foto) {
         else localStorage.removeItem('pdz_foto_perfil');
     } catch (e) { /* teléfono sin espacio: se queda la inicial */ }
     document.querySelectorAll('.bm-avatar').forEach(pintarFoto);
-    if (antes !== (foto || '')) document.dispatchEvent(new CustomEvent('paradise:foto'));
+    if (antes !== (foto || '')) {
+        // La grande era de la foto anterior: se pide la nueva (portada del Inicio).
+        try { localStorage.removeItem('pdz_foto_hd'); } catch (e) { /* nada */ }
+        document.dispatchEvent(new CustomEvent('paradise:foto'));
+        if (EN_INICIO) sincronizarPersonalizacion();
+    }
 }
 
 async function cargarFoto() {
@@ -2792,6 +2797,15 @@ async function sincronizarPersonalizacion() {
     try { localStorage.setItem(CLAVE_SYNC_PERS, String(Date.now())); } catch (e) { /* nada */ }
     const T = window.PdzTema;
 
+    // Su foto de perfil en grande: la portada del Inicio si no eligió otra.
+    // Es una URL firmada que cambia cada día; '' si solo existe la pequeña.
+    try {
+        if ((localStorage.getItem('pdz_foto_hd') || '') !== (servidor.foto_hd || '')) {
+            localStorage.setItem('pdz_foto_hd', servidor.foto_hd || '');
+            document.dispatchEvent(new CustomEvent('paradise:personalizacion', { detail: 'foto_hd' }));
+        }
+    } catch (e) { /* sin espacio: se ve la pequeña */ }
+
     // Colores
     let temaLocal = null;
     try { temaLocal = localStorage.getItem('pdz_tema'); } catch (e) { temaLocal = null; }
@@ -2815,7 +2829,7 @@ async function sincronizarPersonalizacion() {
             try {
                 const r = await pedir('/api/personalizacion/portada');
                 if (r.portada) {
-                    localStorage.setItem('pdz_portada', JSON.stringify(r.portada));
+                    window.PARADISE.guardarPortada(r.portada);
                     document.dispatchEvent(new CustomEvent('paradise:personalizacion', { detail: 'portada' }));
                 }
             } catch (e) { /* sin red o sin espacio: la próxima vez */ }
@@ -2826,7 +2840,7 @@ async function sincronizarPersonalizacion() {
         try {
             const r = await pedir('/api/personalizacion/portada', 'POST',
                 { img: local.img || '', y: local.y == null ? 30 : local.y, sin_foto: !!local.sin_foto });
-            if (r.portada) localStorage.setItem('pdz_portada', JSON.stringify(r.portada));
+            if (r.portada) window.PARADISE.guardarPortada(r.portada);
         } catch (e) { /* la próxima vez */ }
     }
 }

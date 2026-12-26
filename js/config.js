@@ -141,7 +141,7 @@
      * ENTRAR se devuelven las suyas, si este teléfono ya las tenía. Así cada
      * una ve su foto, su portada y su tema, y nadie ve los de otra. La portada
      * y el tema además viven en la API (personalizacion.py): esto es la copia. */
-    var CLAVES_MODELO = ['pdz_foto_perfil', 'pdz_foto_dia', 'pdz_portada', 'pdz_tema',
+    var CLAVES_MODELO = ['pdz_foto_perfil', 'pdz_foto_dia', 'pdz_foto_hd', 'pdz_portada', 'pdz_tema',
         'pdz_stats_usd_2', 'pdz_nohe_activo', 'pdz_aviso_clave_cerrado', 'chat_visto_hasta',
         'avisos_vistos', 'nohe_aviso_visto', 'pdz_pers_sync', 'pdz_bot_nohe_borrador'];
     var CLAVE_DUENA = 'pdz_duena';
@@ -156,6 +156,29 @@
         } catch (e) { return ''; }
     }
 
+    /* true si esa portada (texto JSON) ya está guardada en la API: trae `v`. */
+    function enLaCuenta(texto) {
+        try { return Number((JSON.parse(texto || 'null') || {}).v || 0) > 0; } catch (e) { return false; }
+    }
+
+    /* Guarda la portada en este teléfono. Si no cabe, suelta las portadas que
+       otras modelos dejaron apartadas aquí (están en su cuenta) y reintenta.
+       Lanza el error si ni así cabe. */
+    window.PARADISE.guardarPortada = function (portada) {
+        var texto = JSON.stringify(portada || {});
+        try { localStorage.setItem('pdz_portada', texto); return; } catch (e) { /* sin espacio */ }
+        Object.keys(localStorage).forEach(function (k) {
+            if (k.indexOf('pdz_perfil_') !== 0) return;
+            try {
+                var copia = JSON.parse(localStorage.getItem(k) || '{}');
+                if (!enLaCuenta(copia.pdz_portada)) return;
+                delete copia.pdz_portada;
+                localStorage.setItem(k, JSON.stringify(copia));
+            } catch (e) { /* esa se queda como está */ }
+        });
+        localStorage.setItem('pdz_portada', texto);
+    };
+
     function apartar(duena) {
         var copia = {};
         CLAVES_MODELO.forEach(function (k) {
@@ -163,6 +186,9 @@
         });
         CLAVES_MODELO.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
         try { localStorage.removeItem(CLAVE_DUENA); } catch (e) { /* nada */ }
+        // La portada en alta resolución pesa: si ya está en su cuenta no se aparta,
+        // vuelve sola de la API al entrar (2026-12-26).
+        if (enLaCuenta(copia.pdz_portada)) delete copia.pdz_portada;
         if (!duena || !Object.keys(copia).length) return;
         var clave = 'pdz_perfil_' + duena;
         try { localStorage.setItem(clave, JSON.stringify(copia)); return; } catch (e) { /* sin espacio */ }
