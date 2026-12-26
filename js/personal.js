@@ -1038,7 +1038,8 @@ function tarjetaTarea(t, recibida, alCambiar) {
                 (t.tomada_por ? ' · la tomó ' + escapar(t.tomada_por) : ' · sin tomar') :
             'Para ' + escapar(t.asignada_a || '¿?')) +
         (t.creada ? ' · ' + escapar(t.creada) : '') + '</div>' +
-        (t.relacionada_nombre ? '<div class="meta tarea-modelo">📌 Sobre ' + escapar(t.relacionada_nombre) + '</div>' : '') +
+        (t.relacionada_nombre ? '<div class="meta tarea-modelo">📌 ' +
+            (t.de_modelo ? 'La recibe la modelo en su web' : 'Sobre ' + escapar(t.relacionada_nombre)) + '</div>' : '') +
         (t.descripcion ? '<div class="desc">' + escapar(t.descripcion) + '</div>' : '') +
         (t.reasignada_a ? '<div class="meta">🔁 Reasignada a ' +
             escapar(t.reasignada_a === 'todo_el_personal' ? 'todo el personal' : t.reasignada_a) + '</div>' : '') +
@@ -1165,7 +1166,7 @@ function tarjetaTarea(t, recibida, alCambiar) {
     }
     // 🔁 Una «no realizada» no la hace nadie: quien la asignó la manda otra vez,
     // ya llena, a la misma persona o a otra y con plazo nuevo (2026-11-29).
-    if (!recibida && !t.ticket && t.estado === 'no realizada' && campana.abierta) {
+    if (!recibida && !t.ticket && !t.de_modelo && t.estado === 'no realizada' && campana.abierta) {
         boton(t.reasignada_a ? '🔁 Reasignar otra vez' : '🔁 Reasignar', async () => {
             campana.abierta.reasignar = t;
             campana.abierta.pestana = 'nueva';

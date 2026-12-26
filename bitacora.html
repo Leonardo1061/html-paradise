@@ -14,6 +14,7 @@
   la web del personal, misma colección Bitacora_Modelos) y marca «Compartir
   con la modelo». Es de lectura. La pinta js/bitacora.js con `/api/bitacora`;
   la evidencia se abre con `/api/bitacora/{id}/adjunto/{n}`.
+  También las tareas que le asignaron a ELLA (2026-12-25), que sí se responden.
   Las estadísticas y los minutos programados ya no salen aquí.
 -->
 
@@ -139,6 +140,18 @@ button { font-family: inherit; cursor: pointer; }
 }
 .bt-nota h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 700; color: var(--oro-claro, var(--t-acento-texto, #f3d98b)); letter-spacing: -.1px; }
 .bt-nota .texto { font-size: 14.5px; line-height: 1.6; color: var(--t-texto, #e9e5d8); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 📌 Tarea asignada a ella */
+.bt-tarea { border-color: rgba(var(--t-acento-rgb, 217, 180, 74), .55); }
+.bt-estado { flex: none; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    color: var(--texto); border: 1px solid rgba(var(--t-acento-rgb, 217, 180, 74), .55); }
+.bt-estado.si { color: var(--sobre-oro, var(--t-sobre-acento, #1a1404)); background: var(--degradado); border-color: transparent; }
+.bt-estado.no { border-color: var(--rojo); }
+.bt-plazo { margin-top: 10px; font-size: 13px; font-weight: 600; }
+.bt-ultima { margin-top: 10px; padding: 9px 11px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere;
+    background: rgba(var(--t-acento-rgb, 217, 180, 74), .08); }
+.bt-abrir { width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: 12px; font-size: 14px; font-weight: 700;
+    color: var(--sobre-oro, var(--t-sobre-acento, #1a1404)); background: var(--degradado); }
 
 /* Galería de miniaturas */
 .bt-galeria { display: grid; gap: 6px; margin-top: 12px; grid-template-columns: repeat(3, 1fr); }

@@ -5,6 +5,8 @@
  * Los registros que el personal escribió (Admin o web del personal) y marcó
  * «Compartir con la modelo» (`/api/bitacora`). Solo lectura. La evidencia la
  * sirve la API desde Drive (`/api/bitacora/{id}/adjunto/{n}`).
+ * Las TAREAS asignadas a ella (2026-12-25) salen también: se abren, responden y
+ * marcan hechas con la hoja de js/barra_modelo.js (abrirTarea).
  * Antes era la parte de abajo de Seguimiento; las estadísticas se quitaron.
  */
 
@@ -174,7 +176,32 @@ function cargarMini(boton) {
 }
 
 /* --- pintar ------------------------------------------------------------- */
+/* 📌 Una tarea asignada a ella. Las que son SOBRE ella no llegan: la api no las manda. */
+function pintarTarea(r, i) {
+    const t = r.tarea;
+    const abierta = t && ['pendiente', 'en curso', 'hecha'].indexOf(t.estado) >= 0;
+    const respuestas = t ? (t.respuestas || []) : [];
+    const ultima = respuestas[respuestas.length - 1];
+    const cerrada = t && (t.estado === 'hecha' || t.estado === 'cerrada') ? ' si' : t && t.estado === 'no realizada' ? ' no' : '';
+    return '<article class="bt-nota bt-tarea" style="animation-delay:' + Math.min(i * 60, 400) + 'ms">' +
+        '<div class="bt-autor">' +
+            '<div class="bt-avatar" aria-hidden="true">📌</div>' +
+            '<div class="quien"><b>Tarea para ti</b><span>De ' + escapar(r.por || 'tu manager') + '</span></div>' +
+            (t ? '<div class="bt-estado' + cerrada + '">' + escapar(t.estado) + '</div>' : '') +
+        '</div>' +
+        '<h3>' + escapar((t && t.titulo) || r.titulo) + '</h3>' +
+        (t && t.detalle ? '<div class="texto">' + escapar(t.detalle) + '</div>' : '') +
+        (t && t.fecha_limite ? '<div class="bt-plazo">⏳ Entrega hasta el ' + escapar(t.fecha_limite) + '</div>' : '') +
+        (ultima ? '<div class="bt-ultima"><b>' + escapar(ultima.de) + '</b> ' +
+            escapar(ultima.texto || '📎 ' + ((ultima.adjunto || {}).nombre || 'Archivo')) + '</div>' : '') +
+        (r.tarea_id ? '<button type="button" class="bt-abrir" data-tarea="' + escapar(r.tarea_id) + '">' +
+            (abierta && t.estado !== 'hecha' ? 'Responder o marcar hecha' : 'Ver la tarea') +
+            (respuestas.length ? ' · 💬 ' + respuestas.length : '') + '</button>' : '') +
+    '</article>';
+}
+
 function pintarNota(r, i) {
+    if (r.tarea_id) return pintarTarea(r, i);
     const adjuntos = r.adjuntos || [];
     const fotos = adjuntos.filter((a) => a.tipo === 'imagen');
     const otros = adjuntos.filter((a) => a.tipo !== 'imagen');
@@ -231,12 +258,14 @@ async function cargarBitacora() {
         const ultima = hace(registros[0].fecha);
         caja.innerHTML =
             '<div class="bt-resumen"><div class="num">' + registros.length + '</div>' +
-            '<div class="txt"><b>' + (registros.length === 1 ? 'Nota de tu manager' : 'Notas de tu manager') + '</b>' +
+            '<div class="txt"><b>' + (registros.some((r) => r.tarea_id) ? 'Notas y tareas de tu manager'
+                : registros.length === 1 ? 'Nota de tu manager' : 'Notas de tu manager') + '</b>' +
             '<span>' + (ultima ? 'La más reciente: ' + escapar(ultima.toLowerCase()) : '') + '</span></div></div>' +
             '<div class="bt-linea">' + grupos.map((g) =>
                 '<div class="bt-dia">' + escapar(etiquetaDia(g.fecha)) + '</div>' +
                 g.notas.map((r) => pintarNota(r, i++)).join('')).join('') + '</div>';
 
+        caja.querySelectorAll('.bt-abrir').forEach((b) => { b.onclick = () => PARADISE_BARRA.abrirTarea(b.dataset.tarea); });
         const porId = new Map(registros.map((r) => [String(r.id), r]));
         caja.querySelectorAll('.bt-mini').forEach((b) => {
             if (observador) observador.observe(b); else cargarMini(b);
@@ -326,6 +355,8 @@ async function abrirEvidencia(id, n, boton) {
     boton.disabled = false;
 }
 
+// Respondió o marcó hecha una tarea: la tarjeta se pone al día.
+document.addEventListener('paradise:tarea', cargarBitacora);
 cargar();
 
 })();

@@ -185,7 +185,7 @@ function textoRegistro(r) {
         .concat((t.respuestas || []).map((x) => x.de + ' ' + x.texto)) : []).join(' ');
 }
 
-/* 📌 Una tarea asignada sobre esta modelo: qué era, quién respondió por ella y qué reportó. */
+/* 📌 Una tarea sobre esta modelo, o asignada a ella: qué era, quién respondió por ella y qué reportó. */
 function tarjetaTarea(r) {
     const t = r.tarea;
     const tarjeta = document.createElement('article');
@@ -196,7 +196,8 @@ function tarjetaTarea(r) {
     tarjeta.innerHTML = '<div class="bit-meta"><b>' + esc(fechaLegible(r.fecha)) + '</b>' +
         '<span class="bit-chip en-tarea">📌 Tarea</span>' +
         (t ? '<span class="bit-chip ' + (estados[t.estado] || '') + '">' + esc(t.estado) + '</span>' : '') +
-        '<span class="bit-chip">🔒 Solo administrativo</span></div>' +
+        (r.la_ve ? '<span class="bit-chip si">👁 Asignada a ella: la ve</span>'
+            : '<span class="bit-chip">🔒 Solo administrativo</span>') + '</div>' +
         '<h3>' + esc((t && t.titulo) || r.titulo) + '</h3>' +
         (t ? (t.detalle ? '<p>' + esc(t.detalle) + '</p>' : '') : '<p>' + esc(r.texto) + '</p>' +
             '<p class="bit-nota">No se pudo leer el estado de la tarea. Vuelve a abrir la bitácora.</p>') +

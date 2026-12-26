@@ -131,6 +131,7 @@ const estado = {
     burbuja: null,                   // la 💬 flotante (no en chat.html)
     nohe: null,                      // la pestaña «Nohe-IA» dentro del chat
     chatSinLeer: 0,
+    tareas: [],                      // 📌 las que le asignaron a ella, abiertas (2026-12-25)
     menu: null,                      // 🍽 menú del día {hay, subido, vence, pedido, ganado} (2026-12-23)
 };
 
@@ -973,7 +974,8 @@ async function salir() {
 // El globo rojo sale SOLO cuando el CEO ya respondió y ella no lo ha visto.
 // Los pendientes se ven al abrir la campana, sin número encima.
 function actividadSuena(a) { return a.nuevo || a.pronto; }
-function cuenta() { return estado.nuevas + estado.actividades.filter(actividadSuena).length + (menuSuena() ? 1 : 0); }
+function cuenta() { return estado.nuevas + estado.actividades.filter(actividadSuena).length +
+    estado.tareas.filter((t) => t.nuevo).length + (menuSuena() ? 1 : 0); }
 
 // =======================================================================
 // 🍽 MENÚ DEL DÍA EN LA CAMPANA (Leonardo, 2026-12-23): a la que se ganó el almuerzo, el
@@ -1027,6 +1029,126 @@ function abrirMenuDesdeCampana() {
     else window.location.href = 'panel.html?menu=1';
 }
 
+// =======================================================================
+// 📌 TAREAS ASIGNADAS A ELLA (Leonardo, 2026-12-25; api tareas_modelo.py)
+// =======================================================================
+// El área administrativa se la asigna desde la Admin. Una nueva le sale en una
+// alerta (una vez por aparato) y suena en la campana hasta que la abre; también
+// queda en su Bitácora. Aquí la responde y la marca hecha.
+const CLAVE_TAREAS_AVISADAS = 'pdz_tareas_avisadas';
+
+function tareasAvisadas() {
+    try { return JSON.parse(localStorage.getItem(CLAVE_TAREAS_AVISADAS) || '[]'); } catch (e) { return []; }
+}
+
+async function revisarTareas() {
+    try {
+        const antes = new Map(estado.tareas.map((t) => [t.id, t]));
+        estado.tareas = (await pedir('/api/mis-tareas')).tareas || [];
+        const avisadas = tareasAvisadas();
+        const sinAvisar = estado.tareas.filter((t) => t.nuevo && avisadas.indexOf(t.id) < 0);
+        const contesto = estado.tareas.find((t) => t.nuevo && antes.has(t.id) && !antes.get(t.id).nuevo);
+        if (sinAvisar.length) alertaTarea(sinAvisar);
+        else if (contesto) avisar('💬 Novedad en tu tarea: ' + contesto.titulo, 'bueno');
+        pintarGlobo();
+        if (estado.hoja && estado.hoja.tipo === 'campana') estado.hoja.pintar();
+    } catch (error) { /* sin red: en la siguiente vuelta */ }
+}
+
+/* La alerta espera si ya hay algo abierto: sale en la siguiente vuelta. */
+function alertaTarea(tareas) {
+    if (estado.hoja || document.querySelector('.bm-final, .ina-capa')) return;
+    const t = tareas[0];
+    const capa = document.createElement('div');
+    capa.className = 'bm-final bm-alerta-tarea';
+    capa.innerHTML = '<div class="caja" role="alertdialog" aria-modal="true"><div class="icono">📌</div>' +
+        '<h2>' + (tareas.length > 1 ? 'Tienes ' + tareas.length + ' tareas nuevas' : 'Tienes una tarea nueva') + '</h2>' +
+        '<p><b>' + escapar(t.titulo) + '</b>\nDe ' + escapar(t.de) +
+        (t.fecha_limite ? '\nEntrega hasta el ' + escapar(t.fecha_limite) : '') + '</p>' +
+        '<button class="bm-principal a-ver">Ver la tarea</button>' +
+        '<button class="bm-secundario a-luego" style="width:100%;margin-top:10px">Después</button></div>';
+    const cerrar = () => {
+        const ids = tareasAvisadas().concat(tareas.map((x) => x.id)).slice(-100);
+        try { localStorage.setItem(CLAVE_TAREAS_AVISADAS, JSON.stringify(ids)); } catch (e) { /* nada */ }
+        capa.remove();
+    };
+    capa.querySelector('.a-ver').onclick = () => { cerrar(); if (tareas.length > 1) abrirCampana(); else abrirTarea(t.id); };
+    capa.querySelector('.a-luego').onclick = cerrar;
+    document.body.appendChild(capa);
+}
+
+function claseTarea(t) { return t.estado === 'hecha' || t.estado === 'cerrada' ? 'respondido' : t.abierta ? '' : 'cerrado'; }
+
+function tarjetaTarea(t) {
+    const caja = document.createElement('div');
+    caja.className = 'bm-ticket' + (t.nuevo ? ' nuevo' : '');
+    caja.innerHTML = '<div class="cabeza"><div class="asunto">' + escapar(t.titulo) + '</div>' +
+        '<span class="bm-pildora ' + claseTarea(t) + '">' + escapar(t.nuevo && !t.num_respuestas ? 'nueva' : t.estado) + '</span></div>' +
+        '<div class="meta">De ' + escapar(t.de) + (t.fecha_limite ? ' · entrega hasta el ' + escapar(t.fecha_limite) : '') + '</div>' +
+        (t.detalle ? '<div class="detalle">' + escapar(t.detalle) + '</div>' : '') +
+        '<div class="bm-fila" style="margin-top:10px"></div>';
+    const b = boton(t.nuevo && t.num_respuestas ? '💬 Ver lo nuevo' : '📌 Abrir la tarea');
+    b.onclick = () => abrirTarea(t.id, true);
+    caja.querySelector('.bm-fila').appendChild(b);
+    return caja;
+}
+
+/* La tarea y su conversación. `desdeCampana`: el botón de arriba vuelve a la campana. */
+function abrirTarea(id, desdeCampana) {
+    const t = Object.assign({ id: id }, estado.tareas.find((x) => x.id === id));
+    abrirConversacion(t, {
+        titulo: '📌 Tu tarea', ruta: '/api/mis-tareas/' + encodeURIComponent(id) + '/conversacion', campo: 'tarea',
+        volver: desdeCampana ? '← Avisos' : '', alVolver: abrirCampana,
+        escribir: 'Escribe tu respuesta',
+        fin: () => (t.estado === 'no realizada' ? '⛔ Quedó «no realizada»: ya no se puede responder.' : '🔒 Esta tarea ya terminó.'),
+        inicio: (repintar) => cabezaTarea(t, repintar),
+        alCargar: () => {
+            const mia = estado.tareas.find((x) => x.id === id);
+            if (mia && mia.nuevo) { mia.nuevo = false; pintarGlobo(); }
+        },
+    });
+}
+
+function cabezaTarea(t, repintar) {
+    const caja = document.createElement('div');
+    caja.className = 'bm-ticket';
+    caja.innerHTML = '<div class="cabeza"><div class="asunto">' + escapar(t.titulo) + '</div>' +
+        '<span class="bm-pildora ' + claseTarea(t) + '">' + escapar(t.estado) + '</span></div>' +
+        '<div class="meta">De ' + escapar(t.de) + ' · ' + escapar(t.creada || '') + '</div>' +
+        (t.fecha_limite ? '<div class="meta">⏳ Entrega hasta el <b>' + escapar(t.fecha_limite) + '</b></div>' : '') +
+        (t.detalle ? '<div class="detalle">' + escapar(t.detalle) + '</div>' : '') +
+        '<div class="bm-miniaturas"></div><div class="bm-fila" style="margin-top:10px"></div>';
+    if (t.num_imagenes) {
+        if (!t.fotos) t.fotos = pedir('/api/mis-tareas/' + encodeURIComponent(t.id) + '/imagenes').then((d) => d.imagenes || []);
+        t.fotos.then((lista) => lista.forEach((b64) => {
+            const img = document.createElement('img');
+            img.src = String(b64).indexOf('data:') === 0 ? b64 : 'data:image/jpeg;base64,' + b64;
+            img.onclick = () => abrirVisor(img.src);
+            caja.querySelector('.bm-miniaturas').appendChild(img);
+        })).catch((error) => { t.fotos = null; avisar(error.message, 'malo'); });
+    }
+    const fila = caja.querySelector('.bm-fila');
+    const pasar = (texto, nuevo, clase) => {
+        const b = boton(texto);
+        if (clase) { b.className = clase; b.style.width = 'auto'; }
+        b.onclick = async () => {
+            b.disabled = true;
+            try {
+                const r = await pedir('/api/mis-tareas/' + encodeURIComponent(t.id) + '/estado', 'POST', { estado: nuevo });
+                t.estado = nuevo;
+                avisar(r.mensaje, 'bueno');
+                repintar();
+                revisarTareas();
+                document.dispatchEvent(new CustomEvent('paradise:tarea'));
+            } catch (error) { avisar(error.message, 'malo'); b.disabled = false; }
+        };
+        fila.appendChild(b);
+    };
+    if (t.abierta && t.estado !== 'en curso' && t.estado !== 'hecha') pasar('▶ En curso', 'en curso');
+    if (t.abierta && t.estado !== 'hecha') pasar('✅ Marcar como hecha', 'hecha', 'bm-principal');
+    return caja;
+}
+
 async function revisarActividades(forzar) {
     try {
         const datos = await pedir('/api/cronograma/modelo');
@@ -1072,6 +1194,7 @@ async function revisar(forzar) {
         pintarGlobo();
         if (estado.hoja && estado.hoja.tipo === 'campana') estado.hoja.pintar();
     } catch (error) { /* sin red un momento: en la siguiente vuelta */ }
+    revisarTareas();
     revisarActividades(forzar);
     revisarMenu(forzar);
 }
@@ -1195,10 +1318,14 @@ function abrirCampana() {
         const agenda = estado.actividades.length
             ? '<b style="display:block;font-size:15px;margin-bottom:10px">🗓️ Capacitaciones y reuniones</b>' +
               estado.actividades.map(tarjetaActividad).join('') + '<div style="height:10px"></div>' : '';
-        hoja.cuerpo.innerHTML = tarjetaMenu() + (extra ? '<div class="bm-extra">' + extra + '</div>' : '') + agenda +
+        const tareas = estado.tareas.length ? '<b style="display:block;font-size:15px;margin-bottom:10px">📌 Tus tareas</b>' +
+            '<div class="t-tareas"></div><div style="height:10px"></div>' : '';
+        hoja.cuerpo.innerHTML = tareas + tarjetaMenu() + (extra ? '<div class="bm-extra">' + extra + '</div>' : '') + agenda +
             '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
             '<b style="flex:1;font-size:15px">🎫 Tus tickets al CEO</b>' +
             '<button class="bm-secundario t-nuevo">＋ Nuevo</button></div><div class="t-lista"></div>';
+        const zonaTareas = hoja.cuerpo.querySelector('.t-tareas');
+        if (zonaTareas) estado.tareas.forEach((t) => zonaTareas.appendChild(tarjetaTarea(t)));
         hoja.cuerpo.querySelector('.t-nuevo').onclick = abrirNuevo;
         const botonMenu = hoja.cuerpo.querySelector('.t-menu');
         if (botonMenu) botonMenu.onclick = abrirMenuDesdeCampana;
@@ -1406,13 +1533,31 @@ function abrirNuevo(opciones) {
 const CONV_CADA_MS = 10000;
 
 function abrirConversacionTicket(t) {
-    const hoja = abrirHoja('conversacion', '💬 ' + escapar(t.asunto || 'Ticket'));
-    const ruta = '/api/tickets/' + encodeURIComponent(t.id) + '/conversacion';
+    abrirConversacion(t, {
+        titulo: '💬 ' + escapar(t.asunto || 'Ticket'), campo: 'ticket',
+        ruta: '/api/tickets/' + encodeURIComponent(t.id) + '/conversacion',
+        volver: '← Tus tickets', alVolver: abrirCampana, escribir: 'Escríbele al CEO',
+        fin: () => '🔒 El CEO finalizó este ticket.',
+        inicio: () => {
+            const inicio = document.createElement('div');
+            inicio.className = 'bm-msj mio';
+            inicio.innerHTML = '<div class="quien">Tu ticket · ' + escapar(t.tipo_solicitud || '') + '</div>' +
+                '<div class="txt"></div>';
+            inicio.querySelector('.txt').textContent = (t.asunto || '') + (t.detalle ? '\n\n' + t.detalle : '');
+            return inicio;
+        },
+    });
+}
+
+/* La de un ticket o la de una tarea (`c`: título, ruta, qué va de primero, textos). */
+function abrirConversacion(t, c) {
+    const hoja = abrirHoja('conversacion', c.titulo);
+    const ruta = c.ruta;
     hoja.capa.querySelector('.bm-hoja').style.height = '92vh';
     hoja.cuerpo.style.flex = '1';
-    hoja.cuerpo.innerHTML = '<button class="bm-secundario t-volver" style="margin-bottom:10px">← Tus tickets</button>' +
+    hoja.cuerpo.innerHTML = (c.volver ? '<button class="bm-secundario t-volver" style="margin-bottom:10px">' + c.volver + '</button>' : '') +
         '<div class="bm-conv"><div class="bm-vacio">Cargando…</div></div>';
-    hoja.cuerpo.querySelector('.t-volver').onclick = () => { abrirCampana(); };
+    if (c.volver) hoja.cuerpo.querySelector('.t-volver').onclick = () => { c.alVolver(); };
     const lista = hoja.cuerpo.querySelector('.bm-conv');
     const pie = document.createElement('div');
     pie.className = 'bm-escribir';
@@ -1456,16 +1601,13 @@ function abrirConversacionTicket(t) {
     function pintar(alFinal) {
         lista.innerHTML = '';
         if (est.hayMas) {
+            // La tarea lleva arriba sus botones: siempre a la vista.
+            if (c.campo === 'tarea') lista.appendChild(c.inicio(() => pintar(false)));
             const mas = boton('⬆ Ver anteriores');
             mas.onclick = anteriores;
             lista.appendChild(mas);
         } else {
-            const inicio = document.createElement('div');
-            inicio.className = 'bm-msj mio';
-            inicio.innerHTML = '<div class="quien">Tu ticket · ' + escapar(t.tipo_solicitud || '') + '</div>' +
-                '<div class="txt"></div>';
-            inicio.querySelector('.txt').textContent = (t.asunto || '') + (t.detalle ? '\n\n' + t.detalle : '');
-            lista.appendChild(inicio);
+            lista.appendChild(c.inicio(() => pintar(false)));
             // Lo que el CEO respondió antes de que existiera la conversación.
             if (!est.mensajes.length && t.respuesta) {
                 lista.appendChild(burbuja({ de: 'CEO', texto: t.respuesta, cuando: t.respondida || '' }));
@@ -1473,7 +1615,7 @@ function abrirConversacionTicket(t) {
         }
         est.mensajes.forEach((m) => lista.appendChild(burbuja(m)));
         if (est.info && !est.info.puede_escribir) {
-            lista.insertAdjacentHTML('beforeend', '<div class="bm-fin">🔒 El CEO finalizó este ticket.</div>');
+            lista.insertAdjacentHTML('beforeend', '<div class="bm-fin">' + escapar(c.fin()) + '</div>');
         }
         if (alFinal) hoja.cuerpo.scrollTop = hoja.cuerpo.scrollHeight;
     }
@@ -1483,7 +1625,7 @@ function abrirConversacionTicket(t) {
         if (pie.querySelector('textarea')) return;
         pie.innerHTML = '<div class="bm-nota t-elegido" style="margin:0 0 6px"></div>' +
             '<div class="fila"><button class="bm-secundario t-adjuntar" title="Foto, video o PDF">📎</button>' +
-            '<textarea maxlength="4000" placeholder="Escríbele al CEO"></textarea>' +
+            '<textarea maxlength="4000" placeholder="' + c.escribir + '"></textarea>' +
             '<button class="bm-principal t-enviar">Enviar</button></div>' +
             '<input type="file" class="bm-oculto" accept="image/*,video/*,application/pdf,.pdf">';
         const entrada = pie.querySelector('input[type=file]');
@@ -1508,6 +1650,7 @@ function abrirConversacionTicket(t) {
                 pintarArchivo();
                 est.mensajes.push(r.mensaje);
                 pintar(true);
+                if (c.campo === 'tarea') document.dispatchEvent(new CustomEvent('paradise:tarea'));
             } catch (error) { avisar(error.message, 'malo'); }
             enviar.disabled = false;
             enviar.textContent = 'Enviar';
@@ -1522,10 +1665,13 @@ function abrirConversacionTicket(t) {
         const antes = est.mensajes.map((m) => m.id).join(',');
         est.mensajes = viejos.concat(datos.mensajes);
         if (!viejos.length) est.hayMas = datos.hay_mas;
-        const cambio = !est.info || antes !== est.mensajes.map((m) => m.id).join(',') ||
+        const nuevo = datos[c.campo] || {};
+        const cambio = !est.info || (nuevo.estado || '') !== ((est.info[c.campo] || {}).estado || '') ||
+            antes !== est.mensajes.map((m) => m.id).join(',') ||
             est.info.puede_escribir !== datos.puede_escribir;
         est.info = datos;
-        if (datos.ticket) Object.assign(t, datos.ticket);
+        Object.assign(t, nuevo);
+        if (c.alCargar) c.alCargar();
         if (cambio) pintar(true);
         pintarPie();
     }
@@ -2523,6 +2669,14 @@ function montar() {
     montarNav();
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarHoja(); });
 
+    // El aviso del teléfono de una tarea abre aquí con ?tarea=id.
+    const pagina = new URLSearchParams(window.location.search);
+    if (pagina.get('tarea') && token()) {
+        const id = pagina.get('tarea');
+        pagina.delete('tarea');
+        history.replaceState(null, '', window.location.pathname + (pagina.toString() ? '?' + pagina : ''));
+        abrirTarea(id);
+    }
     revisar(true).then(() => {
         // El aviso del teléfono «El CEO respondió» abre aquí con ?tickets=1.
         const parametros = new URLSearchParams(window.location.search);
@@ -2606,7 +2760,7 @@ async function sincronizarPersonalizacion() {
 if (token()) { montar(); sincronizarPersonalizacion(); }
 
 return {
-    abrirCampana: abrirCampana, abrirNuevo: abrirNuevo, abrirTuerca: abrirTuerca,
+    abrirCampana: abrirCampana, abrirTarea: abrirTarea, abrirNuevo: abrirNuevo, abrirTuerca: abrirTuerca,
     abrirSubir: abrirSubir, abrirMenu: abrirMenu, pedir: pedir,
     /* datos.html: la foto nueva sale arriba al instante. */
     ponerFoto: ponerFoto,
