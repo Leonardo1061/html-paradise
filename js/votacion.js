@@ -3,7 +3,7 @@
  * ============================================================================
  * Lo carga js/barra_modelo.js. El banner sale en el Inicio (panel.html).
  *
- *   · Mientras el CEO la tenga abierta, a las partícipes de Paradise y Satélites les sale
+ *   · Mientras el CEO la tenga abierta, a las partícipes de Paradise, Satélites y Tropic les sale
  *     el banner. Abre la votación en pantalla completa: aviso de anonimato → los 5
  *     monitores, uno por uno → voto directo y mensaje → gracias.
  *   · «Nunca he trabajado con este monitor» esconde sus estrellas y pasa al siguiente.
