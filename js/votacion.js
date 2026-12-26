@@ -7,8 +7,9 @@
  *     el banner. Abre la votación en pantalla completa: aviso de anonimato → los 5
  *     monitores, uno por uno → voto directo y mensaje → gracias.
  *   · «Nunca he trabajado con este monitor» esconde sus estrellas y pasa al siguiente.
- *   · Cuando ya votó, su tarjeta lleva una ✕: al cerrarla sale del Inicio y queda en la
- *     campana 🔔 de todas las páginas (2026-12-26).
+ *   · Votar no es obligatorio: el banner y la tarjeta de «ya votaste» llevan una ✕. Al cerrarlos
+ *     salen del Inicio y quedan en la campana 🔔 de todas las páginas, con «Votar» si aún no
+ *     ha votado (2026-12-26).
  *   · Qué preguntas salen (el ítem de habitaciones es solo de Studio) lo decide la API.
  *   · Lo que va marcando se guarda en esta pestaña (sessionStorage) por si se recarga la
  *     página, y se borra al enviar. Un solo envío: no se puede cambiar.
@@ -110,6 +111,9 @@ function estilos() {
 .vm-ban { display: block; width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 0; border: 1px solid #B58A28; border-radius: 22px;
   overflow: hidden; background: #0D0B07; color: #F4F1E8; text-align: left; cursor: pointer; font: 500 14px/1.45 Manrope, system-ui, sans-serif;
   box-shadow: 0 10px 26px rgba(20,14,4,.28); }
+.vm-caja { position: relative; }
+.vm-caja .vm-cierra { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border-radius: 22px; border: 1px solid rgba(243,217,139,.55);
+  background: rgba(11,10,8,.78); color: #F4F1E8; cursor: pointer; display: grid; place-items: center; }
 .vm-ban img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 14%; }
 .vm-ban-t { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px 16px 16px; }
 .vm-ban-t b { display: block; font: 600 19px/1.2 Fraunces, Georgia, serif; color: #F3D98B; margin-bottom: 3px; }
@@ -370,24 +374,25 @@ function pintarInicio() {
     const viejo = document.getElementById('vm-inicio');
     if (viejo) viejo.remove();
     if (!datos) return;
-    const cerrada = !!(datos.mostrar && datos.ya_voto) && B.tarjetaCerrada(ID);
-    B.ponerEnCampana(ID, cerrada ? { titulo: '🏆 Mejor Monitor del Año 2026',
-        texto: 'Ya enviaste tu voto. ¡Gracias por participar!' } : null);
+    const cerrada = !!datos.mostrar && B.tarjetaCerrada(ID);
+    B.ponerEnCampana(ID, !cerrada ? null : datos.ya_voto
+        ? { titulo: '🏆 Mejor Monitor del Año 2026', texto: 'Ya enviaste tu voto. ¡Gracias por participar!' }
+        : { titulo: '🏆 Mejor Monitor del Año 2026', texto: 'Si quieres participar, tu voto es 100 % anónimo.', boton: 'Votar', abrir: abrir });
     if (!ancla || !datos.mostrar || cerrada) return;
     estilos();
-    const caja = document.createElement(datos.ya_voto ? 'div' : 'button');
+    const caja = document.createElement('div');
     caja.id = 'vm-inicio';
     if (datos.ya_voto) {
         caja.className = 'vm-ya';
         caja.innerHTML = CHULO + '<span><b>Mejor Monitor del Año 2026</b>Ya enviaste tu voto. ¡Gracias por participar!</span>' +
-            '<button type="button" aria-label="Quitar del Inicio">' + EQUIS + '</button>';
-        caja.querySelector('button').onclick = () => { B.cerrarTarjeta(ID); pintarInicio(); };
+            '<button type="button" class="vm-cierra" aria-label="Quitar del Inicio">' + EQUIS + '</button>';
     } else {
-        caja.type = 'button';
-        caja.className = 'vm-ban';
-        caja.innerHTML = '<img src="' + IMAGEN + '" alt=""><span class="vm-ban-t"><span><b>Mejor Monitor del Año 2026</b>Tu voto es 100 % anónimo.</span><span class="vm-votar">Votar</span></span>';
-        caja.onclick = abrir;
+        caja.className = 'vm-caja';
+        caja.innerHTML = '<button type="button" class="vm-ban"><img src="' + IMAGEN + '" alt=""><span class="vm-ban-t"><span><b>Mejor Monitor del Año 2026</b>Tu voto es 100 % anónimo.</span><span class="vm-votar">Votar</span></span></button>' +
+            '<button type="button" class="vm-cierra" aria-label="Quitar del Inicio">' + EQUIS + '</button>';
+        caja.querySelector('.vm-ban').onclick = abrir;
     }
+    caja.querySelector('.vm-cierra').onclick = () => { B.cerrarTarjeta(ID); pintarInicio(); };
     ancla.parentNode.insertBefore(caja, ancla);
 }
 

@@ -1314,7 +1314,7 @@ async function abrirArchivo(id, indice, adjunto, b) {
 // -----------------------------------------------------------------------
 // TARJETAS DEL INICIO QUE ELLA CERRÓ CON LA ✕ (2026-12-26, Leonardo)
 // -----------------------------------------------------------------------
-// La fiesta (js/fiesta.js) y la votación (js/votacion.js), cuando ya respondió: salen del
+// La fiesta (js/fiesta.js), cuando ya respondió, y la votación (js/votacion.js): salen del
 // Inicio y quedan aquí, en la campana, sin sumar al globo. Se recuerda en este teléfono por
 // modelo, aunque cierre sesión.
 const TARJETAS_CAMPANA = {};         // id -> {titulo, texto, boton, abrir}
@@ -2690,7 +2690,7 @@ function cargarVotacion() {
     if (window.VotacionMonitor || document.getElementById('vm-script')) return;
     const s = document.createElement('script');
     s.id = 'vm-script';
-    s.src = 'js/votacion.js?v=2';
+    s.src = 'js/votacion.js?v=3';
     document.head.appendChild(s);
 }
 
