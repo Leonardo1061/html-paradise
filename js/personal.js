@@ -1944,8 +1944,8 @@ function abrirCampana(pestanaInicial) {
         '  <div class="hoja-cuerpo">' +
         '    <div class="pestanas">' +
         '      <button class="pestana" data-p="recibidas">Para mí</button>' +
-        (yo.puede_asignar ? '<button class="pestana" data-p="enviadas">Enviadas</button>' +
-                            '<button class="pestana" data-p="semana">🗓 Semana</button>' +
+        (yo.puede_asignar || yo.puede_asignar_modelo ? '<button class="pestana" data-p="enviadas">Enviadas</button>' : '') +
+        (yo.puede_asignar ? '<button class="pestana" data-p="semana">🗓 Semana</button>' +
                             '<button class="pestana" data-p="nueva">＋ Asignar</button>' : '') +
         (esCeo() ? '' : '<button class="pestana" data-p="tickets">🎫 Mis tickets</button>' +
                         '<button class="pestana" data-p="faltas">⚠️ Faltas</button>') +
@@ -2432,7 +2432,7 @@ function abrirCampana(pestanaInicial) {
         botonResumen.className = 'filtro-tarea boton-resumen';
         botonResumen.textContent = '📊 Por persona';
         botonResumen.onclick = () => { hoja.resumen = true; pintarResumen(); };
-        cuerpo.querySelector('.filtros-tareas').appendChild(botonResumen);
+        if (ficha().puede_asignar) cuerpo.querySelector('.filtros-tareas').appendChild(botonResumen);
         // A la derecha de los filtros: las de una sola persona.
         const selector = document.createElement('select');
         selector.className = 'filtro-persona';
