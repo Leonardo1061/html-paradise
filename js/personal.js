@@ -3412,7 +3412,26 @@ async function iniciar(actual) {
     });
     campana.reloj = setInterval(revisarTareas, CADA_MS_TAREAS);
     document.addEventListener('visibilitychange', revisarTareas);
+    contarActividad();
     return yo;
+}
+
+/* ACTIVIDAD DEL MONITOR (Leonardo, 2026-12-27; api/inactividad_personal.py): usar esta web también
+ * cuenta para no quedar inactivo más de una hora. Solo dice «la está usando» (toque o tecla de la
+ * persona), como mucho cada 5 minutos; nunca qué escribió. Se guarda en el teléfono porque cada
+ * página empieza de cero. */
+const CADA_MS_ACTIVIDAD = 5 * 60 * 1000;
+function contarActividad() {
+    const usada = (evento) => {
+        if (!evento.isTrusted || !token()) return;
+        const antes = Number(localStorage.getItem('actividad_personal') || 0);
+        if (Math.abs(Date.now() - antes) < CADA_MS_ACTIVIDAD) return;
+        localStorage.setItem('actividad_personal', String(Date.now()));
+        pedir('/api/personal/alertas/actividad', 'POST', { hace: 0, que: 'Web del personal', origen: 'web' })
+            .catch(() => localStorage.removeItem('actividad_personal'));
+    };
+    document.addEventListener('pointerdown', usada, true);
+    document.addEventListener('keydown', usada, true);
 }
 
 /* Lista de modelos con buscador, dentro de `contenedor`. Llama a

@@ -446,6 +446,37 @@ function tonosPlan() {
 const CLAVE_DIAS_USD = 'pdz_dias_usd_1';
 let diasUsd = null;
 
+/* Si un monitor le cargó dólares desde una alerta (Leonardo, 2026-12-27), lo guardado de 30 minutos ya
+   no vale: /api/ingresos-manuales/cambio → {cambio: ms de la última carga}. Se pregunta al abrir y al
+   volver a la página. Sin respuesta en 4 segundos se sigue con lo guardado. */
+const CLAVE_CAMBIO_USD = 'pdz_cambio_usd';
+let revisandoCargas = null;
+
+function revisarCargas() {
+    if (!revisandoCargas) {
+        const pregunta = pedir('/api/ingresos-manuales/cambio').then((r) => {
+            const quien = localStorage.getItem('modelo_actual') || '';
+            const nuevo = quien + ':' + Number((r && r.cambio) || 0);
+            const antes = localStorage.getItem(CLAVE_CAMBIO_USD) || quien + ':0';
+            if (nuevo === antes) return false;
+            localStorage.removeItem(CLAVE_STATS);
+            localStorage.removeItem(CLAVE_DIAS_USD);
+            localStorage.setItem(CLAVE_CAMBIO_USD, nuevo);
+            return true;
+        }).catch(() => false);
+        revisandoCargas = Promise.race([pregunta, new Promise((listo) => setTimeout(() => listo(false), 4000))]);
+        revisandoCargas.then(() => setTimeout(() => { revisandoCargas = null; }, 5000));
+    }
+    return revisandoCargas;
+}
+
+document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !statsDatos || !(await revisarCargas())) return;
+    statsDatos = null;
+    cargarDiasUsd();
+    pintarEstadisticas();
+});
+
 function leerDiasUsd() {
     try {
         const g = JSON.parse(localStorage.getItem(CLAVE_DIAS_USD) || 'null');
@@ -454,6 +485,7 @@ function leerDiasUsd() {
 }
 
 async function cargarDiasUsd() {
+    await revisarCargas();
     const guardado = leerDiasUsd();
     if (guardado) {
         diasUsd = guardado.datos;
@@ -599,6 +631,7 @@ async function refrescarHorasSemana() {
 
 async function pintarEstadisticas(soloColores) {
     if (!soloColores || !statsDatos) {
+        await revisarCargas();
         let guardado = null;
         try { guardado = JSON.parse(localStorage.getItem(CLAVE_STATS) || 'null'); } catch (e) { guardado = null; }
         const quien = localStorage.getItem('modelo_actual') || '';
