@@ -9,6 +9,9 @@
  *     de 15 USD y el botón «⚖️ Apelar con un ticket al CEO» (texto y soportes), que
  *     abre el formulario de ticket de la barra con el tipo fijo y la ruta de la api
  *     (POST /api/inasistencias/{id}/apelar).
+ *     Apelada (o anulada) lleva una ✕: al cerrarla no vuelve al Inicio y queda en la
+ *     campana 🔔, entre los tickets por fecha, así que baja con lo nuevo. Si después el
+ *     CEO decide, la campana la marca como nueva (2026-12-27, Leonardo).
  */
 window.Inasistencias = (function () {
 'use strict';
@@ -58,6 +61,8 @@ function estilos() {
    de las mismas variables, así se lee en los temas claros, oscuros y a su gusto (2026-12-27). */
 .ina-multa { background: var(--t-tarjeta, #141416); color: var(--t-texto, #f4f1e8); border: 1px solid var(--t-borde, #3a3424);
   border-left: 5px solid #b3261e; border-radius: 18px; padding: 14px 16px; margin: 0 0 14px; box-shadow: var(--t-sombra, none); }
+.ina-multa .ina-cierra { flex: none; width: 44px; height: 44px; margin: -10px -12px -10px -4px; border: 0; background: transparent;
+  color: inherit; cursor: pointer; display: grid; place-items: center; }
 .ina-multa.anulada { border-left-color: #2f8f5b; }
 .ina-multa .ina-cab { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 1rem; color: inherit; }
 .ina-multa .ina-cab .ina-monto { margin-left: auto; background: #b3261e; color: #fff; border-radius: 999px; padding: 4px 10px;
@@ -130,7 +135,34 @@ function estadoMulta(m) {
     return m.cobrada ? 'Descontada de tu pago' : 'Se descontará de tu próximo pago';
 }
 
+const EQUIS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let enCampana = [];                  // ids de las multas que están en la campana
+
+function idTarjeta(m) { return 'multa_' + m.id; }
+function seCierra(m) { return m.estado === 'anulada' || !!m.apelacion; }
+function cerrada(m) { return seCierra(m) && window.PARADISE_BARRA.tarjetaCerrada(idTarjeta(m)); }
+// El último estado que ella vio, para avisarle si el CEO decide después de cerrarla.
+function claveVista(m) { return 'pdz_multa_vista|' + m.id + '|' + (localStorage.getItem('modelo_actual') || ''); }
+function marcarVista(m) { try { localStorage.setItem(claveVista(m), estadoMulta(m)); } catch (e) { /* sin espacio */ } }
+function cambio(m) { try { return localStorage.getItem(claveVista(m)) !== estadoMulta(m); } catch (e) { return false; } }
+
+function ponerMultasEnCampana(multas) {
+    const B = window.PARADISE_BARRA;
+    const van = multas.filter(seCierra);
+    enCampana.filter((id) => !van.some((m) => idTarjeta(m) === id)).forEach((id) => B.ponerEnCampana(id, null));
+    enCampana = van.map(idTarjeta);
+    van.forEach((m) => B.ponerEnCampana(idTarjeta(m), {
+        titulo: '⛔ Multa por inasistencia · ' + (m.usd_multa || 15) + ' USD',
+        texto: 'Del ' + fechaCorta(m.fecha) + ' · ' + estadoMulta(m),
+        cuando: (m.apelacion && m.apelacion.cuando) || m.fecha,
+        nuevo: cerrada(m) && cambio(m),
+        alVer: () => marcarVista(m),
+    }));
+}
+
 function pintarMultas(multas) {
+    multas = multas || [];
+    ponerMultasEnCampana(multas);
     const ancla = document.getElementById('aviso-clave');
     if (!ancla) return;                          // solo en el Inicio (panel.html)
     estilos();
@@ -141,17 +173,24 @@ function pintarMultas(multas) {
         ancla.parentNode.insertBefore(caja, ancla.nextSibling);
     }
     caja.innerHTML = '';
-    (multas || []).forEach((m) => {
+    multas.filter((m) => !cerrada(m)).forEach((m) => {
         const t = document.createElement('div');
         t.className = 'ina-multa' + (m.estado === 'anulada' ? ' anulada' : '');
         const puedeApelar = m.estado !== 'anulada' && !m.apelacion;
         t.innerHTML = '<div class="ina-cab"><span>⛔ Multa por inasistencia</span><span class="ina-monto">' +
-            esc(m.usd_multa || 15) + ' USD</span></div>' +
+            esc(m.usd_multa || 15) + ' USD</span>' + (seCierra(m) ? '<button type="button" class="ina-cierra" aria-label="Quitar del Inicio">' +
+            EQUIS + '</button>' : '') + '</div>' +
             '<p>' + esc(m.texto) + '</p>' +
             '<span class="ina-estado">' + esc(estadoMulta(m)) + '</span>' +
             (puedeApelar ? '<div><button class="ina-apelar">⚖️ Apelar con un ticket al CEO</button></div>' : '');
         const boton = t.querySelector('.ina-apelar');
         if (boton) boton.onclick = () => apelar(m);
+        const equis = t.querySelector('.ina-cierra');
+        if (equis) equis.onclick = () => {
+            marcarVista(m);
+            window.PARADISE_BARRA.cerrarTarjeta(idTarjeta(m), 'La multa quedó en tus notificaciones 🔔');
+            pintarMultas(multas);
+        };
         caja.appendChild(t);
     });
 }

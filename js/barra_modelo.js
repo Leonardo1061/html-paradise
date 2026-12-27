@@ -999,7 +999,8 @@ async function salir() {
 // Los pendientes se ven al abrir la campana, sin número encima.
 function actividadSuena(a) { return a.nuevo || a.pronto; }
 function cuenta() { return estado.nuevas + estado.actividades.filter(actividadSuena).length +
-    estado.tareas.filter((t) => t.nuevo).length + (menuSuena() ? 1 : 0); }
+    estado.tareas.filter((t) => t.nuevo).length + (menuSuena() ? 1 : 0) +
+    Object.keys(TARJETAS_CAMPANA).filter((id) => TARJETAS_CAMPANA[id].nuevo).length; }
 
 // =======================================================================
 // 🍽 MENÚ DEL DÍA EN LA CAMPANA (Leonardo, 2026-12-23): a la que se ganó el almuerzo, el
@@ -1341,23 +1342,26 @@ async function abrirArchivo(id, indice, adjunto, b) {
 // La fiesta (js/fiesta.js), cuando ya respondió, y la votación (js/votacion.js): salen del
 // Inicio y quedan aquí, en la campana, sin sumar al globo. Se recuerda en este teléfono por
 // modelo, aunque cierre sesión.
-const TARJETAS_CAMPANA = {};         // id -> {titulo, texto, boton, abrir}
+// La multa por inasistencia apelada (js/inasistencias.js, 2026-12-27) lleva `cuando`: va entre
+// los tickets, por fecha, y baja a medida que llega lo nuevo. `nuevo` sí suma al globo.
+const TARJETAS_CAMPANA = {};         // id -> {titulo, texto, boton, abrir, cuando, nuevo, alVer}
 function claveCerrada(id) { return 'pdz_cerrada|' + id + '|' + (localStorage.getItem('modelo_actual') || ''); }
 function tarjetaCerrada(id) {
     try { return localStorage.getItem(claveCerrada(id)) === '1'; } catch (e) { return false; }
 }
-function cerrarTarjeta(id) {
+function cerrarTarjeta(id, mensaje) {
     try { localStorage.setItem(claveCerrada(id), '1'); } catch (e) { /* sin espacio: vuelve al recargar */ }
-    avisar('La encuentras en la campana 🔔', 'bueno');
+    avisar(mensaje || 'La encuentras en la campana 🔔', 'bueno');
 }
 /* `tarjeta` null la quita de la campana. */
 function ponerEnCampana(id, tarjeta) {
     if (tarjeta) TARJETAS_CAMPANA[id] = tarjeta; else delete TARJETAS_CAMPANA[id];
+    pintarGlobo();
     if (estado.hoja && estado.hoja.tipo === 'campana') estado.hoja.pintar();
 }
 function tarjetaGuardada(t) {
     const caja = document.createElement('div');
-    caja.className = 'bm-ticket respondido';
+    caja.className = 'bm-ticket respondido' + (t.nuevo ? ' nuevo' : '');
     caja.innerHTML = '<div class="cabeza"><div class="asunto">' + escapar(t.titulo) + '</div></div>' +
         '<div class="meta">' + escapar(t.texto) + '</div>';
     if (t.abrir) {
@@ -1367,6 +1371,39 @@ function tarjetaGuardada(t) {
         caja.appendChild(b);
     }
     return caja;
+}
+
+/* «27/12 9:30 am» (los tickets, sin año: el último que ya pasó) o «2026-12-27T09:30:00»
+   -> «202612270930» para comparar; '' si no hay fecha. */
+function marcaFecha(texto) {
+    const t = String(texto || '');
+    let m = t.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
+    if (m) return m[1] + m[2] + m[3] + (m[4] || '00') + (m[5] || '00');
+    m = t.match(/^(\d{2})\/(\d{2}) (\d{1,2}):(\d{2}) (am|pm)$/);
+    if (!m) return '';
+    const hoy = new Date(Date.now() + 86400000);          // un día de margen por la zona horaria
+    const futura = Number(m[2]) * 100 + Number(m[1]) > (hoy.getMonth() + 1) * 100 + hoy.getDate();
+    const anio = hoy.getFullYear() - (futura ? 1 : 0);
+    const hora = Number(m[3]) % 12 + (m[5] === 'pm' ? 12 : 0);
+    return anio + m[2] + m[1] + String(hora).padStart(2, '0') + m[4];
+}
+/* Las tarjetas con fecha van debajo del último ticket más nuevo que ellas. */
+function intercalarPorFecha(lista) {
+    Object.keys(TARJETAS_CAMPANA).map((id) => TARJETAS_CAMPANA[id]).filter((t) => t.cuando)
+        .sort((a, b) => marcaFecha(a.cuando).localeCompare(marcaFecha(b.cuando))).forEach((t) => {
+            const marca = marcaFecha(t.cuando);
+            let despuesDe = null;
+            Array.from(lista.children).forEach((c) => { if (c.dataset.marca && c.dataset.marca > marca) despuesDe = c; });
+            const caja = tarjetaGuardada(t);
+            caja.dataset.marca = marca;
+            lista.insertBefore(caja, despuesDe ? despuesDe.nextSibling : lista.firstChild);
+        });
+}
+/* Lo nuevo de esas tarjetas se da por visto al abrir la campana. */
+function darPorVistasLasTarjetas() {
+    const nuevas = Object.keys(TARJETAS_CAMPANA).map((id) => TARJETAS_CAMPANA[id]).filter((t) => t.nuevo);
+    nuevas.forEach((t) => { t.nuevo = false; if (t.alVer) t.alVer(); });
+    if (nuevas.length) pintarGlobo();
 }
 
 function abrirCampana() {
@@ -1384,7 +1421,7 @@ function abrirCampana() {
             '<b style="flex:1;font-size:15px">🎫 Tus tickets al CEO</b>' +
             '<button class="bm-secundario t-nuevo">＋ Nuevo</button></div><div class="t-lista"></div>';
         const guardadas = hoja.cuerpo.querySelector('.t-guardadas');
-        Object.keys(TARJETAS_CAMPANA).forEach((id) => guardadas.appendChild(tarjetaGuardada(TARJETAS_CAMPANA[id])));
+        Object.keys(TARJETAS_CAMPANA).filter((id) => !TARJETAS_CAMPANA[id].cuando).forEach((id) => guardadas.appendChild(tarjetaGuardada(TARJETAS_CAMPANA[id])));
         const zonaTareas = hoja.cuerpo.querySelector('.t-tareas');
         if (zonaTareas) estado.tareas.forEach((t) => zonaTareas.appendChild(tarjetaTarea(t)));
         hoja.cuerpo.querySelector('.t-nuevo').onclick = abrirNuevo;
@@ -1407,9 +1444,17 @@ function abrirCampana() {
         if (!estado.tickets.length) {
             lista.innerHTML = '<div class="bm-vacio">No has mandado tickets. Usa 🎫 TICKET CEO ' +
                 'para escribirle al CEO.</div>';
+            intercalarPorFecha(lista);
+            darPorVistasLasTarjetas();
             return;
         }
-        estado.tickets.forEach((t) => lista.appendChild(tarjeta(t)));
+        estado.tickets.forEach((t) => {
+            const caja = tarjeta(t);
+            caja.dataset.marca = marcaFecha(t.creada) || '999999999999';
+            lista.appendChild(caja);
+        });
+        intercalarPorFecha(lista);
+        darPorVistasLasTarjetas();
         // Lo respondido se da por visto al abrir la campana.
         const vistos = estado.tickets.filter((t) => t.nuevo).map((t) => t.id);
         if (vistos.length) {
@@ -2701,7 +2746,7 @@ function cargarInasistencias() {
     if (window.Inasistencias || document.getElementById('ina-script')) return;
     const s = document.createElement('script');
     s.id = 'ina-script';
-    s.src = 'js/inasistencias.js?v=2';
+    s.src = 'js/inasistencias.js?v=3';
     document.head.appendChild(s);
 }
 
