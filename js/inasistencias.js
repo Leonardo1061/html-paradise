@@ -48,23 +48,27 @@ function estilos() {
 .ina-alerta h2 { text-align: center; font-size: 1.35rem; margin: 0 0 6px; color: #fca5a5; letter-spacing: .02em; }
 .ina-sub { text-align: center; color: #b9b3a1; font-size: .9rem; margin-bottom: 18px; }
 .ina-tarjeta { background: #121214; border: 1px solid #2c281d; border-radius: 16px; padding: 16px; margin-bottom: 14px;
-  font-size: .98rem; line-height: 1.55; }
-.ina-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 4px; font-size: .95rem; cursor: pointer; }
+  color: #f4efe1; font-size: .98rem; line-height: 1.55; }
+.ina-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px 4px; color: #f4efe1; font-size: .95rem; cursor: pointer; }
 .ina-check input { width: 22px; height: 22px; accent-color: #d9b44a; flex: none; margin-top: 1px; }
 .ina-boton { width: 100%; border: 0; border-radius: 14px; padding: 15px; font-size: 1rem; font-weight: 700; cursor: pointer;
   background: linear-gradient(135deg,#e6c25a,#b8901f); color: #1d1606; margin-top: 6px; }
 .ina-boton:disabled { opacity: .45; cursor: default; }
-.ina-multa { background: linear-gradient(135deg, rgba(239,68,68,.16), rgba(239,68,68,.04)); border: 1px solid rgba(239,68,68,.55);
-  border-radius: 18px; padding: 14px 16px; margin: 0 0 14px; color: inherit; }
-.ina-multa.anulada { background: #121214; border-color: #3a3424; }
-.ina-multa .ina-cab { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 1rem; }
-.ina-multa .ina-cab .ina-monto { margin-left: auto; color: #fca5a5; white-space: nowrap; }
-.ina-multa.anulada .ina-cab .ina-monto { color: #8d8673; text-decoration: line-through; }
-.ina-multa p { margin: 8px 0 0; font-size: .88rem; line-height: 1.5; opacity: .9; }
-.ina-multa .ina-estado { display: inline-block; margin-top: 8px; font-size: .75rem; font-weight: 700; border-radius: 999px;
-  padding: 5px 10px; background: rgba(255,255,255,.08); }
-.ina-multa .ina-apelar { margin-top: 10px; border: 1px solid #d9b44a; background: transparent; color: #e6c25a; border-radius: 12px;
-  padding: 10px 14px; font-weight: 700; cursor: pointer; font-size: .9rem; }
+/* La multa va sobre la tarjeta del tema que eligió la modelo (js/tema.js): fondo y letra salen
+   de las mismas variables, así se lee en los temas claros, oscuros y a su gusto (2026-12-27). */
+.ina-multa { background: var(--t-tarjeta, #141416); color: var(--t-texto, #f4f1e8); border: 1px solid var(--t-borde, #3a3424);
+  border-left: 5px solid #b3261e; border-radius: 18px; padding: 14px 16px; margin: 0 0 14px; box-shadow: var(--t-sombra, none); }
+.ina-multa.anulada { border-left-color: #2f8f5b; }
+.ina-multa .ina-cab { display: flex; gap: 10px; align-items: center; font-weight: 700; font-size: 1rem; color: inherit; }
+.ina-multa .ina-cab .ina-monto { margin-left: auto; background: #b3261e; color: #fff; border-radius: 999px; padding: 4px 10px;
+  font-size: .9rem; white-space: nowrap; }
+.ina-multa.anulada .ina-cab .ina-monto { background: transparent; color: var(--t-tenue, #b9b3a1); padding: 4px 0; text-decoration: line-through; }
+.ina-multa p { margin: 8px 0 0; font-size: .92rem; line-height: 1.5; color: inherit; }
+.ina-multa .ina-estado { display: block; margin-top: 12px; font-size: .88rem; line-height: 1.45; font-weight: 700; border-radius: 12px;
+  padding: 10px 12px; background: var(--t-tarjeta-alto, #232326); color: inherit; border: 1px solid var(--t-borde, #3a3424);
+  overflow-wrap: anywhere; }
+.ina-multa .ina-apelar { width: 100%; margin-top: 12px; border: 0; background: var(--t-acento, #d9b44a); color: var(--t-sobre-acento, #1d1606);
+  border-radius: 12px; padding: 13px 14px; font-weight: 700; cursor: pointer; font-family: inherit; font-size: .95rem; }
 `;
     document.head.appendChild(css);
 }

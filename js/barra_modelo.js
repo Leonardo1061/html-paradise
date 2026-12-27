@@ -2701,7 +2701,7 @@ function cargarInasistencias() {
     if (window.Inasistencias || document.getElementById('ina-script')) return;
     const s = document.createElement('script');
     s.id = 'ina-script';
-    s.src = 'js/inasistencias.js?v=1';
+    s.src = 'js/inasistencias.js?v=2';
     document.head.appendChild(s);
 }
 
