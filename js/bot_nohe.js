@@ -161,6 +161,9 @@ function pintarElegidos(caja, lista) {
 let datos = {};
 BLOQUES.forEach((b) => { datos[b.id] = {}; });
 let cambios = false;
+// SOLO LO QUE TOCÓ (2026-12-27): el estudio también edita este perfil desde la Admin y manda el último
+// cambio. Por eso se guarda y se deja en borrador únicamente {bloque: {campo: valor}} de lo que ella cambió.
+let tocados = {};
 const $ = (id) => document.getElementById(id);
 
 function diaLocal() {
@@ -171,6 +174,9 @@ function diaLocal() {
 function escapar(t) {
     return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+
+function vacio(v) { return Array.isArray(v) ? !v.length : !String(v == null ? '' : v).trim(); }
+function igual(a, b) { return (vacio(a) && vacio(b)) || JSON.stringify(a) === JSON.stringify(b); }
 
 function lleno(bloque) {
     const d = datos[bloque.id] || {};
@@ -246,9 +252,17 @@ function pintar() {
     pintarAvance();
 }
 
-function guardarBorrador() {
+function escribirBorrador() {
+    try {
+        if (cambios) localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(Object.assign({ _dia: diaLocal(), _v: 2 }, tocados)));
+        else localStorage.removeItem(CLAVE_BORRADOR);
+    } catch (e) { /* sin espacio: da igual */ }
+}
+
+function tocar(bloque, campo) {
+    (tocados[bloque] = tocados[bloque] || {})[campo] = datos[bloque][campo];
     cambios = true;
-    try { localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(Object.assign({ _dia: diaLocal() }, datos))); } catch (e) { /* sin espacio: da igual */ }
+    escribirBorrador();
     pintarAvance();
     estado('');
 }
@@ -273,7 +287,7 @@ $('bloques').addEventListener('click', (ev) => {
         else lista.push(e);
         d[caja.dataset.c] = lista.join(' ');
         pintarElegidos(caja, lista);
-        guardarBorrador();
+        tocar(caja.dataset.b, caja.dataset.c);
         return;
     }
     const boton = ev.target.closest('.chips button');
@@ -289,14 +303,14 @@ $('bloques').addEventListener('click', (ev) => {
         boton.classList.toggle('on');
         d[caja.dataset.c] = [...caja.querySelectorAll('button.on')].map((b) => b.dataset.v);
     }
-    guardarBorrador();
+    tocar(caja.dataset.b, caja.dataset.c);
 });
 
 $('bloques').addEventListener('input', (ev) => {
     const el = ev.target;
     if (!el.dataset || !el.dataset.c) return;
     datos[el.dataset.b][el.dataset.c] = el.value;
-    guardarBorrador();
+    tocar(el.dataset.b, el.dataset.c);
 });
 
 async function pedir(metodo, cuerpo) {
@@ -316,9 +330,16 @@ $('btn-guardar').addEventListener('click', async () => {
     boton.disabled = true;
     boton.textContent = 'Guardando…';
     try {
-        const r = await pedir('POST', datos);
-        cambios = false;
-        try { localStorage.removeItem(CLAVE_BORRADOR); } catch (e) { /* nada */ }
+        const enviado = JSON.parse(JSON.stringify(tocados));
+        // Con `cambios` la api no mira lo demás; los bloques enteros son para una api sin actualizar.
+        const r = await pedir('POST', Object.assign({}, datos, { cambios: enviado }));
+        // Lo que siguió escribiendo mientras se guardaba queda pendiente.
+        Object.keys(enviado).forEach((b) => {
+            Object.keys(enviado[b]).forEach((c) => { if (igual(tocados[b][c], enviado[b][c])) delete tocados[b][c]; });
+            if (!Object.keys(tocados[b]).length) delete tocados[b];
+        });
+        cambios = Object.keys(tocados).length > 0;
+        escribirBorrador();
         estado(r.mensaje || 'Guardado.');
         boton.textContent = 'Guardado ✓';
         setTimeout(() => { boton.textContent = 'Guardar'; }, 2500);
@@ -386,22 +407,35 @@ $('ap-lista').addEventListener('click', async (ev) => {
 });
 
 async function cargar() {
-    let borrador = null;
+    let borrador = null, delEstudio = false, cargo = false;
+    const nuevos = {};
     try { borrador = JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || 'null'); } catch (e) { borrador = null; }
     try {
         const r = await pedir('GET');
         BLOQUES.forEach((b) => { datos[b.id] = Object.assign({}, r[b.id] || {}); });
         aprendido = Array.isArray(r.aprendido) ? r.aprendido : [];
+        delEstudio = !!r.editado_por_estudio;
+        cargo = true;
     } catch (error) {
         if (error.message !== 'sesion') estado('No se pudo traer lo que guardaste. Revisa tu conexión.', true);
     }
     if (borrador && typeof borrador === 'object' && borrador._dia !== diaLocal()) delete borrador.hoy;
     if (borrador && typeof borrador === 'object') {
-        // Lo que escribió y no alcanzó a guardar gana.
-        BLOQUES.forEach((b) => { datos[b.id] = Object.assign({}, datos[b.id], borrador[b.id] || {}); });
-        cambios = true;
-        estado('Tienes cambios sin guardar.');
+        // Lo que escribió y no alcanzó a guardar gana. Un borrador de antes (sin _v) traía el perfil entero,
+        // no lo que cambió: si después lo editó el estudio, solo rellena lo que esté vacío.
+        BLOQUES.forEach((b) => Object.keys(borrador[b.id] || {}).forEach((c) => {
+            const suyo = borrador[b.id][c], guardado = datos[b.id][c];
+            if (borrador._v !== 2 && (igual(suyo, guardado) || vacio(suyo) || (delEstudio && !vacio(guardado)))) return;
+            (nuevos[b.id] = nuevos[b.id] || {})[c] = suyo;
+        }));
     }
+    // Lo que alcanzó a escribir mientras cargaba también gana.
+    [nuevos, tocados].forEach((de) => Object.keys(de).forEach((b) => Object.assign(datos[b], de[b])));
+    Object.keys(tocados).forEach((b) => { nuevos[b] = Object.assign({}, nuevos[b], tocados[b]); });
+    tocados = nuevos;
+    cambios = Object.keys(tocados).length > 0;
+    if (cambios) estado('Tienes cambios sin guardar.');
+    if (cargo) escribirBorrador();
     pintar();
     pintarAprendido();
     const primero = BLOQUES_AVANCE.find((b) => lleno(b) < 0.6) || BLOQUES_AVANCE[0];
